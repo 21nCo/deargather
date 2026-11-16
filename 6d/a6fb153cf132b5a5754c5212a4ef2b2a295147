@@ -1,0 +1,33 @@
+src/routes/+layout.svelte
+  s_ace82070dcb8c7::t_075ee8ab6d2d26 2
+wrangler.jsonc
+  s_ace82070dcb8c7::t_075ee8ab6d2d26 1-15
+vite.config.ts
+  s_ace82070dcb8c7::t_075ee8ab6d2d26 1-2,8
+.vscode/settings.json
+  s_ace82070dcb8c7::t_075ee8ab6d2d26 1-5
+src/routes/layout.css
+  s_ace82070dcb8c7::t_075ee8ab6d2d26 1-3
+.vscode/extensions.json
+  s_ace82070dcb8c7::t_075ee8ab6d2d26 2-5
+package.json
+  s_ace82070dcb8c7::t_075ee8ab6d2d26 12-13,15-17,20,23-25,28,30-31
+tsconfig.json
+  s_ace82070dcb8c7::t_075ee8ab6d2d26 4-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6da6fb153cf132b5a5754c5212a4ef2b2a295147",
+  "prompts": {},
+  "sessions": {
+    "s_ace82070dcb8c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "32377d70-4569-4b72-b877-f60e4a5990c1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
