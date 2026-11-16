@@ -1,0 +1,27 @@
+src/lib/invitation/edit.ts
+  s_ace82070dcb8c7::t_2c876cc895c0a0 116-117
+  s_ace82070dcb8c7::t_0b9ddae675068e 123-131
+src/routes/api/invitations/[id]/+server.ts
+  s_ace82070dcb8c7::t_0b9ddae675068e 4-6,9,18-24,31,37-38,41,48-49,52,54-57,65,69-83
+src/lib/templates/cinematic/Cinematic.svelte
+  s_ace82070dcb8c7::t_2c876cc895c0a0 39,42-43,137,172
+src/routes/dashboard/[id]/edit/+page.svelte
+  s_ace82070dcb8c7::t_2c876cc895c0a0 4,8,33-37,39-40,44-45,48-49,51-56,58,60,67,69-103,107-108,110-126,129,133-142,147-154,157,163-185,242-243,278,283,289-296,309-311,351
+  s_ace82070dcb8c7::t_fa6821e6ff5212 358-360,363
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "55ad5ff6367664a1a7ebeb4b6b9c03467adefa13",
+  "prompts": {},
+  "sessions": {
+    "s_ace82070dcb8c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "32377d70-4569-4b72-b877-f60e4a5990c1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
