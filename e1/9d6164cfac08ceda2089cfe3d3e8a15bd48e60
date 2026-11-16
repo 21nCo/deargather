@@ -1,0 +1,32 @@
+src/lib/server/media.test.ts
+  s_ace82070dcb8c7::t_ae140a45ff5f41 250,256-265
+  s_aa793b0a8d1ac8::t_d469d82cb81916 234,266
+src/lib/server/media.ts
+  s_ace82070dcb8c7::t_ae140a45ff5f41 298-302,305,308
+src/routes/api/invitations/[id]/media/+server.ts
+  s_ace82070dcb8c7::t_ae140a45ff5f41 61-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e19d6164cfac08ceda2089cfe3d3e8a15bd48e60",
+  "prompts": {},
+  "sessions": {
+    "s_aa793b0a8d1ac8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "027b6086-1840-4196-8460-0ca79d822514",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    },
+    "s_ace82070dcb8c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "32377d70-4569-4b72-b877-f60e4a5990c1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
