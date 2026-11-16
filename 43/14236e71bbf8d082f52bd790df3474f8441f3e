@@ -1,0 +1,24 @@
+src/lib/server/limits.ts
+  s_ace82070dcb8c7::t_41b6dfa4907ea0 6-8,58-59
+src/routes/auth/[...path]/+server.ts
+  s_ace82070dcb8c7::t_41b6dfa4907ea0 25-26,34-37
+  s_ace82070dcb8c7::t_a674c30e835be4 38
+wrangler.jsonc
+  s_ace82070dcb8c7::t_41b6dfa4907ea0 39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4314236e71bbf8d082f52bd790df3474f8441f3e",
+  "prompts": {},
+  "sessions": {
+    "s_ace82070dcb8c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "32377d70-4569-4b72-b877-f60e4a5990c1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
