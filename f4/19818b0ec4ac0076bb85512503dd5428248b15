@@ -1,0 +1,30 @@
+src/lib/server/media.ts
+  s_ace82070dcb8c7::t_74b1b05504f3fd 16-17,35-37,42-55
+  s_ace82070dcb8c7::t_744b2018de4f2b 56-57
+src/lib/editor/PhotoField.svelte
+  s_ace82070dcb8c7::t_74b1b05504f3fd 67
+src/lib/server/media.test.ts
+  s_ace82070dcb8c7::t_74b1b05504f3fd 62,103-120
+  s_ace82070dcb8c7::t_1458ae0828d254 121-122
+src/routes/api/invitations/[id]/media/+server.ts
+  s_ace82070dcb8c7::t_74b1b05504f3fd 5,42-43
+  s_ace82070dcb8c7::t_b0fd3d61ce260d 44
+src/routes/dashboard/[id]/edit/+page.svelte
+  s_ace82070dcb8c7::t_74b1b05504f3fd 189-190,192-197,200,203-204,213-214,481,505
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f419818b0ec4ac0076bb85512503dd5428248b15",
+  "prompts": {},
+  "sessions": {
+    "s_ace82070dcb8c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "32377d70-4569-4b72-b877-f60e4a5990c1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
