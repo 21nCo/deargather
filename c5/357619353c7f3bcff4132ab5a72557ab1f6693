@@ -1,0 +1,19 @@
+src/lib/invitation/components/CalendarMenu.svelte
+  s_ace82070dcb8c7::t_07012d8b827b61 18,53-55,57-58,60-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c5357619353c7f3bcff4132ab5a72557ab1f6693",
+  "prompts": {},
+  "sessions": {
+    "s_ace82070dcb8c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "32377d70-4569-4b72-b877-f60e4a5990c1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
