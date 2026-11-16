@@ -1,0 +1,34 @@
+src/routes/api/invitations/[id]/media/+server.ts
+  s_ace82070dcb8c7::t_0e811cf1aa4f17 5,58-59,64-77,79-81
+  s_ace82070dcb8c7::t_b2f68ed3b78aea 78
+migrations/meta/_journal.json
+  s_ace82070dcb8c7::t_0e811cf1aa4f17 32-38
+migrations/0004_media_usage.sql
+  s_ace82070dcb8c7::t_0e811cf1aa4f17 1-5
+src/lib/server/db/app-schema.ts
+  s_ace82070dcb8c7::t_0e811cf1aa4f17 45-54
+migrations/meta/0004_snapshot.json
+  s_ace82070dcb8c7::t_0e811cf1aa4f17 1-492
+src/lib/server/media.ts
+  s_ace82070dcb8c7::t_0e811cf1aa4f17 252-288
+src/routes/dashboard/[id]/+page.server.ts
+  s_ace82070dcb8c7::t_0e811cf1aa4f17 50
+src/lib/server/media.test.ts
+  s_ace82070dcb8c7::t_b2f68ed3b78aea 191-232
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "26c4197e7c067dfe2f3773e75058afcf570a9985",
+  "prompts": {},
+  "sessions": {
+    "s_ace82070dcb8c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "32377d70-4569-4b72-b877-f60e4a5990c1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
