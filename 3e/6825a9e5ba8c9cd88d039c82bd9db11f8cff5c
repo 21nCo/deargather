@@ -1,0 +1,65 @@
+package.json
+  s_ace82070dcb8c7::t_69d1717c347ea5 26,38
+src/routes/login/+page.svelte
+  s_ace82070dcb8c7::t_fcccc15666cdd6 3-6,60-62,64,66-67,69-70,72,75-76,78,80,83,86,92-93,97
+src/lib/ui/icon.ts
+  s_ace82070dcb8c7::t_05b0f41e565a78 5
+  s_ace82070dcb8c7::t_520c4a8c3e1bd2 1-4
+src/lib/editor/Section.svelte
+  s_ace82070dcb8c7::t_386c67670cba36 3-4,6-13,17-28,30
+src/routes/dashboard/+page.svelte
+  s_ace82070dcb8c7::t_7cba6d2c8ad12d 3-9,22-30,33,38,40-41,43-51,57-61,64-67,71,81-82,85-86,89-90,92-93,95
+src/lib/ui/IconButton.svelte
+  s_ace82070dcb8c7::t_05b0f41e565a78 2,6
+  s_ace82070dcb8c7::t_c5958b3658c8bf 1,3-5,7-24
+src/lib/ui/HostShell.svelte
+  s_ace82070dcb8c7::t_c886b968b145ad 6-7,9,11,14,30-46,48
+src/lib/ui/Badge.svelte
+  s_ace82070dcb8c7::t_c5958b3658c8bf 1-16
+src/lib/editor/PhotoField.svelte
+  s_ace82070dcb8c7::t_cb866a2daf5326 4-8,58-59,61,66,72,74,76,81-82,86
+src/lib/ui/Button.svelte
+  s_ace82070dcb8c7::t_520c4a8c3e1bd2 2
+  s_ace82070dcb8c7::t_05b0f41e565a78 3,10
+  s_ace82070dcb8c7::t_c5958b3658c8bf 1,4-9,11-48
+src/routes/dashboard/+layout.svelte
+  s_ace82070dcb8c7::t_7cba6d2c8ad12d 2,7-8,15
+src/routes/login/verify/+page.svelte
+  s_ace82070dcb8c7::t_cf4d7f1997ab25 5-6,49,51,53-59,62,64-66
+src/lib/invitation/components/Lightbox.svelte
+  s_ace82070dcb8c7::t_53146acfca3f7e 5-7,42,44-45,76-77
+src/lib/templates/cinematic/Cinematic.svelte
+  s_ace82070dcb8c7::t_53146acfca3f7e 19-20,301-303,351,986,1110-1112
+src/routes/dashboard/+page.server.ts
+  s_ace82070dcb8c7::t_7cba6d2c8ad12d 16-23
+src/lib/editor/LText.svelte
+  s_ace82070dcb8c7::t_386c67670cba36 34-35,37,62,64
+src/routes/dashboard/[id]/edit/+page.svelte
+  s_ace82070dcb8c7::t_b143d3063b6539 5-37,402-406,408-435,437,439,444-446,450-452,456-458,466-479,483-486,489-492,497-501,506-512,514-515,517,521,524-528,530,532,534-540,546-555,564-565,569-570,573,575-578,580,585-588,600,607-609,615-621,623-624,630-634,638-639,646,650-653,656,659,661-666,669-670,676,679,681-687,694,697,699,704-705,707,711,714,718-720,722-725,729-730,737-739,741-742,745-746,750-752,766,769-773,780,783-785,792-794,800-801,803-806
+src/routes/layout.css
+  s_ace82070dcb8c7::t_c5958b3658c8bf 15,48,51,54-56,59-61,65-73,75-79,81-83,86-88,96-99
+src/routes/dashboard/[id]/+page.svelte
+  s_ace82070dcb8c7::t_547869d796d9d5 3-17,25,44-46,48-49,51-52,54-58,60,62-65,67,72-74,77-94,98,102-103,106-117,119
+src/lib/invitation/components/CalendarMenu.svelte
+  s_ace82070dcb8c7::t_53146acfca3f7e 5-7,81,87,90,121-123
+src/routes/+page.svelte
+  s_ace82070dcb8c7::t_1fb3950211c3a4 5,7-31,39-45,48-74,76-83
+pnpm-lock.yaml
+  s_ace82070dcb8c7::t_c1205b0a136b83 182-184,218-220,856-858,1877-1885,2658-2659,3474-3481
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3e6825a9e5ba8c9cd88d039c82bd9db11f8cff5c",
+  "prompts": {},
+  "sessions": {
+    "s_ace82070dcb8c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "32377d70-4569-4b72-b877-f60e4a5990c1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
