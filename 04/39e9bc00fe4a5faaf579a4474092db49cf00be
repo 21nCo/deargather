@@ -1,0 +1,21 @@
+src/lib/server/hosts.test.ts
+  s_ace82070dcb8c7::t_e5748027bccefc 21-27
+src/lib/server/hosts.ts
+  s_ace82070dcb8c7::t_e5748027bccefc 15-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0439e9bc00fe4a5faaf579a4474092db49cf00be",
+  "prompts": {},
+  "sessions": {
+    "s_ace82070dcb8c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "32377d70-4569-4b72-b877-f60e4a5990c1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
