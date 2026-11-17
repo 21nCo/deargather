@@ -1,0 +1,29 @@
+src/lib/server/rsvps.ts
+  s_ace82070dcb8c7::t_ca62ed7fcc6972 5-6,22-24,43,47-48,104-112,114-118,120-127,130-163,165,225,227-228,244-245,261-264
+src/lib/invitation/components/Rsvp.svelte
+  s_ace82070dcb8c7::t_38dc81ecb97cca 114-120,176-181
+src/routes/[slug]/rsvp/+server.ts
+  s_ace82070dcb8c7::t_38dc81ecb97cca 77-81
+src/routes/dashboard/[id]/rsvps/+page.svelte
+  s_ace82070dcb8c7::t_38dc81ecb97cca 35
+src/lib/server/rsvps.test.ts
+  s_ace82070dcb8c7::t_6d56900408318b 44,100-103,135-137,148,169-172,174,176-182,186-198,202,204-205,209-222,227,232-233
+src/lib/invitation/i18n.ts
+  s_ace82070dcb8c7::t_38dc81ecb97cca 44-46,79-94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6fdceb514a5e919165bfe64ee4b1b8dfc1a6ad80",
+  "prompts": {},
+  "sessions": {
+    "s_ace82070dcb8c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "32377d70-4569-4b72-b877-f60e4a5990c1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
