@@ -1,0 +1,107 @@
+src/routes/oauth/consent/+page.server.ts
+  s_ace82070dcb8c7::t_db9fa7865603fb 3-4,8
+  s_ace82070dcb8c7::t_64e2de22b77f9e 1-2,5-7,9-12
+package.json
+  s_ace82070dcb8c7::t_b8ff0722711b73 61
+  s_ace82070dcb8c7::t_ee20a23c6e0c05 53-54,58-59,62
+src/lib/server/oauth.ts
+  s_ace82070dcb8c7::t_9765c21fb9030b 46-49
+  s_ace82070dcb8c7::t_262dba09d431e1 1-36,38-45,50-240,242-266
+  s_ace82070dcb8c7::t_49c35df3c4d407 37,241
+README.md
+  s_ace82070dcb8c7::t_0897482f352868 14-15,70-74
+src/lib/server/oauth-route.ts
+  s_ace82070dcb8c7::t_e3a82c11e98a13 3,22
+  s_ace82070dcb8c7::t_9765c21fb9030b 24-27
+  s_ace82070dcb8c7::t_cd5ee9c30cd8c2 1-2,4-21,23,28-35
+src/lib/server/oauth.test.ts
+  s_ace82070dcb8c7::t_f3c9448ffb4452 2,125,127
+  s_ace82070dcb8c7::t_75530f9ce97057 201-202
+  s_ace82070dcb8c7::t_9765c21fb9030b 116-122,128-134,154-160,210-212,223-225,248-250
+  s_ace82070dcb8c7::t_d759f05aede7bd 1,3-115,123-124,126,135-153,161-200,203-209,213-222,226-247,251-260
+src/hooks.server.ts
+  s_ace82070dcb8c7::t_009df55d1473a1 5,14-19
+  s_ace82070dcb8c7::t_206e73b4872183 20
+src/lib/server/auth-app.ts
+  s_ace82070dcb8c7::t_a014f5c933b983 3,15-17
+src/routes/oauth/consent/decide/+server.ts
+  s_ace82070dcb8c7::t_db9fa7865603fb 1-17,19-20
+  s_ace82070dcb8c7::t_6167d52d7f93a4 18
+src/lib/server/db/app-schema.ts
+  s_ace82070dcb8c7::t_9735775abef7df 89-90,92-116,122-125,127,129,132
+src/routes/mcp/+server.ts
+  s_ace82070dcb8c7::t_49c35df3c4d407 2,5,9-11,49,52-57,59-62,64-70,72-76,78-81,83-84,86-113,115-131,135-136
+  s_ace82070dcb8c7::t_acd0bde106fba1 114
+src/routes/.well-known/oauth-protected-resource/mcp/+server.ts
+  s_ace82070dcb8c7::t_cd5ee9c30cd8c2 1-18
+src/routes/dashboard/agents/+page.svelte
+  s_ace82070dcb8c7::t_813ce5159f6dcc 13,21,24-25,58-116,136-148,150,160
+migrations/meta/0008_snapshot.json
+  s_ace82070dcb8c7::t_97d7b5a4a0f4fc 1-973
+src/lib/redirect.ts
+  s_ace82070dcb8c7::t_b8d31b9a3740ec 12
+src/lib/server/slug-change.test.ts
+  s_ace82070dcb8c7::t_69cccfea2d143b 35-36
+pnpm-workspace.yaml
+  s_ace82070dcb8c7::t_ee20a23c6e0c05 4-7
+src/lib/server/csrf.ts
+  s_ace82070dcb8c7::t_009df55d1473a1 1-18
+src/routes/.well-known/oauth-authorization-server/+server.ts
+  s_ace82070dcb8c7::t_cd5ee9c30cd8c2 1-5
+src/lib/server/db/generated/authfn-schema.ts
+  s_ace82070dcb8c7::t_a014f5c933b983 69-90
+src/routes/dashboard/agents/+page.server.ts
+  s_ace82070dcb8c7::t_b8d31b9a3740ec 5,11,15-20,40,48-54
+migrations/meta/_journal.json
+  s_ace82070dcb8c7::t_97d7b5a4a0f4fc 53-57,59-64,66
+  s_ace82070dcb8c7::t_5a635edcd5354f 58,65
+src/routes/oauth/[endpoint]/+server.ts
+  s_ace82070dcb8c7::t_cd5ee9c30cd8c2 1-6
+src/lib/server/mcp/protocol.ts
+  s_ace82070dcb8c7::t_38b355776bea98 1,34
+src/lib/server/mcp/server.ts
+  s_ace82070dcb8c7::t_37536793aff4c6 1-79
+src/lib/server/mcp/tools.ts
+  s_ace82070dcb8c7::t_aa2834df356954 504
+src/lib/server/csrf.test.ts
+  s_ace82070dcb8c7::t_009df55d1473a1 1-28
+src/lib/server/hash.ts
+  s_ace82070dcb8c7::t_9b690cc700461f 1-4
+docs/PLAN.md
+  s_ace82070dcb8c7::t_0897482f352868 26
+src/routes/oauth/consent/+page.svelte
+  s_ace82070dcb8c7::t_64e2de22b77f9e 1-27,29,32-35
+  s_ace82070dcb8c7::t_db9fa7865603fb 28,30-31
+src/lib/server/mcp/mcp.test.ts
+  s_ace82070dcb8c7::t_1b9122faeeda44 4,9-10,26-42,52,73-74,76,82-90,92-96,99,101-104,109-111,121-122,129-131
+src/lib/server/agent-tokens.ts
+  s_ace82070dcb8c7::t_1be06f8b70f400 1-9,12,15-16,18-33,36-38,41-60,62-76,79-85,88-103,107-117,120-122,125-133,135-160
+migrations/meta/0007_snapshot.json
+  s_ace82070dcb8c7::t_97d7b5a4a0f4fc 1-1061
+vite.config.ts
+  s_ace82070dcb8c7::t_009df55d1473a1 15-17
+migrations/0007_oauth.sql
+  s_ace82070dcb8c7::t_5927747c637607 1-46
+migrations/0008_drop_agent_tokens.sql
+  s_ace82070dcb8c7::t_f159e26b77416a 1
+pnpm-lock.yaml
+  s_ace82070dcb8c7::t_4a0043f752efb3 169-171,173-174,184-189,193-195,197-198,272-276,372-374,913-918,1112-1134,1343-1349,1516-1519,1525-1535,1560-1561,1577-1580,1590-1601,1632-1651,1660-1663,1685-1693,1698-1701,1805-1808,1812-1814,1825-1828,1836-1843,1847-1850,1883-1894,1899-1914,1927-1930,1935-1942,1948-1958,1967-1970,1974-1981,1986-2008,2013-2015,2029-2031,2035-2040,2134-2153,2182-2184,2190-2201,2213-2219,2229-2232,2244-2246,2266-2269,2277-2292,2297-2300,2309-2312,2317-2319,2329-2339,2357-2372,2392-2395,2456-2459,2472-2475,2491-2494,2498-2501,2627-2629,2654-2658,2664-2674,2677,2874-2875,3174-3177,3328-3378,3539-3556,3702-3706,3709-3719,3734,3757-3770,3779-3790,3811-3820,3825-3829,3850-3855,3858-3859,3876-3881,3884-3885,3892-3893,3901-3904,3907-3910,4006-4013,4016-4060,4067-4077,4083-4086,4090-4109,4123-4124,4127-4132,4135-4154,4157-4158,4173-4174,4178-4181,4250-4261,4289-4290,4293-4300,4307-4314,4324-4325,4335-4336,4351-4352,4361-4379,4382-4383,4408-4417,4422-4423,4440-4466,4505-4532,4550-4551,4626-4627,4638-4643,4657-4658,4661-4662,4745-4746,4766-4769
+src/lib/server/slugs.ts
+  s_ace82070dcb8c7::t_400f647e12ff7c 20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3a3082b15d1415a64d62bfd04978f2ebc37f2e80",
+  "prompts": {},
+  "sessions": {
+    "s_ace82070dcb8c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "32377d70-4569-4b72-b877-f60e4a5990c1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
