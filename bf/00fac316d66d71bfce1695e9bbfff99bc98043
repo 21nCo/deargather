@@ -1,0 +1,68 @@
+migrations/0006_agents.sql
+  s_ace82070dcb8c7::t_9abfc667b9cf8a 1-21
+src/lib/server/db/app-schema.ts
+  s_ace82070dcb8c7::t_9abfc667b9cf8a 87-131
+src/lib/server/mail.ts
+  s_ace82070dcb8c7::t_e1b753a0f7e2e9 57-98
+src/lib/server/upload.ts
+  s_ace82070dcb8c7::t_5fa85abbe6bddf 1-89
+src/routes/dashboard/+page.server.ts
+  s_ace82070dcb8c7::t_4a13ad4e0939bd 5,11,18
+migrations/meta/_journal.json
+  s_ace82070dcb8c7::t_9abfc667b9cf8a 46-52
+src/routes/dashboard/[id]/+page.server.ts
+  s_ace82070dcb8c7::t_4a13ad4e0939bd 18,41-51,65-66,94-98
+  s_ace82070dcb8c7::t_58ab94b23d19b9 99
+src/routes/mcp/+server.ts
+  s_ace82070dcb8c7::t_e1b753a0f7e2e9 1-92
+src/lib/server/mcp/mcp.test.ts
+  s_ace82070dcb8c7::t_b13f74d3ee470a 173-175,177-180
+  s_ace82070dcb8c7::t_a32013da451ab3 1-172,176,181-237
+src/lib/server/mcp/tools.ts
+  s_ace82070dcb8c7::t_5a225677a54e6c 1-474
+src/lib/server/agent-tokens.ts
+  s_ace82070dcb8c7::t_16da301ae7d4a9 1-75
+src/routes/api/invitations/[id]/media/+server.ts
+  s_ace82070dcb8c7::t_5fa85abbe6bddf 5-6,37-40,42
+src/routes/dashboard/agents/+page.server.ts
+  s_ace82070dcb8c7::t_f77b7bb43bb2a4 1-43
+src/lib/server/mcp/merge-patch.ts
+  s_ace82070dcb8c7::t_9d7a33e27409f6 1-21
+src/lib/server/mcp/protocol.ts
+  s_ace82070dcb8c7::t_9d7a33e27409f6 1-126
+src/routes/dashboard/+page.svelte
+  s_ace82070dcb8c7::t_33fea0889efe9f 50
+src/lib/server/publish-requests.ts
+  s_ace82070dcb8c7::t_bbfe9271b79e3c 1-3,10-15,17-25,28-29,33-45,49-50
+  s_ace82070dcb8c7::t_16da301ae7d4a9 4-9,16,26-27,30-32,46-48,51
+migrations/meta/0006_snapshot.json
+  s_ace82070dcb8c7::t_9abfc667b9cf8a 1-766
+src/lib/ui/HostShell.svelte
+  s_ace82070dcb8c7::t_c2edd0e6f7947c 8,40-42
+src/routes/dashboard/[id]/+page.svelte
+  s_ace82070dcb8c7::t_4a13ad4e0939bd 22,75-90
+  s_ace82070dcb8c7::t_7a8151765b48cc 91
+src/routes/dashboard/agents/+page.svelte
+  s_ace82070dcb8c7::t_bbe0809e68eba2 62
+  s_ace82070dcb8c7::t_f77b7bb43bb2a4 1-61,63-129
+README.md
+  s_ace82070dcb8c7::t_36795f58a3a865 67-72
+docs/PLAN.md
+  s_ace82070dcb8c7::t_94d2f57480ee97 25-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bf00fac316d66d71bfce1695e9bbfff99bc98043",
+  "prompts": {},
+  "sessions": {
+    "s_ace82070dcb8c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "32377d70-4569-4b72-b877-f60e4a5990c1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
