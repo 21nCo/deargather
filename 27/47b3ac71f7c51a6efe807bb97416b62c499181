@@ -1,0 +1,59 @@
+src/lib/templates/shared/gate.svelte.ts
+  s_ace82070dcb8c7::t_24a999da9eaa06 12-18,32,35
+  s_ace82070dcb8c7::t_493798894d27d9 1-11,19-31,33-34,36-47
+package.json
+  s_ace82070dcb8c7::t_50dd9bd8a96027 54
+src/lib/templates/traditional/Toran.svelte
+  s_ace82070dcb8c7::t_338bac91e843e6 1-22
+src/lib/templates/cinematic/Gate.svelte
+  s_ace82070dcb8c7::t_c79c2117522efc 4,23,34-35,43,60
+src/lib/templates/minimal/Minimal.svelte
+  s_ace82070dcb8c7::t_2e03265d2a2b69 1-95,97-160,163-262,264-657
+  s_ace82070dcb8c7::t_67901fe8a4f334 263
+  s_ace82070dcb8c7::t_8732b361b79c40 96,161-162
+src/lib/templates/traditional/Curtain.svelte
+  s_ace82070dcb8c7::t_3d00be8252b494 1-84,86-89,91-203
+  s_ace82070dcb8c7::t_03e97fb02f5953 85,90
+src/lib/templates/templates.test.ts
+  s_ace82070dcb8c7::t_dd2844f5e720c2 23-25,38
+  s_ace82070dcb8c7::t_c27a4a1daf65cc 1-5,7,10-22,26-29,32-37,39-56
+  s_ace82070dcb8c7::t_5c2e139811cc6b 6,8-9,30-31
+src/lib/templates/traditional/Kolam.svelte
+  s_ace82070dcb8c7::t_07d7b8dad88eff 1-24
+src/lib/templates/traditional/Lamp.svelte
+  s_ace82070dcb8c7::t_3c8f4ac87d723e 1-33
+src/lib/templates/registry.ts
+  s_ace82070dcb8c7::t_67901fe8a4f334 6-7,45-50,56-61
+src/lib/templates/floral/Envelope.svelte
+  s_ace82070dcb8c7::t_24a999da9eaa06 4,23,34,37-38,43,59,65
+src/lib/server/seed.ts
+  s_ace82070dcb8c7::t_67901fe8a4f334 209-220
+src/lib/templates/minimal/Cover.svelte
+  s_ace82070dcb8c7::t_1b6d5959d70856 1-129
+src/lib/templates/traditional/Traditional.svelte
+  s_ace82070dcb8c7::t_1f01d43edd6691 1-1004
+README.md
+  s_ace82070dcb8c7::t_dc7c8abf56143d 20,22
+docs/PLAN.md
+  s_ace82070dcb8c7::t_6eddc36d4a4cfe 10,27
+pnpm-lock.yaml
+  s_ace82070dcb8c7::t_3800bce8cbf94b 172-174,877-879,2676-2677
+src/routes/+page.svelte
+  s_ace82070dcb8c7::t_37545bb23cb733 77-99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2747b3ac71f7c51a6efe807bb97416b62c499181",
+  "prompts": {},
+  "sessions": {
+    "s_ace82070dcb8c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "32377d70-4569-4b72-b877-f60e4a5990c1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
