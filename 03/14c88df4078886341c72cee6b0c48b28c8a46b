@@ -1,0 +1,36 @@
+src/lib/server/agent-tokens.ts
+  s_ace82070dcb8c7::t_fa5fc550927cbf 104-109
+  s_ace82070dcb8c7::t_bc1a30294a5e99 9,42-59,71,73-74,156-159,168
+src/lib/server/oauth-route.ts
+  s_ace82070dcb8c7::t_a0a59729fb58ec 4,31
+  s_ace82070dcb8c7::t_1d3f489256e48f 30,32
+src/lib/server/oauth.test.ts
+  s_ace82070dcb8c7::t_8b3d9340e5c3d1 6-7,52-53,65,140,151,261-264,266,275-295,297-307,311-317
+  s_ace82070dcb8c7::t_4893fddab261aa 265
+  s_ace82070dcb8c7::t_fa5fc550927cbf 267-274,296,308-310
+pnpm-workspace.yaml
+  s_ace82070dcb8c7::t_b7642e3714b866 8-14
+src/routes/auth/[...path]/+server.ts
+  s_ace82070dcb8c7::t_562725308bbdd8 25-28
+src/lib/server/oauth.ts
+  s_ace82070dcb8c7::t_1d3f489256e48f 18,166,170,174,180-184,240-259
+  s_ace82070dcb8c7::t_a0a59729fb58ec 292-307
+pnpm-lock.yaml
+  s_ace82070dcb8c7::t_05d1aa79473e7b 165-169,918-920,922,1130-1131,1917-1918,3179,3335,3352,3355,3360,3362,3721,4064
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0314c88df4078886341c72cee6b0c48b28c8a46b",
+  "prompts": {},
+  "sessions": {
+    "s_ace82070dcb8c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "32377d70-4569-4b72-b877-f60e4a5990c1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
