@@ -1,0 +1,42 @@
+src/lib/server/publishing.test.ts
+  s_ace82070dcb8c7::t_4ea9fb6cf4fd6e 1-81
+src/routes/dashboard/[id]/SharePanel.svelte
+  s_ace82070dcb8c7::t_e8e9c58bf36f60 1-122
+src/routes/dashboard/[id]/+page.server.ts
+  s_ace82070dcb8c7::t_fc782bb9fb5bf6 71
+  s_ace82070dcb8c7::t_08780ad8e5096c 6,8,15-16,23-25,36-43,58-70,72-76
+  s_ace82070dcb8c7::t_a1ef070721bff2 77
+src/lib/invitation/share.ts
+  s_ace82070dcb8c7::t_4ba42ac3d5a09d 1-29
+src/routes/dashboard/[id]/+page.svelte
+  s_ace82070dcb8c7::t_520d4458bb644b 18-19,31-37,90-126,156-158
+  s_ace82070dcb8c7::t_4420b0422e448e 159
+src/lib/server/invitations.ts
+  s_ace82070dcb8c7::t_4ba42ac3d5a09d 194-219
+src/lib/qr.ts
+  s_ace82070dcb8c7::t_4ba42ac3d5a09d 1-33
+src/lib/server/slug-change.test.ts
+  s_ace82070dcb8c7::t_d2385e3b697d8b 18-22
+  s_ace82070dcb8c7::t_d3c6a3421cc1bc 1-17,23-44,46-60
+  s_ace82070dcb8c7::t_4d3f26bd4e36cb 45
+README.md
+  s_ace82070dcb8c7::t_59a9a7367d8761 54-59
+docs/PLAN.md
+  s_ace82070dcb8c7::t_29904c333a6d64 24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "aacf4a2d40f624b45daca7c024fdd0bdb6e80f31",
+  "prompts": {},
+  "sessions": {
+    "s_ace82070dcb8c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "32377d70-4569-4b72-b877-f60e4a5990c1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
