@@ -1,0 +1,21 @@
+src/lib/invitation/components/rsvp-state.svelte.test.ts
+  s_ace82070dcb8c7::t_8d8ba824ab3e65 1-14
+src/lib/invitation/components/Rsvp.svelte
+  s_ace82070dcb8c7::t_3593af901f5611 167-169
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1bca2d1020edff6258edfb12b3218c2d33552747",
+  "prompts": {},
+  "sessions": {
+    "s_ace82070dcb8c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "32377d70-4569-4b72-b877-f60e4a5990c1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
