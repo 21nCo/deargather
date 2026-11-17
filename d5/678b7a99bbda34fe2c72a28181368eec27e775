@@ -1,0 +1,30 @@
+src/lib/server/og-render.ts
+  s_ace82070dcb8c7::t_65987c7fce03a4 21-26,28-35,52-63
+src/lib/server/og.ts
+  s_ace82070dcb8c7::t_a5d9feae88862a 7-10
+  s_ace82070dcb8c7::t_65987c7fce03a4 20-22,237
+src/routes/dashboard/[id]/+page.svelte
+  s_ace82070dcb8c7::t_65987c7fce03a4 33-34,111
+src/lib/qr.ts
+  s_ace82070dcb8c7::t_65987c7fce03a4 31-33
+src/routes/[slug]/og.png/+server.ts
+  s_ace82070dcb8c7::t_65987c7fce03a4 1,11-13,17,23-25,28-30,36,40
+src/routes/dashboard/[id]/SharePanel.svelte
+  s_ace82070dcb8c7::t_65987c7fce03a4 55-56,60-61,66,69-73,114
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d5678b7a99bbda34fe2c72a28181368eec27e775",
+  "prompts": {},
+  "sessions": {
+    "s_ace82070dcb8c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "32377d70-4569-4b72-b877-f60e4a5990c1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
