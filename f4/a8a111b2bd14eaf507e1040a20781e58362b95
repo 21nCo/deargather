@@ -1,0 +1,41 @@
+src/lib/server/rsvps.ts
+  s_ace82070dcb8c7::t_018ab05b79a5fd 202-214,233-234,241,249,256,263
+src/lib/invitation/glance.test.ts
+  s_ace82070dcb8c7::t_6339b4a2cb18b2 1-38
+src/routes/dashboard/+page.server.ts
+  s_ace82070dcb8c7::t_72a70fba2650b9 6-9,17-20,22,24-26,28-29,31,33,51-52
+  s_ace82070dcb8c7::t_b96cbda039c453 12-13,21,27,30,32,34-43,45-50
+  s_ace82070dcb8c7::t_c452ddd090e093 44
+src/lib/server/rsvps.test.ts
+  s_ace82070dcb8c7::t_6339b4a2cb18b2 7,243-246
+  s_ace82070dcb8c7::t_732e8c260bf3cd 144,151
+src/routes/dashboard/[id]/+page.server.ts
+  s_ace82070dcb8c7::t_c452ddd090e093 17-19,30-32,47-49
+src/lib/invitation/glance.ts
+  s_ace82070dcb8c7::t_eb6a6021960531 1-50
+  s_ace82070dcb8c7::t_f598543800fc94 51
+src/routes/dashboard/+page.svelte
+  s_ace82070dcb8c7::t_681c717b3420fb 10,150-153,156,161-175,177-179
+  s_ace82070dcb8c7::t_c452ddd090e093 176
+src/routes/dashboard/[id]/+page.svelte
+  s_ace82070dcb8c7::t_982d13762fe635 24,96-139
+src/routes/dashboard/[id]/rsvps/+page.svelte
+  s_ace82070dcb8c7::t_c08da0a4140131 12,20-50,75-76,128-154,156
+  s_ace82070dcb8c7::t_a08bbfeaf90d93 167
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f4a8a111b2bd14eaf507e1040a20781e58362b95",
+  "prompts": {},
+  "sessions": {
+    "s_ace82070dcb8c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "32377d70-4569-4b72-b877-f60e4a5990c1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
