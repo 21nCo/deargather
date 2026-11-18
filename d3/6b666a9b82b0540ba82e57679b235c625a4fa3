@@ -1,0 +1,21 @@
+src/lib/invitation/theme.ts
+  s_ace82070dcb8c7::t_dd8e445b7fb4ec 242
+src/lib/invitation/schema.ts
+  s_ace82070dcb8c7::t_dd8e445b7fb4ec 3,268-269
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d36b666a9b82b0540ba82e57679b235c625a4fa3",
+  "prompts": {},
+  "sessions": {
+    "s_ace82070dcb8c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "32377d70-4569-4b72-b877-f60e4a5990c1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
