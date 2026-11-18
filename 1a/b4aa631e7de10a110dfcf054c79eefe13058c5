@@ -1,0 +1,19 @@
+src/routes/dashboard/+page.svelte
+  s_ace82070dcb8c7::t_5b2222dce044a1 5,33-46,48,55-57,60-61,109,120-126
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1ab4aa631e7de10a110dfcf054c79eefe13058c5",
+  "prompts": {},
+  "sessions": {
+    "s_ace82070dcb8c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "32377d70-4569-4b72-b877-f60e4a5990c1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
