@@ -1,0 +1,25 @@
+pnpm-workspace.yaml
+  s_ace82070dcb8c7::t_2549579a10cb26 10-13
+src/routes/mcp/+server.ts
+  s_ace82070dcb8c7::t_2549579a10cb26 77-78,80-81,117-128
+src/lib/server/mcp/mcp.test.ts
+  s_ace82070dcb8c7::t_44ea017911352d 99-117
+src/lib/server/mcp/server.ts
+  s_ace82070dcb8c7::t_d958179a022d47 66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cae8397ff5ef3c8710183ad99b71b06395e16548",
+  "prompts": {},
+  "sessions": {
+    "s_ace82070dcb8c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "32377d70-4569-4b72-b877-f60e4a5990c1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
