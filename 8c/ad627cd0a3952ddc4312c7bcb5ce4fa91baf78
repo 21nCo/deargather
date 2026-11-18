@@ -1,0 +1,27 @@
+src/lib/invitation/glance.ts
+  s_ace82070dcb8c7::t_4b6bc936b31c22 13-14,47
+src/lib/invitation/glance.test.ts
+  s_ace82070dcb8c7::t_4b6bc936b31c22 33-35
+src/routes/dashboard/[id]/+page.svelte
+  s_ace82070dcb8c7::t_4b6bc936b31c22 104,110
+src/routes/dashboard/+page.server.ts
+  s_ace82070dcb8c7::t_4b6bc936b31c22 27-32,48
+src/routes/dashboard/[id]/+page.server.ts
+  s_ace82070dcb8c7::t_4b6bc936b31c22 32-34,49-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8cad627cd0a3952ddc4312c7bcb5ce4fa91baf78",
+  "prompts": {},
+  "sessions": {
+    "s_ace82070dcb8c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "32377d70-4569-4b72-b877-f60e4a5990c1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
