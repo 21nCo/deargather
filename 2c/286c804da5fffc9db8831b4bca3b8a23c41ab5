@@ -1,0 +1,25 @@
+src/lib/invitation/theme.test.ts
+  s_ace82070dcb8c7::t_775a07e131ca0e 3,65,105-108
+  s_ace82070dcb8c7::t_d07b6191917090 66-69
+src/lib/invitation/theme.ts
+  s_ace82070dcb8c7::t_b18cb6d421699d 220,222
+  s_ace82070dcb8c7::t_775a07e131ca0e 218-219,221,230-241
+src/lib/templates/theme-vars.ts
+  s_ace82070dcb8c7::t_775a07e131ca0e 23,53-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2c286c804da5fffc9db8831b4bca3b8a23c41ab5",
+  "prompts": {},
+  "sessions": {
+    "s_ace82070dcb8c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "32377d70-4569-4b72-b877-f60e4a5990c1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
