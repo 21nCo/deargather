@@ -1,0 +1,27 @@
+ops/production-migration.md
+  s_cafd3c5322ab65::t_274a1c832c7618 227,346-347
+src/lib/invitation/components/Rsvp.svelte
+  s_cafd3c5322ab65::t_412fde142c4f6e 180
+src/lib/invitation/i18n.ts
+  s_cafd3c5322ab65::t_910b950f06f7a7 96
+src/lib/server/read-only.test.ts
+  s_cafd3c5322ab65::t_a03ec3e5dd12f3 24,35-43
+src/lib/server/read-only.ts
+  s_cafd3c5322ab65::t_33ca171eb3c3cf 9,32-33,37-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e6ef05225174f344ba9fa517c352d3af9dc76bda",
+  "prompts": {},
+  "sessions": {
+    "s_cafd3c5322ab65": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_cafd3c5322ab65",
+        "model": "unknown"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
