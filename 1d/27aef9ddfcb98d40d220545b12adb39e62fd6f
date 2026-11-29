@@ -1,0 +1,19 @@
+ops/production-migration.md
+  s_cf920d4c1b20c3::t_877d75a8b3fd21 437,439
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1d27aef9ddfcb98d40d220545b12adb39e62fd6f",
+  "prompts": {},
+  "sessions": {
+    "s_cf920d4c1b20c3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4d4f9425-4693-4106-a018-ea633dda8a36",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
