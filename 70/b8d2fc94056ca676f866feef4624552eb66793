@@ -1,0 +1,27 @@
+README.md
+  s_d5a293352a5ea5::t_e30e5589f5b565 91
+src/lib/server/read-only.test.ts
+  s_d5a293352a5ea5::t_51022d42b09ace 2,4-5,20,22-24,28-39
+src/lib/server/read-only.ts
+  s_d5a293352a5ea5::t_f3016e1354d5c6 4,10-11,16-36
+src/lib/ui/HostShell.svelte
+  s_d5a293352a5ea5::t_19c779144b54be 23,27-32
+ops/production-migration.md
+  s_d5a293352a5ea5::t_7374d38dbf385d 18-22,44-46,50-52,54-57,59-64,70,72-75,77-79,83-85,92-93,98-99,101,104-106,108-112,114,116,118-122,125-126,128-131,133-141,144-146,149-157,161-174,176,178-180,182-185,188,191,193,196-204,210-211,213-214,217-235,237-238,240-242,248
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "70b8d2fc94056ca676f866feef4624552eb66793",
+  "prompts": {},
+  "sessions": {
+    "s_d5a293352a5ea5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "632fed9c-4457-4537-b50c-3e90573b259e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
