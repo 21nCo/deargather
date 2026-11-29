@@ -1,0 +1,23 @@
+growth/profile.md
+  s_6b84aea3d01e19::t_f4fe5f06d638b7 29,73-75,111,113
+src/lib/server/noindex.test.ts
+  s_6b84aea3d01e19::t_4f0cd8b222cd51 1-2,6-58,67,69-70,73,80-123,125-137,155,158
+src/routes/[slug]/og.png/+server.ts
+  s_6b84aea3d01e19::t_2549dbdeb1c98c 28-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "11d0272c1a0ef86428e70b3d9965d24e5d42abf5",
+  "prompts": {},
+  "sessions": {
+    "s_6b84aea3d01e19": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_6b84aea3d01e19",
+        "model": "unknown"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
