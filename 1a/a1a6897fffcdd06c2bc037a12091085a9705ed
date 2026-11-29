@@ -1,0 +1,35 @@
+README.md
+  s_d5a293352a5ea5::t_11bbf9fb444757 83,88,91-92
+ops/production-migration.md
+  s_d5a293352a5ea5::t_b197fe8637a651 1-196
+package.json
+  s_d5a293352a5ea5::t_b3f70f3ccc3a8a 20,23
+src/hooks.server.ts
+  s_d5a293352a5ea5::t_1d7d668fb52ad4 7,15-18
+src/lib/server/environments.test.ts
+  s_d5a293352a5ea5::t_99f75fe46f1bac 1-69
+src/lib/server/read-only.test.ts
+  s_d5a293352a5ea5::t_a57b7b1d46d637 1-31
+src/lib/server/read-only.ts
+  s_d5a293352a5ea5::t_a5ad3f023ddb71 1-19
+worker-configuration.d.ts
+  s_d5a293352a5ea5::t_731658420838f9 2,12-15,29-42,51
+wrangler.jsonc
+  s_d5a293352a5ea5::t_9bb85a590f7085 28-31,72-73,101-145
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1aa1a6897fffcdd06c2bc037a12091085a9705ed",
+  "prompts": {},
+  "sessions": {
+    "s_d5a293352a5ea5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "632fed9c-4457-4537-b50c-3e90573b259e",
+        "model": "unknown"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
