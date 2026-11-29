@@ -1,0 +1,19 @@
+ops/production-migration.md
+  s_b3489d6d77e7bf::t_712cc2d711bf3f 394-397,399-401
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1057da9b0003d6c312b5d3ee82822098144eebf6",
+  "prompts": {},
+  "sessions": {
+    "s_b3489d6d77e7bf": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_b3489d6d77e7bf",
+        "model": "unknown"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
