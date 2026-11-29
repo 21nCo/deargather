@@ -1,0 +1,25 @@
+src/lib/server/media.test.ts
+  s_d5a293352a5ea5::t_79d9bfd8ac640e 2,36-44
+src/lib/server/media.ts
+  s_d5a293352a5ea5::t_795e4e387a6a59 199-210
+src/lib/server/noindex.test.ts
+  s_d5a293352a5ea5::t_e495034cf71b2b 132-141
+src/routes/media/[...key]/+server.ts
+  s_d5a293352a5ea5::t_aff34c37fc3f41 3,27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7c652313437e0d755a31943631d0208dbf9c5241",
+  "prompts": {},
+  "sessions": {
+    "s_d5a293352a5ea5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "632fed9c-4457-4537-b50c-3e90573b259e",
+        "model": "unknown"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
