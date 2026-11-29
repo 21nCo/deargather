@@ -1,0 +1,19 @@
+ops/production-migration.md
+  s_e901edebbbaea0::t_784a265bd63c9e 160,163-166,195-198,320,323-326
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b6695b05ffaaab6538c0334076c9328a9a30e48c",
+  "prompts": {},
+  "sessions": {
+    "s_e901edebbbaea0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a228cd-16a6-7423-8027-74f4b9535cfc",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
