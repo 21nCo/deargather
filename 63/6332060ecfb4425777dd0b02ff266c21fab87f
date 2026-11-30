@@ -1,0 +1,19 @@
+growth/profile.md
+  s_0e1e15182f5205::t_f6418d3f930eca 129,152-154
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "636332060ecfb4425777dd0b02ff266c21fab87f",
+  "prompts": {},
+  "sessions": {
+    "s_0e1e15182f5205": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0bb0945f-4eb6-4535-acae-16a6149d860d",
+        "model": "unknown"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+growth/profile.md
+  s_d70cc08746450f::t_5e0b3146b6b8e0 129
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cee4dd83d1d677d22a7a47abd2173a0e71b94f12",
+  "prompts": {},
+  "sessions": {
+    "s_d70cc08746450f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22939-7809-7212-be9f-8635fdf050b4",
+        "model": "unknown"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}

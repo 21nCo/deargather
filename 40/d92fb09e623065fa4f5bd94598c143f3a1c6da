@@ -1,0 +1,19 @@
+growth/profile.md
+  s_715c838660f30f::t_f78bc3241bac3a 113,118-141
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "40d92fb09e623065fa4f5bd94598c143f3a1c6da",
+  "prompts": {},
+  "sessions": {
+    "s_715c838660f30f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_715c838660f30f",
+        "model": "unknown"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}

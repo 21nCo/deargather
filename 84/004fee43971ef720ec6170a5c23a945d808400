@@ -1,0 +1,19 @@
+growth/profile.md
+  s_8a56f9c940040a::t_71191e82ac20b2 129
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "84004fee43971ef720ec6170a5c23a945d808400",
+  "prompts": {},
+  "sessions": {
+    "s_8a56f9c940040a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "54f8710e-c71e-4da8-9d91-f4c947c8a8b3",
+        "model": "unknown"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
