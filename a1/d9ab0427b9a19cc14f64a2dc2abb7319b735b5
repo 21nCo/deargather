@@ -1,0 +1,21 @@
+cx/profile.md
+  s_2c34e1c46f52a7::t_594f9c438f650f 2-7,123,150,172,174-176
+ops/production-migration.md
+  s_2c34e1c46f52a7::t_04a1be8956dcf7 498
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a1d9ab0427b9a19cc14f64a2dc2abb7319b735b5",
+  "prompts": {},
+  "sessions": {
+    "s_2c34e1c46f52a7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-adb87a341f4905cae",
+        "model": "unknown"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
