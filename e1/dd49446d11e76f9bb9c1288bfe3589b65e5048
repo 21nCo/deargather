@@ -1,0 +1,21 @@
+growth/profile.md
+  s_bf0544926f22ca::t_3cb873be71c0cc 12
+src/routes/+page.svelte
+  s_bf0544926f22ca::t_0e578ac4e9e721 25,31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e1dd49446d11e76f9bb9c1288bfe3589b65e5048",
+  "prompts": {},
+  "sessions": {
+    "s_bf0544926f22ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e73ace5f-b8e1-48bf-9c1b-09a479922869",
+        "model": "unknown"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
