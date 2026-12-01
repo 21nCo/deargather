@@ -70,7 +70,8 @@ let handler: Promise<Handler> | undefined;
 /** One handler per isolate; McpFn creates an isolated server for every request. */
 export function mcpHandler(): Promise<Handler> {
 	handler ??= createMcpFnServer<McpContext>({ info: SERVER_INFO, registry: buildRegistry(), context: contextOf })
-		.createWebStandardHandler({ enableJsonResponse: true })
+		// /mcp checks Origin against the request origin before invoking the transport.
+		.createWebStandardHandler({ enableJsonResponse: true, originPolicy: 'off' })
 		.catch((e) => {
 			handler = undefined;
 			throw e;
