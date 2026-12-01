@@ -22,7 +22,7 @@ it.each([
 	).run();
 	const db = getDb(d1);
 	const form = new FormData();
-	form.set('partner1', 'Avery Example');
+	form.set('partner1', 'Avery');
 	form.set('date', '2027-02-13');
 	if (lang !== undefined) form.set('locale', lang);
 	if (timezone !== undefined) form.set('timezone', timezone);

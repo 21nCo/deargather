@@ -54,11 +54,11 @@ it.each(TEMPLATE_IDS)('%s has a readable heading when names are missing', (templ
 	const onlySecond = render(templateComponent(template), {
 		props: {
 			...props,
-			content: { ...props.content, hosts: { ...props.content.hosts, partner2: { name: 'Jordan Fiction' } } }
+			content: { ...props.content, hosts: { ...props.content.hosts, partner2: { name: 'Jordan' } } }
 		}
 	});
 	const hero = onlySecond.body.match(/<h1[^>]*>[\s\S]*?<\/h1>/)?.[0];
-	expect(hero).toContain('Jordan Fiction');
+	expect(hero).toContain('Jordan');
 	expect(hero).not.toContain('aria-label="and"');
 });
 
