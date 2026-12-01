@@ -1,0 +1,21 @@
+src/lib/server/rsvps.test.ts
+  s_6d0c1d78b400e1::t_080f1e3073b2ae 276-285
+src/lib/server/rsvps.ts
+  s_6d0c1d78b400e1::t_080f1e3073b2ae 197-200,205
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "07d8b70d5db3bd929b1e38f9eaf1551bb8909b52",
+  "prompts": {},
+  "sessions": {
+    "s_6d0c1d78b400e1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a232d5-aaa2-7521-bec5-d6e85cf11b16",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Aravind Samala <samalaaravind02@gmail.com>"
+    }
+  }
+}
