@@ -1,0 +1,377 @@
+.github/workflows/ci.yml
+  s_5970d34f1fb7bf::t_c9ca7de799caf3 1-28
+.gitignore
+  s_5970d34f1fb7bf::t_17fa51f2679501 1-28
+.npmrc
+  s_5970d34f1fb7bf::t_039f0cf0e0d89a 1
+.vscode/extensions.json
+  s_5970d34f1fb7bf::t_2d35d824d0812f 1-6
+.vscode/settings.json
+  s_5970d34f1fb7bf::t_c5ee06d16a7d67 1-5
+CONTRIBUTING.md
+  s_5970d34f1fb7bf::t_2cf0703bb631eb 1-11
+LICENSE
+  s_5970d34f1fb7bf::t_15a6fb59e4cbf8 1-662
+SECURITY.md
+  s_5970d34f1fb7bf::t_ba8a31f3e55c25 1-15
+drizzle.config.ts
+  s_5970d34f1fb7bf::t_b1ef0a8e6d227d 1-8
+migrations/0000_init.sql
+  s_5970d34f1fb7bf::t_d1b973397889cc 1-60
+migrations/0001_rate_limits.sql
+  s_5970d34f1fb7bf::t_dadcd5f07c3826 1-5
+migrations/0002_last_save_id.sql
+  s_5970d34f1fb7bf::t_8331a9c568e4dc 1
+migrations/0003_published_version.sql
+  s_5970d34f1fb7bf::t_864e34c0465774 1-4
+migrations/0004_media_files.sql
+  s_5970d34f1fb7bf::t_39357c43e9f530 1-8
+migrations/0005_rsvps.sql
+  s_5970d34f1fb7bf::t_b97b03f2b327fb 1-16
+migrations/0006_agents.sql
+  s_5970d34f1fb7bf::t_83e23ee7e1191d 1-21
+migrations/0007_oauth.sql
+  s_5970d34f1fb7bf::t_8240256f562be7 1-46
+migrations/0008_drop_agent_tokens.sql
+  s_5970d34f1fb7bf::t_0c8c4c442b147d 1
+migrations/meta/0000_snapshot.json
+  s_5970d34f1fb7bf::t_8da26d578b15bf 1-416
+migrations/meta/0001_snapshot.json
+  s_5970d34f1fb7bf::t_55cfeb04b44b0d 1-447
+migrations/meta/0002_snapshot.json
+  s_5970d34f1fb7bf::t_23e084597c51de 1-454
+migrations/meta/0003_snapshot.json
+  s_5970d34f1fb7bf::t_0964626b355569 1-461
+migrations/meta/0004_snapshot.json
+  s_5970d34f1fb7bf::t_9a433b7ab4c9b4 1-508
+migrations/meta/0005_snapshot.json
+  s_5970d34f1fb7bf::t_48a20cc5f358cb 1-619
+migrations/meta/0006_snapshot.json
+  s_5970d34f1fb7bf::t_8db357b2579887 1-766
+migrations/meta/0007_snapshot.json
+  s_5970d34f1fb7bf::t_370fe3b7fdaabe 1-1061
+migrations/meta/0008_snapshot.json
+  s_5970d34f1fb7bf::t_b2b5fd69128469 1-973
+migrations/meta/_journal.json
+  s_5970d34f1fb7bf::t_dd89007d0d030e 1-69
+package.json
+  s_5970d34f1fb7bf::t_2269ca6acfb65b 1-89
+pnpm-lock.yaml
+  s_5970d34f1fb7bf::t_77e1619a07a253 1-4864
+pnpm-workspace.yaml
+  s_5970d34f1fb7bf::t_1cb42e5d631ff1 1-17
+scripts/brand.mjs
+  s_5970d34f1fb7bf::t_f2e805fa2c53b3 1-171
+scripts/check-brand-copies.mjs
+  s_5970d34f1fb7bf::t_7f03b825ce6219 1-90
+src/app.d.ts
+  s_5970d34f1fb7bf::t_c87b7afb9502f6 1-17
+src/app.html
+  s_5970d34f1fb7bf::t_39dfd871ea1612 1-12
+src/hooks.server.ts
+  s_5970d34f1fb7bf::t_26cfdaec938865 1-40
+src/lib/editor/LText.svelte
+  s_5970d34f1fb7bf::t_dcb972cf04a521 1-66
+src/lib/editor/PhotoField.svelte
+  s_5970d34f1fb7bf::t_8f7b5418898556 1-87
+src/lib/editor/Section.svelte
+  s_5970d34f1fb7bf::t_e1c7f338189ed5 1-33
+src/lib/editor/ThemeFields.svelte
+  s_5970d34f1fb7bf::t_88bac32ce23ad1 1-169
+src/lib/editor/upload.ts
+  s_5970d34f1fb7bf::t_66ea6e1c618bf6 1-178
+src/lib/invitation/calendar.ts
+  s_5970d34f1fb7bf::t_e7b8a8dc8eb772 1-84
+src/lib/invitation/components/CalendarMenu.svelte
+  s_5970d34f1fb7bf::t_ca2c8e66ec004f 1-138
+src/lib/invitation/components/LanguageSwitch.svelte
+  s_5970d34f1fb7bf::t_2cb7526a315154 1-53
+src/lib/invitation/components/Lightbox.svelte
+  s_5970d34f1fb7bf::t_506da7afc6e3be 1-110
+src/lib/invitation/components/MusicToggle.svelte
+  s_5970d34f1fb7bf::t_56a775373b6c4e 1-83
+src/lib/invitation/components/Rsvp.svelte
+  s_5970d34f1fb7bf::t_9558f62318750b 1-531
+src/lib/invitation/components/rsvp-state.svelte.test.ts
+  s_5970d34f1fb7bf::t_d02912f65379e9 1-14
+src/lib/invitation/countdown.svelte.ts
+  s_5970d34f1fb7bf::t_1bfb4ed62958ba 1-41
+src/lib/invitation/edit.test.ts
+  s_5970d34f1fb7bf::t_e8145123be1ab9 1-76
+src/lib/invitation/edit.ts
+  s_5970d34f1fb7bf::t_18812007ab1fb7 1-138
+src/lib/invitation/glance.test.ts
+  s_5970d34f1fb7bf::t_37abc1ab59b0e5 1-41
+src/lib/invitation/glance.ts
+  s_5970d34f1fb7bf::t_6084d6112b3ba9 1-53
+src/lib/invitation/i18n.ts
+  s_5970d34f1fb7bf::t_93a715e586f361 1-118
+src/lib/invitation/invitation.test.ts
+  s_5970d34f1fb7bf::t_c4c0d569fa46ff 1-214
+src/lib/invitation/motion.ts
+  s_5970d34f1fb7bf::t_035009dec96d51 1-27
+src/lib/invitation/schema.ts
+  s_5970d34f1fb7bf::t_ae6dc1c4420be9 1-274
+src/lib/invitation/share.ts
+  s_5970d34f1fb7bf::t_40b285f3c10bf4 1-29
+src/lib/invitation/theme.test.ts
+  s_5970d34f1fb7bf::t_e78e082df18881 1-171
+src/lib/invitation/theme.ts
+  s_5970d34f1fb7bf::t_1b95f72cfd0782 1-362
+src/lib/invitation/time.ts
+  s_5970d34f1fb7bf::t_8121044c1d1d6b 1-131
+src/lib/qr.ts
+  s_5970d34f1fb7bf::t_568fc6c2e94572 1-34
+src/lib/read-only-message.ts
+  s_5970d34f1fb7bf::t_ebbe7600fae516 1-3
+src/lib/redirect.ts
+  s_5970d34f1fb7bf::t_76ce4dd29a9bb4 1-25
+src/lib/server/agent-tokens.ts
+  s_5970d34f1fb7bf::t_ea53d712139314 1-186
+src/lib/server/auth-app.ts
+  s_5970d34f1fb7bf::t_d582142be23e7b 1-18
+src/lib/server/auth.ts
+  s_5970d34f1fb7bf::t_dc5f8e83b58492 1-63
+src/lib/server/csrf.test.ts
+  s_5970d34f1fb7bf::t_f53375ae539e8a 1-28
+src/lib/server/csrf.ts
+  s_5970d34f1fb7bf::t_bd7ee6e7a6c4b9 1-18
+src/lib/server/db/app-schema.ts
+  s_5970d34f1fb7bf::t_724a60266fd160 1-151
+src/lib/server/db/client.ts
+  s_5970d34f1fb7bf::t_0df9b76fd0f030 1-16
+src/lib/server/db/generated/authfn-schema.ts
+  s_5970d34f1fb7bf::t_704860931dd40d 1-91
+src/lib/server/db/schema.ts
+  s_5970d34f1fb7bf::t_c594a1307f09e5 1-2
+src/lib/server/environments.test.ts
+  s_5970d34f1fb7bf::t_5aeb1496026cca 1-69
+src/lib/server/guard.ts
+  s_5970d34f1fb7bf::t_29642cd184b7f9 1-20
+src/lib/server/hash.ts
+  s_5970d34f1fb7bf::t_6f1db30d520bec 1-4
+src/lib/server/hosts.test.ts
+  s_5970d34f1fb7bf::t_987a78ce586b2a 1-31
+src/lib/server/hosts.ts
+  s_5970d34f1fb7bf::t_b1d0e3c155f269 1-20
+src/lib/server/invitations.ts
+  s_5970d34f1fb7bf::t_edac1aafb37fca 1-290
+src/lib/server/limits.ts
+  s_5970d34f1fb7bf::t_c7723d23b9ddeb 1-92
+src/lib/server/mail.ts
+  s_5970d34f1fb7bf::t_5cda09bbb539b9 1-100
+src/lib/server/mcp/mcp.test.ts
+  s_5970d34f1fb7bf::t_647f5334ac6a60 1-373
+src/lib/server/mcp/merge-patch.ts
+  s_5970d34f1fb7bf::t_5f8ec904cfd92d 1-21
+src/lib/server/mcp/protocol.ts
+  s_5970d34f1fb7bf::t_58d8fcfc91ae79 1-39
+src/lib/server/mcp/server.ts
+  s_5970d34f1fb7bf::t_537d3b01b5bf8a 1-79
+src/lib/server/mcp/tools.ts
+  s_5970d34f1fb7bf::t_0053d23c6d33fe 1-576
+src/lib/server/media.test.ts
+  s_5970d34f1fb7bf::t_d90a8571cef0ff 1-292
+src/lib/server/media.ts
+  s_5970d34f1fb7bf::t_3c1a9b33eb2c9a 1-366
+src/lib/server/noindex.test.ts
+  s_5970d34f1fb7bf::t_8f547720d14921 1-181
+src/lib/server/oauth-route.ts
+  s_5970d34f1fb7bf::t_661e70c2356076 1-37
+src/lib/server/oauth.test.ts
+  s_5970d34f1fb7bf::t_b59481dade2fb6 1-340
+src/lib/server/oauth.ts
+  s_5970d34f1fb7bf::t_2cd97116fc377a 1-314
+src/lib/server/og-render.ts
+  s_5970d34f1fb7bf::t_4599b73e9eb8b1 1-64
+src/lib/server/og.ts
+  s_5970d34f1fb7bf::t_be72cee01fa65e 1-264
+src/lib/server/publish-requests.ts
+  s_5970d34f1fb7bf::t_7fd1bd6a6dbd9c 1-71
+src/lib/server/publishing.test.ts
+  s_5970d34f1fb7bf::t_2bc44f896b7b59 1-81
+src/lib/server/read-only.test.ts
+  s_5970d34f1fb7bf::t_7dd3bf82a670a5 1-50
+src/lib/server/read-only.ts
+  s_5970d34f1fb7bf::t_cfbe191da792b4 1-41
+src/lib/server/rsvps.test.ts
+  s_5970d34f1fb7bf::t_54cb378d5c7d26 1-255
+src/lib/server/rsvps.ts
+  s_5970d34f1fb7bf::t_9312589d9bc8b6 1-303
+src/lib/server/seed.ts
+  s_5970d34f1fb7bf::t_e16d3ce73efd81 1-241
+src/lib/server/server.test.ts
+  s_5970d34f1fb7bf::t_9e91717acc7ca8 1-188
+src/lib/server/slug-change.test.ts
+  s_5970d34f1fb7bf::t_a2281cf3bd54f5 1-42
+src/lib/server/slugs.ts
+  s_5970d34f1fb7bf::t_cd3116b0a1688d 1-41
+src/lib/server/test-d1.ts
+  s_5970d34f1fb7bf::t_4fbbd11225872a 1-38
+src/lib/server/turnstile.ts
+  s_5970d34f1fb7bf::t_172d8a507c9ca4 1-34
+src/lib/server/upload.ts
+  s_5970d34f1fb7bf::t_acacb96d9a6bb6 1-89
+src/lib/templates/cinematic/Cinematic.svelte
+  s_5970d34f1fb7bf::t_77a20f1f16e782 1-1159
+src/lib/templates/cinematic/Door.svelte
+  s_5970d34f1fb7bf::t_6d54c9e03091e3 1-71
+src/lib/templates/cinematic/Gate.svelte
+  s_5970d34f1fb7bf::t_7c1992a28c7220 1-265
+src/lib/templates/floral/Blossom.svelte
+  s_5970d34f1fb7bf::t_a7f710cca30765 1-22
+src/lib/templates/floral/Envelope.svelte
+  s_5970d34f1fb7bf::t_dafe062372b236 1-269
+src/lib/templates/floral/Floral.svelte
+  s_5970d34f1fb7bf::t_246f85e7c0689d 1-1088
+src/lib/templates/floral/Spray.svelte
+  s_5970d34f1fb7bf::t_3c5e0b8c9565b9 1-64
+src/lib/templates/minimal/Cover.svelte
+  s_5970d34f1fb7bf::t_5f781f40b030bb 1-132
+src/lib/templates/minimal/Minimal.svelte
+  s_5970d34f1fb7bf::t_f6d018997b6c08 1-684
+src/lib/templates/registry.ts
+  s_5970d34f1fb7bf::t_420a5e192b3b9c 1-83
+src/lib/templates/shared/gate.svelte.ts
+  s_5970d34f1fb7bf::t_044f846d603985 1-47
+src/lib/templates/shared/view.svelte.ts
+  s_5970d34f1fb7bf::t_c3ef930a5c40f9 1-107
+src/lib/templates/templates.test.ts
+  s_5970d34f1fb7bf::t_6ab8b936ccd09e 1-63
+src/lib/templates/theme-vars.ts
+  s_5970d34f1fb7bf::t_864f9b94fdb96f 1-148
+src/lib/templates/traditional/Curtain.svelte
+  s_5970d34f1fb7bf::t_d5680b324c1698 1-203
+src/lib/templates/traditional/Kolam.svelte
+  s_5970d34f1fb7bf::t_8b782761a657c3 1-24
+src/lib/templates/traditional/Lamp.svelte
+  s_5970d34f1fb7bf::t_3c8006572bbe30 1-33
+src/lib/templates/traditional/Toran.svelte
+  s_5970d34f1fb7bf::t_268c8cdc4cce98 1-22
+src/lib/templates/traditional/Traditional.svelte
+  s_5970d34f1fb7bf::t_2efe88a5248a2e 1-1025
+src/lib/templates/types.ts
+  s_5970d34f1fb7bf::t_db7b3bfa274ae4 1-15
+src/lib/ui/Badge.svelte
+  s_5970d34f1fb7bf::t_43606a914eaeaf 1-16
+src/lib/ui/BrandLockup.svelte
+  s_5970d34f1fb7bf::t_5befcc845e9730 1-12
+src/lib/ui/Button.svelte
+  s_5970d34f1fb7bf::t_c865bb2108d3a6 1-48
+src/lib/ui/HostShell.svelte
+  s_5970d34f1fb7bf::t_69e21f976a7819 1-61
+src/lib/ui/IconButton.svelte
+  s_5970d34f1fb7bf::t_bd9f8836eadd06 1-30
+src/lib/ui/auth-client.ts
+  s_5970d34f1fb7bf::t_07a69ce14f8f89 1-47
+src/lib/ui/icon.ts
+  s_5970d34f1fb7bf::t_57bb79f2b53c7c 1-5
+src/routes/+error.svelte
+  s_5970d34f1fb7bf::t_ed7261fe3ea2a4 1-72
+src/routes/+layout.svelte
+  s_5970d34f1fb7bf::t_c053435bc9b544 1-19
+src/routes/+page.svelte
+  s_5970d34f1fb7bf::t_c0372685c629db 1-128
+src/routes/.well-known/oauth-authorization-server/+server.ts
+  s_5970d34f1fb7bf::t_f9a7bbfc42dd8b 1-5
+src/routes/.well-known/oauth-protected-resource/mcp/+server.ts
+  s_5970d34f1fb7bf::t_bfa6ce28e114ff 1-18
+src/routes/[slug]/+page.server.ts
+  s_5970d34f1fb7bf::t_089b425304a08d 1-42
+src/routes/[slug]/+page.svelte
+  s_5970d34f1fb7bf::t_f2b44930daa5bc 1-46
+src/routes/[slug]/og.png/+server.ts
+  s_5970d34f1fb7bf::t_0bab9e63e9c37b 1-53
+src/routes/[slug]/rsvp/+server.ts
+  s_5970d34f1fb7bf::t_39add398de1811 1-86
+src/routes/api/invitations/[id]/+server.ts
+  s_5970d34f1fb7bf::t_e9596e606f5ebe 1-82
+src/routes/api/invitations/[id]/media/+server.ts
+  s_5970d34f1fb7bf::t_8ca9e89817be5f 1-43
+src/routes/auth/[...path]/+server.ts
+  s_5970d34f1fb7bf::t_d13b152ebfa77d 1-57
+src/routes/dashboard/+layout.server.ts
+  s_5970d34f1fb7bf::t_77e0d96e5a3da2 1-7
+src/routes/dashboard/+layout.svelte
+  s_5970d34f1fb7bf::t_65249855c2f70c 1-17
+src/routes/dashboard/+page.server.ts
+  s_5970d34f1fb7bf::t_83d92c625bb278 1-78
+src/routes/dashboard/+page.svelte
+  s_5970d34f1fb7bf::t_a225455d951880 1-196
+src/routes/dashboard/[id]/+page.server.ts
+  s_5970d34f1fb7bf::t_d9a9336248e442 1-131
+src/routes/dashboard/[id]/+page.svelte
+  s_5970d34f1fb7bf::t_5899ffae26a771 1-259
+src/routes/dashboard/[id]/SharePanel.svelte
+  s_5970d34f1fb7bf::t_9fb50fc5201ec4 1-130
+src/routes/dashboard/[id]/edit/+page.server.ts
+  s_5970d34f1fb7bf::t_9d1dc43169d1fe 1-23
+src/routes/dashboard/[id]/edit/+page.svelte
+  s_5970d34f1fb7bf::t_225c9633b62c5c 1-826
+src/routes/dashboard/[id]/rsvps.csv/+server.ts
+  s_5970d34f1fb7bf::t_01174b22361a0f 1-24
+src/routes/dashboard/[id]/rsvps/+page.server.ts
+  s_5970d34f1fb7bf::t_8ce3caf3b74ec3 1-45
+src/routes/dashboard/[id]/rsvps/+page.svelte
+  s_5970d34f1fb7bf::t_8d5d9008fd6d03 1-189
+src/routes/dashboard/agents/+page.server.ts
+  s_5970d34f1fb7bf::t_20f0e85731f4de 1-56
+src/routes/dashboard/agents/+page.svelte
+  s_5970d34f1fb7bf::t_1248fa4dda4dd8 1-180
+src/routes/layout.css
+  s_5970d34f1fb7bf::t_f74ede2352e381 1-107
+src/routes/login/+page.server.ts
+  s_5970d34f1fb7bf::t_f12bcdac09d8a8 1-9
+src/routes/login/+page.svelte
+  s_5970d34f1fb7bf::t_ad9ce91e6c4268 1-100
+src/routes/login/verify/+page.server.ts
+  s_5970d34f1fb7bf::t_619898a8308f3a 1-4
+src/routes/login/verify/+page.svelte
+  s_5970d34f1fb7bf::t_3ed7227ffd35b9 1-69
+src/routes/mcp/+server.ts
+  s_5970d34f1fb7bf::t_c7d7ee2b3b4220 1-153
+src/routes/media/[...key]/+server.ts
+  s_5970d34f1fb7bf::t_d67e682969a9f4 1-50
+src/routes/oauth/[endpoint]/+server.ts
+  s_5970d34f1fb7bf::t_f23e9b7f18d41f 1-6
+src/routes/oauth/consent/+page.server.ts
+  s_5970d34f1fb7bf::t_ac19e58b5f5842 1-12
+src/routes/oauth/consent/+page.svelte
+  s_5970d34f1fb7bf::t_0916a295d8dc85 1-35
+src/routes/oauth/consent/decide/+server.ts
+  s_5970d34f1fb7bf::t_c51bbd43105ca7 1-20
+src/routes/preview/[id]/+page.server.ts
+  s_5970d34f1fb7bf::t_ca1a58705b2e14 1-28
+src/routes/preview/[id]/+page.svelte
+  s_5970d34f1fb7bf::t_027d09e05b910c 1-62
+static/robots.txt
+  s_5970d34f1fb7bf::t_5ba90a3338b779 1-3
+static/seed/CREDITS.md
+  s_5970d34f1fb7bf::t_ec6f80be255e28 1-25
+superfunctions.config.mjs
+  s_5970d34f1fb7bf::t_9041a6bab56815 1-4
+tsconfig.json
+  s_5970d34f1fb7bf::t_fc71bb9f200676 1-9
+vite.config.ts
+  s_5970d34f1fb7bf::t_9d0f52e112e4b8 1-20
+worker-configuration.d.ts
+  s_5970d34f1fb7bf::t_a9750bf158af2b 1-16335
+wrangler.jsonc
+  s_5970d34f1fb7bf::t_125124d775c4ed 1-149
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "92c3559cdbbbe48ce08eb56bf5e6a7d588c38a4a",
+  "prompts": {},
+  "sessions": {
+    "s_5970d34f1fb7bf": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3f0f4dd7-7dfb-4e9a-a1e8-7ec519744a27",
+        "model": "unknown"
+      },
+      "human_author": "thyaravind <52457571+thyaravind@users.noreply.github.com>"
+    }
+  }
+}
