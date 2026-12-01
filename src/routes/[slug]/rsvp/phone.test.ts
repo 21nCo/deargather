@@ -56,15 +56,20 @@ it('uses the published region and updates the same US household', async () => {
 		get: (name: string) => cookieValues.get(name),
 		set: (name: string, value: string) => { cookieValues.set(name, value); }
 	} as Cookies;
-	const reply = (phone: string, count: number, region: Region = 'US') => POST({
+	const reply = (phone: string, count: number, region: Region | null = 'US') => POST({
 		locals: { db },
 		params: { slug: draft.slug },
 		cookies,
 		request: new Request(`https://example.test/${draft.slug}/rsvp`, {
 			method: 'POST',
-			body: JSON.stringify({ name: 'Test Guest', phone, region, events: { wedding: count }, turnstileToken: 'test-turnstile-token' })
+			body: JSON.stringify({ name: 'Test Guest', phone, region: region ?? undefined, events: { wedding: count }, turnstileToken: 'test-turnstile-token' })
 		})
 	} as Parameters<typeof POST>[0]);
+
+	// An older form without a region understands the existing phone error.
+	const older = await reply('(646) 555-0123', 1, null);
+	expect(older.status).toBe(400);
+	await expect(older.json()).resolves.toMatchObject({ error: 'phone' });
 
 	const first = await reply('(646) 555-0123', 1);
 	expect(first.status).toBe(200);
@@ -87,6 +92,10 @@ it('uses the published region and updates the same US household', async () => {
 
 	// The previous region may have saved a guest's local number as +91.
 	cookieValues.clear();
+	const ambiguousIn = await reply('(646) 555-0123', 2, 'IN');
+	expect(ambiguousIn.status).toBe(409);
+	await expect(ambiguousIn.json()).resolves.toMatchObject({ error: 'phone_country' });
+
 	const indian = await reply('(718) 555-0123', 1, 'IN');
 	expect(indian.status).toBe(200);
 	await expect(indian.json()).resolves.toMatchObject({ own: { phone: '+917185550123' } });
@@ -100,9 +109,11 @@ it('uses the published region and updates the same US household', async () => {
 	}, latest.updatedAt)).ok).toBe(true);
 	expect(await publishInvitation(db, draft.id, hostId)).toBe(true);
 	cookieValues.clear();
-	const ambiguous = await reply('(718) 555-0123', 2);
-	expect(ambiguous.status).toBe(409);
-	await expect(ambiguous.json()).resolves.toMatchObject({ error: 'phone_country' });
+	for (const phone of ['(718) 555-0123', '1-718-555-0123']) {
+		const ambiguous = await reply(phone, 2);
+		expect(ambiguous.status).toBe(409);
+		await expect(ambiguous.json()).resolves.toMatchObject({ error: 'phone_country' });
+	}
 	expect(await listRsvps(db, draft.id, hostId)).toHaveLength(2);
 
 	for (const [key, value] of previousDevice) cookieValues.set(key, value);

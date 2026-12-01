@@ -87,7 +87,9 @@ const UI = {
 		te: 'ఆహ్వానం నవీకరించబడింది. దయచేసి పేజీని రిఫ్రెష్ చేయండి లేదా దేశ కోడ్‌తో మీ నంబర్‌ను నమోదు చేయండి.'
 	},
 	rsvpErrorPhoneCountry: {
-		en: 'If you already replied, use your original browser or ask the hosts for help. For a first reply, enter your number with its country code.'
+		en: 'If you already replied, use your original browser or ask the hosts for help. For a first reply, enter your number with its country code.',
+		hi: 'अगर आप पहले जवाब दे चुके हैं, तो उसी ब्राउज़र का इस्तेमाल करें या मेज़बानों से मदद माँगें। पहली बार जवाब दे रहे हैं तो देश के कोड के साथ अपना नंबर डालें।',
+		te: 'మీరు ఇప్పటికే స్పందించి ఉంటే, అదే బ్రౌజర్‌ను ఉపయోగించండి లేదా ఆతిథ్యుల సహాయం అడగండి. మొదటిసారి స్పందిస్తుంటే, దేశ కోడ్‌తో మీ నంబర్‌ను నమోదు చేయండి.'
 	},
 	rsvpErrorAnswer: { en: 'Please answer for each function.', hi: 'कृपया हर समारोह के लिए जवाब दें।', te: 'దయచేసి ప్రతి వేడుకకు స్పందించండి.' },
 	rsvpErrorTaken: {

@@ -45,11 +45,12 @@ export function displayPhone(e164: string): string {
 	return m ? `+91 ${m[1]} ${m[2]}` : e164;
 }
 
-// An unprefixed number on a previously Indian invitation could have been saved with +91.
-export function possibleLegacyUsPhone(input: string): string | undefined {
-	const digits = input.replace(/\D/g, '');
-	if (/^[6-9]\d{9}$/.test(digits) && !isInternational(input)) return `+91${digits}`;
-	return undefined;
+/** An old reply may use the other country code if the invitation's region changed. */
+export function alternateLocalPhone(input: string, e164: string): string | undefined {
+	if (isInternational(input)) return undefined;
+	const match = /^\+(1|91)([6-9]\d{9})$/.exec(e164);
+	if (!match || !nanpNumber.test(match[2])) return undefined;
+	return `+${match[1] === '1' ? '91' : '1'}${match[2]}`;
 }
 
 /** Most people one reply can bring to one function (the guest plus their plus-ones). */
@@ -100,7 +101,9 @@ export function validateRsvp(c: InvitationContent, body: RsvpBody): { ok: true; 
 	const name = body.name.replace(/\s+/g, ' ').trim();
 	if (!name) return { ok: false, error: 'name' };
 	// Forms loaded before the region hint was added used the Indian dialing rules.
-	if ((body.region ?? 'IN') !== c.region && !isInternational(body.phone)) return { ok: false, error: 'phone_region' };
+	if ((body.region ?? 'IN') !== c.region && !isInternational(body.phone)) {
+		return { ok: false, error: body.region ? 'phone_region' : 'phone' };
+	}
 	const phone = normalizePhone(body.phone, c.region);
 	if (!phone) return { ok: false, error: 'phone' };
 	const max = maxPartySize(c);
@@ -153,7 +156,7 @@ export async function saveRsvp(
 	own?: RsvpRow,
 	now = new Date(),
 	cap = MAX_RSVPS_PER_INVITATION,
-	possibleLegacyPhone?: string
+	alternatePhone?: string
 ): Promise<SaveRsvpResult> {
 	const token = crypto.randomUUID().replaceAll('-', '') + crypto.randomUUID().replaceAll('-', '');
 	const editTokenHash = await sha256(token);
@@ -181,7 +184,7 @@ export async function saveRsvp(
 		SELECT ${id}, ${invitationId}, ${input.phone}, ${input.name}, ${JSON.stringify(input.events)}, ${input.meal},
 			${input.message}, ${editTokenHash}, ${now.getTime()}, ${now.getTime()}
 		WHERE (SELECT count(*) FROM rsvps WHERE invitation_id = ${invitationId}) < ${cap}
-		AND NOT EXISTS (SELECT 1 FROM rsvps WHERE invitation_id = ${invitationId} AND phone = ${possibleLegacyPhone ?? null})
+		AND NOT EXISTS (SELECT 1 FROM rsvps WHERE invitation_id = ${invitationId} AND phone = ${alternatePhone ?? null})
 		ON CONFLICT (invitation_id, phone) DO NOTHING
 		RETURNING id`);
 	if (inserted.length) {
@@ -194,9 +197,9 @@ export async function saveRsvp(
 		.where(and(eq(rsvps.invitationId, invitationId), eq(rsvps.phone, input.phone)))
 		.get();
 	if (exists) return { ok: false, reason: 'taken' };
-	if (possibleLegacyPhone) {
+	if (alternatePhone) {
 		const ambiguous = await db.select({ id: rsvps.id }).from(rsvps)
-			.where(and(eq(rsvps.invitationId, invitationId), eq(rsvps.phone, possibleLegacyPhone))).get();
+			.where(and(eq(rsvps.invitationId, invitationId), eq(rsvps.phone, alternatePhone))).get();
 		if (ambiguous) return { ok: false, reason: 'phone_country' };
 	}
 	return { ok: false, reason: 'full' };
