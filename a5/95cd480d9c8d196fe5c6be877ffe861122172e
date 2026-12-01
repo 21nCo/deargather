@@ -1,0 +1,24 @@
+src/lib/server/rsvps.ts
+  s_6d0c1d78b400e1::t_7356d5069b60d8 1,186-203
+src/lib/server/test-d1.ts
+  s_6d0c1d78b400e1::t_a013d96530de71 27-52,54
+src/lib/server/rsvps.test.ts
+  s_6d0c1d78b400e1::t_3ea16d967a2bce 222,258-273
+  s_6d0c1d78b400e1::t_44bf8ccfce17b5 274-275
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a595cd480d9c8d196fe5c6be877ffe861122172e",
+  "prompts": {},
+  "sessions": {
+    "s_6d0c1d78b400e1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a232d5-aaa2-7521-bec5-d6e85cf11b16",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Aravind Samala <samalaaravind02@gmail.com>"
+    }
+  }
+}
