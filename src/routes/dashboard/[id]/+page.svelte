@@ -205,6 +205,11 @@
 	{:else}
 		<p class="ed-hint mt-2">Guests see your latest version. Edits stay in the draft until you publish them.</p>
 	{/if}
+	{#if data.replyRegionNotice}
+		<p id="reply-region-notice" class="mt-3 rounded-xl border border-accent/40 bg-accent/10 p-3 text-sm">
+			The region controls how guests’ local phone numbers are read. Ask guests who already replied to use their original browser when updating their RSVP.
+		</p>
+	{/if}
 
 	<div class="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
 		{#if upToDate}
@@ -228,7 +233,7 @@
 				};
 			}}>
 				<input type="hidden" name="version" value={inv.version} />
-				<Button type="submit" variant="primary" icon={GlobeIcon} disabled={publishing}>
+				<Button type="submit" variant="primary" icon={GlobeIcon} disabled={publishing} aria-describedby={data.replyRegionNotice ? 'reply-region-notice' : undefined}>
 					{publishing ? 'Publishing…' : live ? 'Publish changes' : 'Publish'}
 				</Button>
 			</form>

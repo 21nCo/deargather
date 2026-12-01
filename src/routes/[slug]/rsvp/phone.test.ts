@@ -4,6 +4,7 @@ import { getDb } from '#lib/server/db/client.ts';
 import { createInvitation, publishInvitation, saveDraft } from '#lib/server/invitations.ts';
 import { listRsvps } from '#lib/server/rsvps.ts';
 import { migratedD1 } from '#lib/server/test-d1.ts';
+import { load as overview } from '../../dashboard/[id]/+page.server.ts';
 import { POST } from './+server.ts';
 
 const { env } = vi.hoisted(() => {
@@ -37,6 +38,15 @@ it('uses the published region and updates the same US household', async () => {
 		content: { ...draft.content, region: 'IN' },
 		saveId: 'test-change-draft-region'
 	}, draft.updatedAt)).ok).toBe(true);
+	const loadOverview = () => overview({
+		locals: {
+			db,
+			getSession: async () => ({ type: 'session', actorId: hostId, subject: { email: 'host@example.test' } })
+		},
+		params: { id: draft.id },
+		url: new URL(`https://example.test/dashboard/${draft.id}`)
+	} as Parameters<typeof overview>[0]);
+	await expect(loadOverview()).resolves.toMatchObject({ replyRegionNotice: false });
 
 	const cookieValues = new Map<string, string>();
 	const cookies = {
@@ -58,6 +68,7 @@ it('uses the published region and updates the same US household', async () => {
 	await expect(first.json()).resolves.toMatchObject({ own: { phone: '+16465550123' } });
 	const initial = await listRsvps(db, draft.id, hostId);
 	expect(initial).toHaveLength(1);
+	await expect(loadOverview()).resolves.toMatchObject({ replyRegionNotice: true });
 
 	const updated = await reply('1-646-555-0123', 2);
 	expect(updated.status).toBe(200);

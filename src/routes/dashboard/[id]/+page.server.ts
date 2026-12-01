@@ -54,6 +54,7 @@ export const load: PageServerLoad = async (event) => {
 		glance: draft.success ? glance(draft.data) : null,
 		/** Whether guests can reply, from the version they see. */
 		rsvpEnabled: live?.rsvp.enabled !== false,
+		replyRegionNotice: rsvpRows.length > 0 && draft.success && published?.content.region !== draft.data.region,
 		replies: { total: replies.replies, coming: replies.coming, people: replies.people, declined: replies.declined, counted },
 		publishRequest: await getPublishRequest(host.db, row.id).then((r) =>
 			r
