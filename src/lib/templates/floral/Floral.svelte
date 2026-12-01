@@ -347,9 +347,9 @@
 		--fl-seal: #9c4552;
 		--fl-seal-hi: #c46a77;
 
-		--fl-display: 'Cormorant Garamond', 'Noto Serif Telugu', 'Noto Serif Devanagari', Georgia, serif;
-		--fl-body: 'Cormorant Garamond', 'Noto Serif Telugu', 'Noto Serif Devanagari', Georgia, serif;
-		--fl-script: 'Pinyon Script', 'Cormorant Garamond', 'Noto Serif Telugu', 'Noto Serif Devanagari', cursive;
+		--fl-display: var(--inv-bengali-first,) 'Cormorant Garamond', 'Noto Serif Telugu', 'Noto Serif Devanagari', 'Noto Serif Bengali Script', Georgia, serif;
+		--fl-body: var(--inv-bengali-first,) 'Cormorant Garamond', 'Noto Serif Telugu', 'Noto Serif Devanagari', 'Noto Serif Bengali Script', Georgia, serif;
+		--fl-script: var(--inv-bengali-first,) 'Pinyon Script', 'Cormorant Garamond', 'Noto Serif Telugu', 'Noto Serif Devanagari', 'Noto Serif Bengali Script', cursive;
 
 		/* consumed by shared components */
 		--inv-ink: var(--fl-ink);

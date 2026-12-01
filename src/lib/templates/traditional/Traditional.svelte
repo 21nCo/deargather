@@ -346,8 +346,8 @@
 		--tr-flame: #f59e0b;
 		--tr-flame-core: #fde68a;
 
-		--tr-display: 'Yatra One', 'Noto Serif Devanagari', 'Noto Serif Telugu', serif;
-		--tr-body: 'Cormorant Garamond', 'Noto Serif Telugu', 'Noto Serif Devanagari', Georgia, serif;
+		--tr-display: var(--inv-bengali-first,) 'Yatra One', 'Noto Serif Devanagari', 'Noto Serif Telugu', 'Noto Serif Bengali Script', serif;
+		--tr-body: var(--inv-bengali-first,) 'Cormorant Garamond', 'Noto Serif Telugu', 'Noto Serif Devanagari', 'Noto Serif Bengali Script', Georgia, serif;
 
 		/* consumed by shared components */
 		--inv-ink: var(--tr-ink);
