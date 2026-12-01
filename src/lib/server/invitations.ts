@@ -3,7 +3,8 @@ import {
 	designSchema,
 	invitationContentSchema,
 	type Design,
-	type InvitationContent
+	type InvitationContent,
+	type Region
 } from '../invitation/schema.ts';
 import type { Db } from './db/client.ts';
 import { tx } from '../invitation/i18n.ts';
@@ -16,12 +17,14 @@ export interface StarterInput {
 	partner2: string;
 	/** YYYY-MM-DD of the main function. */
 	date: string;
+	region?: Region;
 }
 
 /** A complete, valid first draft from the few things the host types on the dashboard. */
-export function starterContent({ partner1, partner2, date }: StarterInput): InvitationContent {
+export function starterContent({ partner1, partner2, date, region }: StarterInput): InvitationContent {
 	return invitationContentSchema.parse({
 		occasion: 'wedding',
+		region,
 		hosts: { partner1: { name: partner1 }, partner2: partner2 ? { name: partner2 } : undefined },
 		welcome: 'Two families, one celebration. We would love for you to be there.',
 		events: [{ id: 'wedding', kind: 'wedding', main: true, name: 'Wedding', date, start: '10:00' }],

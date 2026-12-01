@@ -1,5 +1,5 @@
 import type { InvitationContent } from './schema.ts';
-import { tx } from './i18n.ts';
+import { locale, tx } from './i18n.ts';
 import { formatEventDate, mainEvent } from './time.ts';
 
 const occasionPhrase = {
@@ -21,7 +21,7 @@ export function shareMessage(c: InvitationContent, url: string): string {
 	const main = mainEvent(c);
 	const venue = main?.venueId ? c.venues.find((v) => v.id === main.venueId) : undefined;
 	const city = venue ? (tx(venue.address, 'en', def).split(',').at(-1)?.trim() ?? '') : '';
-	const date = main ? formatEventDate(main, c.timezone, 'en-IN') : '';
+	const date = main ? formatEventDate(main, c.timezone, locale('en', c.region)) : '';
 
 	const what = occasionPhrase[c.occasion];
 	const when = [date && `on ${date}`, city && `in ${city}`].filter(Boolean).join(' ');

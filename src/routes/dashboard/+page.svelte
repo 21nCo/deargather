@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
@@ -15,6 +15,10 @@
 
 	let { data, form }: PageProps = $props();
 	let creating = $state(false);
+	let browserLocale = $state('');
+	onMount(() => {
+		browserLocale = navigator.language;
+	});
 	// With invitations already listed, the form opens from the header control: a link to `?new` that
 	// works without JavaScript, enhanced to open in place. It also opens for a failed create. Kept as
 	// state rather than derived from `form`: SvelteKit clears `form` for a tick before a repeated
@@ -104,6 +108,7 @@
 			};
 		}}
 	>
+		<input type="hidden" name="locale" value={browserLocale} />
 		<label class="grid gap-1.5">
 			<span class="ed-label">First name</span>
 			<input bind:this={firstInput} name="partner1" required maxlength="60" placeholder="Meera" value={values.partner1 ?? ''} class="ed-input" />

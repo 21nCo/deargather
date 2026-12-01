@@ -10,7 +10,7 @@
  * harfbuzzjs, which doesn't load in workerd) doesn't escape attributes (GHSA-wx4j-mvgx-mqwp).
  */
 import type { Design, InvitationContent, TemplateId } from '../invitation/schema.ts';
-import { occasionHeading, tx } from '../invitation/i18n.ts';
+import { locale, occasionHeading, tx } from '../invitation/i18n.ts';
 import { formatEventDate, mainEvent } from '../invitation/time.ts';
 import { paletteOf } from '../templates/registry.ts';
 import { mix, themeTokens } from '../invitation/theme.ts';
@@ -106,7 +106,7 @@ export function ogText(c: InvitationContent): OgText {
 	return {
 		label: c.occasion === 'engagement' && !names ? 'Engagement invitation' : occasionHeading(c.occasion, 'en'),
 		names: names || "You're invited",
-		date: main ? formatEventDate(main, c.timezone, 'en-IN') : '',
+		date: main ? formatEventDate(main, c.timezone, locale('en', c.region)) : '',
 		place: address.split(',').at(-1)?.trim() ?? ''
 	};
 }

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { enhance } from '$app/forms';
+	import { locale } from '#lib/invitation/i18n.ts';
 	import Badge from '#lib/ui/Badge.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
@@ -42,7 +43,7 @@
 	let editingSlug = $derived(!!slugError);
 	const host = $derived(new URL(data.origin).host);
 
-	const fmt = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+	const fmt = $derived(new Intl.DateTimeFormat(locale('en', inv.region), { dateStyle: 'medium', timeStyle: 'short' }));
 
 	async function copyLink() {
 		try {

@@ -11,7 +11,7 @@
 	const c = $derived(data.content);
 	const title = $derived(`${data.title} · You're invited`);
 	const description = $derived(
-		[tx(c.welcome, data.lang, c.languages.default), formatEventDate(mainEvent(c), c.timezone, locale(data.lang))]
+		[tx(c.welcome, data.lang, c.languages.default), formatEventDate(mainEvent(c), c.timezone, locale(data.lang, c.region))]
 			.filter(Boolean)
 			.join(' · ')
 	);

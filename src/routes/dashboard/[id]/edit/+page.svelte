@@ -516,6 +516,13 @@
 					{/each}
 				</select>
 			</div>
+			<label class="grid gap-1.5 sm:max-w-xs">
+				<span class="ed-label">Region</span>
+				<select class="ed-input" bind:value={content.region}>
+					<option value="IN">India</option>
+					<option value="US">United States</option>
+				</select>
+			</label>
 			<div class="grid gap-4 md:grid-cols-2">
 				<fieldset class="grid content-start gap-4 rounded-xl border border-line p-4">
 					<legend class="flex items-center gap-1.5 px-1 text-sm font-medium text-muted"><UserIcon size={16} /> First person</legend>

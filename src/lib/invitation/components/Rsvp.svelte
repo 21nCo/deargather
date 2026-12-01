@@ -31,7 +31,7 @@
 </script>
 
 <script lang="ts">
-	import { tx, ui, locale } from '../i18n.ts';
+	import { tx, ui, locale, type UiKey } from '../i18n.ts';
 	import { sortedEvents } from '../time.ts';
 	import type { InvitationContent, Lang } from '../schema.ts';
 	import { eventStart } from '../time.ts';
@@ -61,12 +61,14 @@
 
 	const uid = $props.id();
 	const t = (v: Parameters<typeof tx>[0]) => tx(v, lang, c.languages.default);
+	const u = (key: UiKey) => ui(key, lang, c.region);
+	const loc = $derived(locale(lang, c.region));
 	const events = $derived(sortedEvents(c));
 	const max = $derived(c.rsvp.allowPlusOnes ? 1 + c.rsvp.maxPlusOnes : 1);
-	const dayFmt = $derived(new Intl.DateTimeFormat(locale(lang), { weekday: 'short', day: 'numeric', month: 'short', timeZone: c.timezone }));
+	const dayFmt = $derived(new Intl.DateTimeFormat(loc, { weekday: 'short', day: 'numeric', month: 'short', timeZone: c.timezone }));
 	const deadline = $derived(
 		c.rsvp.deadline
-			? new Intl.DateTimeFormat(locale(lang), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+			? new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
 					new Date(`${c.rsvp.deadline}T12:00:00Z`)
 				)
 			: ''
@@ -232,15 +234,15 @@
 
 {#if c.rsvp.enabled}
 	<div bind:this={section} class="inv-rsvp {cls}" role={headingId ? undefined : 'region'} aria-labelledby={headingId ? undefined : `${uid}-h`}>
-		{#if !headingId}<h2 id="{uid}-h" class="inv-rsvp-title">{ui('rsvpTitle', lang)}</h2>{/if}
-		{#if deadline}<p class="inv-rsvp-sub">{ui('rsvpBy', lang)} {deadline}</p>{/if}
+		{#if !headingId}<h2 id="{uid}-h" class="inv-rsvp-title">{u('rsvpTitle')}</h2>{/if}
+		{#if deadline}<p class="inv-rsvp-sub">{u('rsvpBy')} {deadline}</p>{/if}
 
 		{#if preview}
-			<p class="inv-rsvp-note">{ui('rsvpPreview', lang)}</p>
+			<p class="inv-rsvp-note">{u('rsvpPreview')}</p>
 		{:else if status === 'sample'}
-			<p class="inv-rsvp-note">{ui('rsvpSample', lang)}</p>
+			<p class="inv-rsvp-note">{u('rsvpSample')}</p>
 		{:else if status === 'closed'}
-			<p class="inv-rsvp-note" role="status">{ui('rsvpClosed', lang)}</p>
+			<p class="inv-rsvp-note" role="status">{u('rsvpClosed')}</p>
 		{/if}
 
 		{#if status !== 'closed'}
@@ -248,11 +250,11 @@
 				<fieldset {disabled}>
 					<div class="inv-rsvp-row">
 						<label>
-							<span>{ui('rsvpName', lang)}</span>
+							<span>{u('rsvpName')}</span>
 							<input bind:value={name} autocomplete="name" maxlength="100" required />
 						</label>
 						<label>
-							<span>{ui('rsvpPhone', lang)}</span>
+							<span>{u('rsvpPhone')}</span>
 							<input
 								bind:value={phone}
 								type="tel"
@@ -262,7 +264,7 @@
 								required
 								aria-describedby="{uid}-phone-hint"
 							/>
-							<small id="{uid}-phone-hint">{ui('rsvpPhoneHint', lang)}</small>
+							<small id="{uid}-phone-hint">{u('rsvpPhoneHint')}</small>
 						</label>
 					</div>
 
@@ -278,19 +280,19 @@
 									<div class="inv-rsvp-choice">
 										<label class:on={n !== undefined && n > 0}>
 											<input type="radio" name="{uid}-{ev.id}" checked={n !== undefined && n > 0} onchange={() => setCount(ev.id, Math.max(1, n ?? 1))} />
-											{ui('rsvpComing', lang)}
+											{u('rsvpComing')}
 										</label>
 										<label class:on={n === 0}>
 											<input type="radio" name="{uid}-{ev.id}" checked={n === 0} onchange={() => setCount(ev.id, 0)} />
-											{ui('rsvpNotComing', lang)}
+											{u('rsvpNotComing')}
 										</label>
 									</div>
 									{#if n !== undefined && n > 0 && max > 1}
 										<div class="inv-rsvp-count">
-											<span id="{uid}-{ev.id}-n">{ui('rsvpHowMany', lang)}</span>
-											<button type="button" aria-label={ui('rsvpFewer', lang)} onclick={() => setCount(ev.id, n - 1)} disabled={n <= 1}><MinusIcon size={16} /></button>
+											<span id="{uid}-{ev.id}-n">{u('rsvpHowMany')}</span>
+											<button type="button" aria-label={u('rsvpFewer')} onclick={() => setCount(ev.id, n - 1)} disabled={n <= 1}><MinusIcon size={16} /></button>
 											<output aria-live="polite" aria-labelledby="{uid}-{ev.id}-n">{n}</output>
-											<button type="button" aria-label={ui('rsvpMore', lang)} onclick={() => setCount(ev.id, n + 1)} disabled={n >= max}><PlusIcon size={16} /></button>
+											<button type="button" aria-label={u('rsvpMore')} onclick={() => setCount(ev.id, n + 1)} disabled={n >= max}><PlusIcon size={16} /></button>
 										</div>
 									{/if}
 								</fieldset>
@@ -300,28 +302,28 @@
 
 					{#if anyComing && c.rsvp.mealOptions.length}
 						<label>
-							<span>{ui('rsvpMeal', lang)}</span>
+							<span>{u('rsvpMeal')}</span>
 							<select bind:value={meal}>
-								<option value="">{ui('rsvpNoPreference', lang)}</option>
+								<option value="">{u('rsvpNoPreference')}</option>
 								{#each c.rsvp.mealOptions as m (m)}<option value={m}>{m}</option>{/each}
 							</select>
 						</label>
 					{/if}
 
 					<label>
-						<span>{ui('rsvpMessage', lang)}</span>
+						<span>{u('rsvpMessage')}</span>
 						<textarea bind:value={message} rows="3" maxlength="500"></textarea>
 					</label>
 
 					<div class="inv-rsvp-turnstile" bind:this={widgetEl}></div>
 
 					<button class="inv-rsvp-send" type="submit" disabled={disabled || sending}>
-						{sending ? ui('rsvpSending', lang) : hasReply ? ui('rsvpUpdate', lang) : ui('rsvpSend', lang)}
+						{sending ? u('rsvpSending') : hasReply ? u('rsvpUpdate') : u('rsvpSend')}
 					</button>
 				</fieldset>
-				{#if saved}<p class="inv-rsvp-ok" role="status"><CheckCircleIcon size={18} /> {ui('rsvpThanks', lang)}</p>{/if}
-				{#if errorKey}<p class="inv-rsvp-err" role="alert">{ui(errorKey, lang)}</p>{/if}
-				{#if status === 'error'}<p class="inv-rsvp-err" role="alert">{ui('rsvpError', lang)}</p>{/if}
+				{#if saved}<p class="inv-rsvp-ok" role="status"><CheckCircleIcon size={18} /> {u('rsvpThanks')}</p>{/if}
+				{#if errorKey}<p class="inv-rsvp-err" role="alert">{u(errorKey)}</p>{/if}
+				{#if status === 'error'}<p class="inv-rsvp-err" role="alert">{u('rsvpError')}</p>{/if}
 			</form>
 		{/if}
 	</div>

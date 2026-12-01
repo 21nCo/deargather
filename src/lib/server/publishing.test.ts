@@ -56,6 +56,15 @@ describe('share message', () => {
 	});
 });
 
+it.each([
+	['IN', 'Saturday, 13 February 2027'],
+	['US', 'Saturday, February 13, 2027']
+] as const)('uses the %s date on the link card and share message', (region, date) => {
+	const c = { ...content(), region };
+	expect(ogText(c).date).toBe(date);
+	expect(shareMessage(c, 'https://example.test/invitation')).toContain(`on ${date}.`);
+});
+
 describe('link preview card', () => {
 	it('names the engagement on the card', () => {
 		const c = content();

@@ -38,4 +38,14 @@ describe('glance', () => {
 	it('labels the countdown', () => {
 		expect([0, 1, -1, 87, -3].map(countdownLabel)).toEqual(['Today', 'Tomorrow', 'Yesterday', 'In 87 days', '3 days ago']);
 	});
+
+	it('formats the event and main day for the invitation region', () => {
+		const now = new Date('2027-02-11T00:00:00Z');
+		const india = glance(c, now)!;
+		const us = glance({ ...c, region: 'US' }, now)!;
+		expect(india.dateLabel).toBe('13 Feb 2027');
+		expect(india.events[0]).toMatchObject({ dateLabel: 'Fri, 12 Feb, 2027', timeLabel: '7:00 pm – 11:00 pm' });
+		expect(us.dateLabel).toBe('Feb 13, 2027');
+		expect(us.events[0]).toMatchObject({ dateLabel: 'Fri, Feb 12, 2027', timeLabel: '7:00 PM – 11:00 PM' });
+	});
 });

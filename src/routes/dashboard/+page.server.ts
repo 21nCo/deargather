@@ -4,7 +4,7 @@ import { requireHost } from '#lib/server/guard.ts';
 import { createInvitation, listInvitations } from '#lib/server/invitations.ts';
 import { publishRequestsFor } from '#lib/server/publish-requests.ts';
 import { listRsvpAnswersForOwner, summarize } from '#lib/server/rsvps.ts';
-import { invitationContentSchema } from '#lib/invitation/schema.ts';
+import { invitationContentSchema, type Region } from '#lib/invitation/schema.ts';
 import { glance } from '#lib/invitation/glance.ts';
 import { TEMPLATES } from '#lib/templates/registry.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -64,6 +64,15 @@ const createSchema = z.object({
 	date: z.iso.date({ error: 'Choose the wedding date' })
 });
 
+function regionFromLocale(value: FormDataEntryValue | undefined): Region {
+	if (typeof value !== 'string' || value.length > 64 || !/-US$/i.test(value)) return 'IN';
+	try {
+		return new Intl.Locale(value).region === 'US' ? 'US' : 'IN';
+	} catch {
+		return 'IN';
+	}
+}
+
 export const actions: Actions = {
 	create: async (event) => {
 		const host = await requireHost(event);
@@ -72,7 +81,7 @@ export const actions: Actions = {
 		if (!parsed.success) {
 			return fail(400, { values: form, error: parsed.error.issues[0]?.message ?? 'Check the form' });
 		}
-		const row = await createInvitation(host.db, host.id, parsed.data);
+		const row = await createInvitation(host.db, host.id, { ...parsed.data, region: regionFromLocale(form.locale) });
 		redirect(303, `/dashboard/${row.id}`);
 	}
 };

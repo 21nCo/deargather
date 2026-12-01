@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { invitationContentSchema } from './schema.ts';
-import { countdownTarget, eventEnd, eventPhase, eventStart, mainEvent, wallTimeExists, zonedToUtc } from './time.ts';
+import { countdownTarget, eventEnd, eventPhase, eventStart, formatEventDate, formatEventTime, mainEvent, wallTimeExists, zonedToUtc } from './time.ts';
 import { googleCalendarUrl, icsFile } from './calendar.ts';
 import { splitDuration } from './countdown.svelte.ts';
-import { tx } from './i18n.ts';
+import { locale, tx, ui } from './i18n.ts';
 import { SEED_INVITATIONS } from '../server/seed.ts';
 import { isValidSlug } from '../server/slugs.ts';
 
@@ -40,6 +40,41 @@ describe('schema', () => {
 
 	it('parses every seed invitation', () => {
 		for (const s of SEED_INVITATIONS) expect(invitationContentSchema.safeParse(s.content).success).toBe(true);
+	});
+});
+
+describe('invitation region', () => {
+	it('keeps the Indian sample date and time when stored content has no region', () => {
+		const { region: _region, ...legacy } = SEED_INVITATIONS[0].content;
+		const c = invitationContentSchema.parse(legacy);
+		const event = mainEvent(c);
+		const loc = locale('en', c.region);
+		expect(c.region).toBe('IN');
+		expect(formatEventDate(event, c.timezone, loc)).toMatchInlineSnapshot(`"Saturday, 13 February 2027"`);
+		expect(formatEventTime(event, c.timezone, loc)).toMatchInlineSnapshot(`"9:42 am – 12:30 pm"`);
+	});
+
+	it('formats US English dates month first and uses uppercase day periods', () => {
+		const c = invitationContentSchema.parse({
+			...minimal,
+			region: 'US',
+			timezone: 'America/Chicago',
+			events: [{ ...minimal.events[0], date: '2027-02-13', start: '19:00' }]
+		});
+		const event = mainEvent(c);
+		const loc = locale('en', c.region);
+		expect(formatEventDate(event, c.timezone, loc)).toBe('Saturday, February 13, 2027');
+		expect(formatEventTime(event, c.timezone, loc)).toBe('7:00 PM');
+		expect(locale('te', c.region)).toBe('te-IN');
+		expect(invitationContentSchema.safeParse({ ...minimal, region: 'GB' }).success).toBe(false);
+	});
+
+	it('uses the region to choose guest RSVP wording', () => {
+		expect(ui('rsvpErrorAnswer', 'en', 'US')).toBe('Please answer for each event.');
+		expect(ui('rsvpErrorAnswer', 'en', 'IN')).toBe('Please answer for each function.');
+		expect(ui('rsvpErrorAnswer', 'hi', 'US')).toBe(ui('rsvpErrorAnswer', 'hi', 'IN'));
+		expect(ui('programme', 'en', 'US')).toBe('The Celebrations');
+		expect(ui('rsvpBy', 'en', 'US')).toBe('Kindly respond by');
 	});
 });
 

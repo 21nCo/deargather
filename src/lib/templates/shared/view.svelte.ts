@@ -24,7 +24,7 @@ export class InvitationView {
 	lang = $derived(this.#get().lang);
 	slug = $derived(this.#get().slug);
 	fallback = $derived(this.c.languages.default);
-	loc = $derived(locale(this.lang));
+	loc = $derived(locale(this.lang, this.c.region));
 	tz = $derived(this.c.timezone);
 
 	/** Localized text in the current language, falling back to the invitation's default. */

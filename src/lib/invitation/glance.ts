@@ -1,5 +1,5 @@
 import type { InvitationContent } from './schema';
-import { tx } from './i18n';
+import { locale, tx } from './i18n';
 import { dateIn, eventEnd, eventStart, formatEventTime, mainEvent, sortedEvents } from './time';
 
 /** What the host's dashboard shows about an invitation's dates. */
@@ -30,19 +30,19 @@ export function countdownLabel(daysLeft: number): string {
 	return daysLeft > 0 ? `In ${daysLeft} days` : `${-daysLeft} days ago`;
 }
 
-export function glance(c: InvitationContent, now = new Date(), locale = 'en-IN'): Glance | null {
+export function glance(c: InvitationContent, now = new Date(), loc = locale('en', c.region)): Glance | null {
 	const main = mainEvent(c);
 	if (!main) return null;
 	const tz = c.timezone;
 	const def = c.languages.default;
-	const short = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: tz });
-	const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: tz });
+	const short = new Intl.DateTimeFormat(loc, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: tz });
+	const day = new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short', year: 'numeric', timeZone: tz });
 	const daysLeft = dayDiff(dateIn(now, tz), main.date);
 	const events = sortedEvents(c).map((e) => ({
 		id: e.id,
 		name: tx(e.name, def),
 		dateLabel: short.format(eventStart(e, tz)),
-		timeLabel: formatEventTime(e, tz, locale),
+		timeLabel: formatEventTime(e, tz, loc),
 		past: eventEnd(e, tz).getTime() <= now.getTime(),
 		now: eventStart(e, tz).getTime() <= now.getTime() && now.getTime() < eventEnd(e, tz).getTime(),
 		next: false
