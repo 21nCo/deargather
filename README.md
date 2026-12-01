@@ -134,3 +134,7 @@ Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Pl
 DearGather is free software under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). If you run a modified version as a network service, you must offer its users the source of your version.
 
 Sample photos are from Unsplash and the sample music is CC0; see [static/seed/CREDITS.md](static/seed/CREDITS.md).
+
+### Name and logo
+
+The AGPL-3.0 covers the code in this repository. It does not cover the DearGather name, the arch logo or the other brand files, which the build loads from cdn.21n.org, and they may not be used to brand a fork or another service. If you run or publish your own version, give it your own name and logo, and replace the brand files that `scripts/brand.mjs` downloads (see [Brand files](#brand-files)) with your own.
