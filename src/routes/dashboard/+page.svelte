@@ -17,8 +17,10 @@
 	let { data, form }: PageProps = $props();
 	let creating = $state(false);
 	let browserLocale = $state('');
+	let browserZone = $state('');
 	onMount(() => {
 		browserLocale = navigator.language;
+		browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 	});
 	// With invitations already listed, the form opens from the header control: a link to `?new` that
 	// works without JavaScript, enhanced to open in place. It also opens for a failed create. Kept as
@@ -114,6 +116,7 @@
 		}}
 	>
 		<input type="hidden" name="locale" value={browserLocale} />
+		<input type="hidden" name="timezone" value={browserZone} />
 		<label class="grid gap-1.5">
 			<span class="ed-label">First name</span>
 			<input bind:this={firstInput} name="partner1" required maxlength="60" placeholder="Meera" value={values.partner1 ?? ''} class="ed-input" />

@@ -121,6 +121,9 @@ function isTimeZone(tz: string): boolean {
 	}
 }
 
+export const DEFAULT_TIME_ZONE = 'Asia/Kolkata';
+export const timeZoneSchema = z.string().max(64).refine(isTimeZone, 'Unknown time zone');
+
 export const INVOCATIONS = ['none', 'ganesha', 'om', 'bismillah', 'ik-onkar', 'cross', 'custom'] as const;
 export const OCCASIONS = ['wedding', 'engagement', 'celebration'] as const;
 
@@ -136,7 +139,7 @@ export const invitationContentSchema = z
 			})
 			.default({ default: 'en', available: ['en'] }),
 		/** IANA time zone for all event times. */
-		timezone: z.string().max(64).refine(isTimeZone, 'Unknown time zone').default('Asia/Kolkata'),
+		timezone: timeZoneSchema.default(DEFAULT_TIME_ZONE),
 		hosts: z.object({
 			partner1: personSchema,
 			partner2: personSchema.optional(),

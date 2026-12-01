@@ -40,7 +40,7 @@
 	import { issueLabel, move, newEvent, newVenue, removeVenue, toLocalizedObjects } from '#lib/invitation/edit.ts';
 	import { EVENT_KINDS, INVOCATIONS, LANGUAGES, OCCASIONS, type InvitationContent, type Lang, type TemplateId } from '#lib/invitation/schema.ts';
 	import { TEMPLATES, paletteOf } from '#lib/templates/registry.ts';
-	import { untrack } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import type { PageProps } from './$types';
 
@@ -354,13 +354,30 @@
 	let mobileTab = $state<'edit' | 'preview'>('edit');
 
 	// ---------- helpers ----------
-	const zones = (() => {
+	const commonZones: Record<string, string> = {
+		'America/New_York': 'Eastern Time - New York',
+		'America/Chicago': 'Central Time - Chicago',
+		'America/Denver': 'Mountain Time - Denver',
+		'America/Phoenix': 'Arizona - Phoenix',
+		'America/Los_Angeles': 'Pacific Time - Los Angeles',
+		'America/Anchorage': 'Alaska - Anchorage',
+		'Pacific/Honolulu': 'Hawaii - Honolulu',
+		'Asia/Kolkata': 'India - Kolkata'
+	};
+	const ianaZones = (() => {
 		try {
-			return ['Asia/Kolkata', ...Intl.supportedValuesOf('timeZone').filter((z) => z !== 'Asia/Kolkata')];
+			return Intl.supportedValuesOf('timeZone');
 		} catch {
-			return ['Asia/Kolkata'];
+			return [];
 		}
 	})();
+	let browserZone = $state('');
+	onMount(() => {
+		browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+	});
+	const preferredZones = $derived([...new Set([content.timezone, browserZone])].filter(Boolean));
+	const remainingCommonZones = $derived(Object.entries(commonZones).filter(([zone]) => !preferredZones.includes(zone)));
+	const remainingIanaZones = $derived(ianaZones.filter((zone) => !commonZones[zone] && !preferredZones.includes(zone)));
 
 	function toggleLang(l: Lang, on: boolean) {
 		const list = content.languages.available;
@@ -645,7 +662,17 @@
 			<label class="grid gap-1.5 sm:max-w-sm">
 				<span class="ed-label flex items-center gap-1.5"><GlobeHemisphereEastIcon size={16} /> Time zone for all functions</span>
 				<select class="ed-input" bind:value={content.timezone}>
-					{#each zones as z (z)}<option value={z}>{z}</option>{/each}
+					{#each preferredZones as zone (zone)}<option value={zone}>{commonZones[zone] ?? zone}</option>{/each}
+					{#if remainingCommonZones.length}
+						<optgroup label="Common">
+							{#each remainingCommonZones as [zone, label] (zone)}<option value={zone}>{label}</option>{/each}
+						</optgroup>
+					{/if}
+					{#if remainingIanaZones.length}
+						<optgroup label="All time zones">
+							{#each remainingIanaZones as zone (zone)}<option value={zone}>{zone}</option>{/each}
+						</optgroup>
+					{/if}
 				</select>
 			</label>
 			{#each content.events as ev, i (ev.id)}

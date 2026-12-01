@@ -82,7 +82,16 @@ export const actions: Actions = {
 		if (!parsed.success) {
 			return fail(400, { values: form, error: parsed.error.issues[0]?.message ?? 'Check the form' });
 		}
-		const row = await createInvitation(host.db, host.id, { ...parsed.data, region: regionFromLocale(form.locale) });
-		redirect(303, `/dashboard/${row.id}`);
+		try {
+			const row = await createInvitation(host.db, host.id, {
+				...parsed.data,
+				region: regionFromLocale(form.locale),
+				timezone: typeof form.timezone === 'string' ? form.timezone : undefined
+			});
+			redirect(303, `/dashboard/${row.id}`);
+		} catch (err) {
+			if (!(err instanceof z.ZodError)) throw err;
+			return fail(400, { values: form, error: err.issues[0]?.message ?? 'Check the date' });
+		}
 	}
 };

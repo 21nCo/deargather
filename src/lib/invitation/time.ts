@@ -72,10 +72,46 @@ export function formatEventDate(e: InvitationEvent, tz: string, locale: string):
 	}).format(eventStart(e, tz));
 }
 
+function clock(locale: string, timeZone: string): Intl.DateTimeFormat {
+	return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone });
+}
+
+function timeRange(format: Intl.DateTimeFormat, start: Date, end: Date | undefined): string {
+	return end ? `${format.format(start)} – ${format.format(end)}` : format.format(start);
+}
+
 export function formatEventTime(e: InvitationEvent, tz: string, locale: string): string {
-	const f = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone: tz });
-	const start = f.format(eventStart(e, tz));
-	return e.end ? `${start} – ${f.format(eventEnd(e, tz))}` : start;
+	return timeRange(clock(locale, tz), eventStart(e, tz), e.end ? eventEnd(e, tz) : undefined);
+}
+
+export function eventTimeLabels(
+	event: InvitationEvent,
+	venueZone: string,
+	locale: string,
+	guestZone?: string
+): { venueTime: string; guestTime?: string } {
+	const start = eventStart(event, venueZone);
+	const end = event.end ? eventEnd(event, venueZone) : undefined;
+	const venueClock = clock(locale, venueZone);
+	const venueRange = timeRange(venueClock, start, end);
+	if (!guestZone || guestZone === venueZone || tzOffsetMs(start, guestZone) === tzOffsetMs(start, venueZone)) {
+		return { venueTime: venueRange };
+	}
+
+	// Use conventional Indian and US abbreviations even when the invitation uses another label language.
+	const zoneLocale = ['asia/kolkata', 'asia/calcutta'].includes(venueZone.toLowerCase()) ? 'en-IN' : 'en-US';
+	const zone = new Intl.DateTimeFormat(zoneLocale, { timeZone: venueZone, timeZoneName: 'short' });
+	const zoneAt = (instant: Date) => zone.formatToParts(instant).find((part) => part.type === 'timeZoneName')?.value ?? venueZone;
+	const startZone = zoneAt(start);
+	const endZone = end ? zoneAt(end) : startZone;
+	const venueTime = end && startZone !== endZone
+		? `${venueClock.format(start)} ${startZone} – ${venueClock.format(end)} ${endZone}`
+		: `${venueRange} ${startZone}`;
+	const guestRange = timeRange(clock(locale, guestZone), start, end);
+	const guestDate = dateIn(start, guestZone) !== event.date
+		? new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', timeZone: guestZone }).format(start)
+		: undefined;
+	return { venueTime, guestTime: guestDate ? `${guestDate} · ${guestRange}` : guestRange };
 }
 
 export type EventPhase = 'before' | 'today' | 'after';

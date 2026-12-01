@@ -17,6 +17,7 @@
 	import Lamp from './Lamp.svelte';
 	import GuestOpening, { focusOpeningHeading, openingHeadingNeedsScroll } from '#lib/invitation/components/GuestOpening.svelte';
 	import CalendarMenu from '#lib/invitation/components/CalendarMenu.svelte';
+	import EventTime from '#lib/invitation/components/EventTime.svelte';
 	import Rsvp from '#lib/invitation/components/Rsvp.svelte';
 	import Lightbox from '#lib/invitation/components/Lightbox.svelte';
 	import MapPinIcon from 'phosphor-svelte/lib/MapPinIcon';
@@ -24,7 +25,7 @@
 	import { tick } from 'svelte';
 	import { motionDisabled, reveal } from '#lib/invitation/motion.ts';
 	import { ui } from '#lib/invitation/i18n.ts';
-	import { eventStart, formatEventDate, formatEventTime } from '#lib/invitation/time.ts';
+	import { eventStart, formatEventDate } from '#lib/invitation/time.ts';
 	import { InvitationView, MusicPlayer, focal, pad, telHref } from '../shared/view.svelte.ts';
 	import type { TemplateProps } from '../types';
 
@@ -213,7 +214,7 @@
 						<h3>{t(e.name)}</h3>
 						<p class="ev-when">
 							<span>{formatEventDate(e, view.tz, view.loc)}</span>
-							<span class="time">{formatEventTime(e, view.tz, view.loc)}</span>
+							<span class="time"><EventTime event={e} venueZone={view.tz} {lang} region={c.region} /></span>
 						</p>
 						{#if t(e.description)}<p class="desc">{t(e.description)}</p>{/if}
 						{#if venue}

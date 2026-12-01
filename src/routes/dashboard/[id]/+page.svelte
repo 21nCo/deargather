@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { locale } from '#lib/invitation/i18n.ts';
 	import Badge from '#lib/ui/Badge.svelte';
@@ -43,7 +43,11 @@
 	let editingSlug = $derived(!!slugError);
 	const host = $derived(new URL(data.origin).host);
 
-	const fmt = $derived(new Intl.DateTimeFormat(locale('en', inv.region), { dateStyle: 'medium', timeStyle: 'short' }));
+	let timeZone = $state('UTC');
+	onMount(() => {
+		timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+	});
+	const fmt = $derived(new Intl.DateTimeFormat(locale('en', inv.region), { dateStyle: 'medium', timeStyle: 'short', timeZone }));
 
 	async function copyLink() {
 		try {

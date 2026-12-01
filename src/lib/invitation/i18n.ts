@@ -32,6 +32,7 @@ const UI = {
 	programme: { en: 'The Celebrations', hi: 'समारोह', te: 'వేడుకలు' },
 	scene: { en: 'Scene', hi: 'दृश्य', te: 'దృశ్యం' },
 	dressCode: { en: 'Dress code', hi: 'परिधान', te: 'వస్త్రధారణ' },
+	yourTime: { en: 'your time', hi: 'आपके स्थानीय समय में', te: 'మీ స్థానిక సమయం' },
 	directions: { en: 'Directions', hi: 'रास्ता देखें', te: 'దారి చూడండి' },
 	addToCalendar: { en: 'Add to calendar', hi: 'कैलेंडर में जोड़ें', te: 'క్యాలెండర్‌లో చేర్చండి' },
 	googleCalendar: { en: 'Google Calendar', hi: 'Google कैलेंडर', te: 'Google క్యాలెండర్' },
