@@ -1,0 +1,19 @@
+src/routes/dashboard/[id]/edit/+page.svelte
+  s_90538e56428bdb::t_620eaaf277b1b3 768
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6fb9238f7c9701735c1143f5ee314c0a22058d07",
+  "prompts": {},
+  "sessions": {
+    "s_90538e56428bdb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2305b-53ca-7a12-b9e1-ac04be69254c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    }
+  }
+}
