@@ -1,0 +1,19 @@
+src/lib/invitation/components/GuestOpening.svelte
+  s_ae419878a53b4a::t_08ef2eb9a0ec3f 5-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a6ebdcbb0847df70ff8ea965cbe82ca0f8fefc13",
+  "prompts": {},
+  "sessions": {
+    "s_ae419878a53b4a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23224-b7e7-7e00-ba88-74f4db68e048",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Aravind Samala <samalaaravind02@gmail.com>"
+    }
+  }
+}
