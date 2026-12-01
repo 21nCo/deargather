@@ -81,6 +81,14 @@ const UI = {
 		hi: 'कृपया सही फ़ोन नंबर डालें (भारत के बाहर का हो तो देश का कोड जोड़ें)।',
 		te: 'దయచేసి సరైన ఫోన్ నంబర్ ఇవ్వండి (భారతదేశం బయటిదైతే దేశ కోడ్ చేర్చండి).'
 	},
+	rsvpErrorPhoneRegion: {
+		en: 'The invitation was updated. Please refresh the page or enter your number with its country code.',
+		hi: 'निमंत्रण अपडेट हो गया है। कृपया पेज रीफ़्रेश करें या देश के कोड के साथ अपना नंबर डालें।',
+		te: 'ఆహ్వానం నవీకరించబడింది. దయచేసి పేజీని రిఫ్రెష్ చేయండి లేదా దేశ కోడ్‌తో మీ నంబర్‌ను నమోదు చేయండి.'
+	},
+	rsvpErrorPhoneCountry: {
+		en: 'If you already replied, use your original browser or ask the hosts for help. For a first reply, enter your number with its country code.'
+	},
 	rsvpErrorAnswer: { en: 'Please answer for each function.', hi: 'कृपया हर समारोह के लिए जवाब दें।', te: 'దయచేసి ప్రతి వేడుకకు స్పందించండి.' },
 	rsvpErrorTaken: {
 		en: 'This number has already replied. To change that reply, use the phone or browser you replied from, or ask the hosts to remove it so you can answer again.',

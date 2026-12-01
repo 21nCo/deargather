@@ -176,6 +176,8 @@
 	const ERRORS: Record<string, Parameters<typeof ui>[0]> = {
 		name: 'rsvpErrorName',
 		phone: 'rsvpErrorPhone',
+		phone_region: 'rsvpErrorPhoneRegion',
+		phone_country: 'rsvpErrorPhoneCountry',
 		events: 'rsvpErrorAnswer',
 		check: 'rsvpErrorCheck',
 		rate_limited: 'rsvpErrorBusy',
@@ -203,6 +205,7 @@
 				body: JSON.stringify({
 					name,
 					phone,
+					region: c.region,
 					events: Object.fromEntries(events.map((ev) => [ev.id, answer(ev.id) ?? 0])),
 					meal: anyComing && meal ? meal : undefined,
 					message: message.trim() || undefined,

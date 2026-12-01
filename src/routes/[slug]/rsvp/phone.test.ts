@@ -1,7 +1,8 @@
 import { afterAll, expect, it, vi } from 'vitest';
 import type { Cookies } from '@sveltejs/kit';
+import type { Region } from '#lib/invitation/schema.ts';
 import { getDb } from '#lib/server/db/client.ts';
-import { createInvitation, publishInvitation, saveDraft } from '#lib/server/invitations.ts';
+import { createInvitation, getOwnedInvitation, publishInvitation, saveDraft } from '#lib/server/invitations.ts';
 import { listRsvps } from '#lib/server/rsvps.ts';
 import { migratedD1 } from '#lib/server/test-d1.ts';
 import { load as overview } from '../../dashboard/[id]/+page.server.ts';
@@ -55,13 +56,13 @@ it('uses the published region and updates the same US household', async () => {
 		get: (name: string) => cookieValues.get(name),
 		set: (name: string, value: string) => { cookieValues.set(name, value); }
 	} as Cookies;
-	const reply = (phone: string, count: number) => POST({
+	const reply = (phone: string, count: number, region: Region = 'US') => POST({
 		locals: { db },
 		params: { slug: draft.slug },
 		cookies,
 		request: new Request(`https://example.test/${draft.slug}/rsvp`, {
 			method: 'POST',
-			body: JSON.stringify({ name: 'Test Guest', phone, events: { wedding: count }, turnstileToken: 'test-turnstile-token' })
+			body: JSON.stringify({ name: 'Test Guest', phone, region, events: { wedding: count }, turnstileToken: 'test-turnstile-token' })
 		})
 	} as Parameters<typeof POST>[0]);
 
@@ -77,4 +78,41 @@ it('uses the published region and updates the same US household', async () => {
 	const replies = await listRsvps(db, draft.id, hostId);
 	expect(replies).toHaveLength(1);
 	expect(replies[0]).toMatchObject({ id: initial[0].id, phone: '+16465550123', events: { wedding: 2 } });
+
+	expect(await publishInvitation(db, draft.id, hostId)).toBe(true);
+	const stale = await reply('(718) 555-0123', 1);
+	expect(stale.status).toBe(400);
+	await expect(stale.json()).resolves.toMatchObject({ error: 'phone_region' });
+	expect((await reply('+1 (646) 555-0123', 2)).status).toBe(200);
+
+	// The previous region may have saved a guest's local number as +91.
+	cookieValues.clear();
+	const indian = await reply('(718) 555-0123', 1, 'IN');
+	expect(indian.status).toBe(200);
+	await expect(indian.json()).resolves.toMatchObject({ own: { phone: '+917185550123' } });
+	const previousDevice = Array.from(cookieValues.entries());
+	const latest = (await getOwnedInvitation(db, draft.id, hostId))!;
+	expect((await saveDraft(db, draft.id, hostId, {
+		title: draft.title,
+		design: draft.design,
+		content: draft.content,
+		saveId: 'test-restore-draft-region'
+	}, latest.updatedAt)).ok).toBe(true);
+	expect(await publishInvitation(db, draft.id, hostId)).toBe(true);
+	cookieValues.clear();
+	const ambiguous = await reply('(718) 555-0123', 2);
+	expect(ambiguous.status).toBe(409);
+	await expect(ambiguous.json()).resolves.toMatchObject({ error: 'phone_country' });
+	expect(await listRsvps(db, draft.id, hostId)).toHaveLength(2);
+
+	for (const [key, value] of previousDevice) cookieValues.set(key, value);
+	const corrected = await reply('(718) 555-0123', 2);
+	expect(corrected.status).toBe(200);
+	await expect(corrected.json()).resolves.toMatchObject({ own: { phone: '+17185550123' } });
+	expect(await listRsvps(db, draft.id, hostId)).toHaveLength(2);
+
+	// A different caller can give their country code, even with identical local digits.
+	cookieValues.clear();
+	expect((await reply('+91 71855 50123', 1)).status).toBe(200);
+	expect(await listRsvps(db, draft.id, hostId)).toHaveLength(3);
 });

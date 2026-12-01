@@ -7,6 +7,8 @@ import { isUniqueViolation } from './invitations.ts';
 import type { Db } from './db/client.ts';
 import { invitations, rsvps, type RsvpRow } from './db/app-schema.ts';
 
+const hasPlus = (phone: string) => /^\(?\+/.test(phone);
+const isInternational = (phone: string) => hasPlus(phone.trim()) || phone.replace(/\D/g, '').startsWith('00');
 const nanpNumber = /^([2-9]\d{2})([2-9]\d{2})(\d{4})$/;
 
 /** Normalize regional local forms and explicit country codes to E.164. */
@@ -14,7 +16,7 @@ export function normalizePhone(input: string, region: Region = 'IN'): string | u
 	const trimmed = input.trim();
 	if (!/^[+\d\s().-]{6,32}$/.test(trimmed)) return undefined;
 	let digits = trimmed.replace(/\D/g, '');
-	const plus = /^\(?\+/.test(trimmed);
+	const plus = hasPlus(trimmed);
 	if (!plus && digits.startsWith('00')) digits = digits.slice(2);
 	else if (!plus && region === 'US') {
 		const local = digits.length === 11 && digits.startsWith('1') ? digits.slice(1) : digits;
@@ -43,6 +45,13 @@ export function displayPhone(e164: string): string {
 	return m ? `+91 ${m[1]} ${m[2]}` : e164;
 }
 
+// An unprefixed number on a previously Indian invitation could have been saved with +91.
+export function possibleLegacyUsPhone(input: string): string | undefined {
+	const digits = input.replace(/\D/g, '');
+	if (/^[6-9]\d{9}$/.test(digits) && !isInternational(input)) return `+91${digits}`;
+	return undefined;
+}
+
 /** Most people one reply can bring to one function (the guest plus their plus-ones). */
 export function maxPartySize(c: InvitationContent): number {
 	return c.rsvp.allowPlusOnes ? 1 + c.rsvp.maxPlusOnes : 1;
@@ -68,6 +77,7 @@ export function partyAt(events: Record<string, unknown>, id: string): number {
 export const rsvpBodySchema = z.object({
 	name: z.string().trim().min(1).max(100),
 	phone: z.string().max(40),
+	region: z.enum(['IN', 'US']).optional(),
 	events: z.record(z.string().max(64), z.number().int().min(0).max(21)),
 	meal: z.string().max(60).optional(),
 	message: z.string().trim().max(500).optional(),
@@ -83,12 +93,14 @@ export interface RsvpInput {
 	message: string | null;
 }
 
-export type RsvpError = 'name' | 'phone' | 'events' | 'meal';
+export type RsvpError = 'name' | 'phone' | 'events' | 'meal' | 'phone_region';
 
 /** Check a reply against the published invitation; every function gets an answer. */
 export function validateRsvp(c: InvitationContent, body: RsvpBody): { ok: true; input: RsvpInput } | { ok: false; error: RsvpError } {
 	const name = body.name.replace(/\s+/g, ' ').trim();
 	if (!name) return { ok: false, error: 'name' };
+	// Forms loaded before the region hint was added used the Indian dialing rules.
+	if ((body.region ?? 'IN') !== c.region && !isInternational(body.phone)) return { ok: false, error: 'phone_region' };
 	const phone = normalizePhone(body.phone, c.region);
 	if (!phone) return { ok: false, error: 'phone' };
 	const max = maxPartySize(c);
@@ -124,7 +136,7 @@ export const MAX_RSVPS_PER_INVITATION = 3000;
 export type SaveRsvpResult =
 	| { ok: true; row: RsvpRow; cookie: string }
 	/** Another household's reply already uses this phone number. */
-	| { ok: false; reason: 'taken' }
+	| { ok: false; reason: 'taken' | 'phone_country' }
 	| { ok: false; reason: 'full' };
 
 /**
@@ -140,7 +152,8 @@ export async function saveRsvp(
 	input: RsvpInput,
 	own?: RsvpRow,
 	now = new Date(),
-	cap = MAX_RSVPS_PER_INVITATION
+	cap = MAX_RSVPS_PER_INVITATION,
+	possibleLegacyPhone?: string
 ): Promise<SaveRsvpResult> {
 	const token = crypto.randomUUID().replaceAll('-', '') + crypto.randomUUID().replaceAll('-', '');
 	const editTokenHash = await sha256(token);
@@ -168,6 +181,7 @@ export async function saveRsvp(
 		SELECT ${id}, ${invitationId}, ${input.phone}, ${input.name}, ${JSON.stringify(input.events)}, ${input.meal},
 			${input.message}, ${editTokenHash}, ${now.getTime()}, ${now.getTime()}
 		WHERE (SELECT count(*) FROM rsvps WHERE invitation_id = ${invitationId}) < ${cap}
+		AND NOT EXISTS (SELECT 1 FROM rsvps WHERE invitation_id = ${invitationId} AND phone = ${possibleLegacyPhone ?? null})
 		ON CONFLICT (invitation_id, phone) DO NOTHING
 		RETURNING id`);
 	if (inserted.length) {
@@ -179,7 +193,13 @@ export async function saveRsvp(
 		.from(rsvps)
 		.where(and(eq(rsvps.invitationId, invitationId), eq(rsvps.phone, input.phone)))
 		.get();
-	return { ok: false, reason: exists ? 'taken' : 'full' };
+	if (exists) return { ok: false, reason: 'taken' };
+	if (possibleLegacyPhone) {
+		const ambiguous = await db.select({ id: rsvps.id }).from(rsvps)
+			.where(and(eq(rsvps.invitationId, invitationId), eq(rsvps.phone, possibleLegacyPhone))).get();
+		if (ambiguous) return { ok: false, reason: 'phone_country' };
+	}
+	return { ok: false, reason: 'full' };
 }
 
 /** The reply this device sent (its cookie matches), if any. */

@@ -7,6 +7,7 @@ import { hit, ipBucket, limitKey } from '#lib/server/limits.ts';
 import { turnstileSecret, verifyTurnstile } from '#lib/server/turnstile.ts';
 import {
 	ownRsvp,
+	possibleLegacyUsPhone,
 	rsvpBodySchema,
 	rsvpCookieName,
 	rsvpOpen,
@@ -78,8 +79,9 @@ export const POST: RequestHandler = async ({ params, locals, cookies, request })
 
 	// Only the device that sent a reply can change it (its cookie); others can add a new household.
 	const own = await ownRsvp(locals.db, inv.id, cookies.get(rsvpCookieName(inv.id)));
-	const saved = await saveRsvp(locals.db, inv.id, checked.input, own);
-	if (!saved.ok) return fail(saved.reason === 'taken' ? 409 : 403, saved.reason);
+	const legacyPhone = inv.content.region === 'US' ? possibleLegacyUsPhone(body.data.phone) : undefined;
+	const saved = await saveRsvp(locals.db, inv.id, checked.input, own, undefined, undefined, legacyPhone);
+	if (!saved.ok) return fail(saved.reason === 'full' ? 403 : 409, saved.reason);
 	const { row, cookie } = saved;
 	setCookie(cookies, inv.id, cookie);
 	return json({ ok: true, own: view(row) }, { headers: noStore });
