@@ -81,7 +81,11 @@ export const POST: RequestHandler = async ({ params, locals, cookies, request })
 	const own = await ownRsvp(locals.db, inv.id, cookies.get(rsvpCookieName(inv.id)));
 	const alternatePhone = alternateLocalPhone(body.data.phone, checked.input.phone);
 	const saved = await saveRsvp(locals.db, inv.id, checked.input, own, undefined, undefined, alternatePhone);
-	if (!saved.ok) return fail(saved.reason === 'full' ? 403 : 409, saved.reason);
+	if (!saved.ok) {
+		// Older forms already give device and host instructions for the taken response.
+		const reason = saved.reason === 'phone_country' && !body.data.region ? 'taken' : saved.reason;
+		return fail(reason === 'full' ? 403 : 409, reason);
+	}
 	const { row, cookie } = saved;
 	setCookie(cookies, inv.id, cookie);
 	return json({ ok: true, own: view(row) }, { headers: noStore });

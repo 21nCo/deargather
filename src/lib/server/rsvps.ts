@@ -50,7 +50,10 @@ export function alternateLocalPhone(input: string, e164: string): string | undef
 	if (isInternational(input)) return undefined;
 	const match = /^\+(1|91)([6-9]\d{9})$/.exec(e164);
 	if (!match || !nanpNumber.test(match[2])) return undefined;
-	return `+${match[1] === '1' ? '91' : '1'}${match[2]}`;
+	const [, code, local] = match;
+	// "91 71855 50123" already specifies the country code on an Indian invitation.
+	if (code === '91' && input.replace(/\D/g, '') === `91${local}`) return undefined;
+	return `+${code === '1' ? '91' : '1'}${local}`;
 }
 
 /** Most people one reply can bring to one function (the guest plus their plus-ones). */
@@ -146,7 +149,8 @@ export type SaveRsvpResult =
  * Save a reply. A device that already replied (`own`, from its cookie) changes its own row,
  * phone number included. Anyone else adds a new household, unless the number already has a
  * reply ('taken': only the device that sent a reply can replace it) or the invitation is full.
- * Each path is one statement, so simultaneous replies can't pass the cap or both claim a number.
+ * Each write is one statement, so simultaneous replies can't pass the cap or both claim a number.
+ * An alternate local phone match requires the guest to confirm their country code before adding a reply.
  * Every save issues a new device token.
  */
 export async function saveRsvp(

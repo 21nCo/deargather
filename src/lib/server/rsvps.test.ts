@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getDb } from './db/client.ts';
 import { createInvitation, deleteInvitation } from './invitations.ts';
 import {
+	alternateLocalPhone,
 	countRsvps,
 	deleteRsvp,
 	displayPhone,
@@ -81,6 +82,11 @@ describe('phone numbers', () => {
 		expect(normalizePhone('98765 43210', 'IN')).toBe('+919876543210');
 		expect(normalizePhone('+44 20 7946 0000', 'IN')).toBe('+442079460000');
 	});
+
+	it.each(['+91 71855 50123', '0091 71855 50123', '91 71855 50123'])(
+		'uses only the specified country for %s on an Indian invitation',
+		(input) => expect(alternateLocalPhone(input, normalizePhone(input, 'IN')!)).toBeUndefined()
+	);
 
 	it('uses readable host formats for US and Indian numbers', () => {
 		expect(displayPhone('+14155550123')).toBe('+1 (415) 555-0123');

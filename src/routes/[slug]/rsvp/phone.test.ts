@@ -95,6 +95,9 @@ it('uses the published region and updates the same US household', async () => {
 	const ambiguousIn = await reply('(646) 555-0123', 2, 'IN');
 	expect(ambiguousIn.status).toBe(409);
 	await expect(ambiguousIn.json()).resolves.toMatchObject({ error: 'phone_country' });
+	const ambiguousOlder = await reply('(646) 555-0123', 2, null);
+	expect(ambiguousOlder.status).toBe(409);
+	await expect(ambiguousOlder.json()).resolves.toMatchObject({ error: 'taken' });
 
 	const indian = await reply('(718) 555-0123', 1, 'IN');
 	expect(indian.status).toBe(200);
