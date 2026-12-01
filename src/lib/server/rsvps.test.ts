@@ -273,6 +273,16 @@ describe('storing replies', () => {
 		expect((await reply()).ok).toBe(true);
 	});
 
+	it('reports a full invitation when an alternate number also matches', async () => {
+		const { db, inv } = await setup();
+		const alternate = ok(await saveRsvp(db, inv.id, input({ name: 'Test Guest', phone: '+917185550123' })));
+		const local = input({ name: 'Test Guest', phone: '+17185550123' });
+		expect(await saveRsvp(db, inv.id, local, undefined, undefined, 1, alternate.row.phone))
+			.toEqual({ ok: false, reason: 'full' });
+		expect(await saveRsvp(db, inv.id, input({ phone: alternate.row.phone }), undefined, undefined, 1))
+			.toEqual({ ok: false, reason: 'taken' });
+	});
+
 	it('rejects bad cookies', async () => {
 		const { db, inv } = await setup();
 		const { cookie } = ok(await saveRsvp(db, inv.id, input()));

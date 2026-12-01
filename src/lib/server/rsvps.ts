@@ -194,13 +194,15 @@ export async function saveRsvp(
 		`)
 		.onConflictDoNothing({ target: [rsvps.invitationId, rsvps.phone] })
 		.returning();
-	const matching = db.select({ phone: rsvps.phone }).from(rsvps)
-		.where(and(invite, inArray(rsvps.phone, phones)));
+	const matching = db.select({
+		phone: rsvps.phone,
+		atCap: sql`(SELECT count(*) FROM ${rsvps} WHERE ${invite}) >= ${cap}`.mapWith(Boolean)
+	}).from(rsvps).where(and(invite, inArray(rsvps.phone, phones)));
 	// D1 runs the batch in one transaction, so a concurrent delete can't change why the insert failed.
 	const [[row], matches] = await db.batch([insert, matching]);
 	if (row) return done(row);
 	if (matches.some(({ phone }) => phone === input.phone)) return { ok: false, reason: 'taken' };
-	if (matches.length) return { ok: false, reason: 'phone_country' };
+	if (matches[0] && !matches[0].atCap) return { ok: false, reason: 'phone_country' };
 	return { ok: false, reason: 'full' };
 }
 
