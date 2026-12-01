@@ -765,7 +765,7 @@
 		</Section>
 
 		<Section title="RSVP settings" description="What guests are asked when they reply" icon={EnvelopeSimpleOpenIcon}>
-			<p class="text-sm text-muted">Guests will reply on the invitation itself. The reply form arrives in a later update; your settings are saved now.</p>
+			<p class="text-sm text-muted">Publish with RSVPs turned on so guests can reply on the invitation and choose which functions they’ll attend. If you set a deadline, replies close after that date.</p>
 			<label class="flex items-center gap-2 text-sm"><input type="checkbox" class="accent-[var(--color-accent)]" bind:checked={content.rsvp.enabled} /> Ask guests to RSVP</label>
 			<div class="grid gap-4 sm:grid-cols-2">
 				<label class="grid gap-1.5">
