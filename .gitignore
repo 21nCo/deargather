@@ -5,6 +5,8 @@ node_modules
 .vercel
 .netlify
 .wrangler
+# Config snapshot scripts/check-dev-hosts.mjs deploys dev from (removed after the deploy)
+/.wrangler-deploy-dev-*.jsonc
 /.svelte-kit
 /build
 
