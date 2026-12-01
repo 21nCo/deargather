@@ -22,11 +22,22 @@
 	let panel = $state<HTMLUListElement>();
 	let phone = $state(false);
 	let topLayer = $state(false);
-	let placement = $state<{ left: number; top: number; above: boolean }>();
+	let placement = $state<ReturnType<typeof calendarMenuPlacement>>();
 	const panelId = $derived(`cal-${filename}`);
 	let pointerInside = false;
 
 	const phoneQuery = '(max-width: 40rem)';
+
+	// A top-layer panel needs to follow its trigger while the event card is moving.
+	$effect(() => {
+		if (!open || !topLayer) return;
+		let frame = requestAnimationFrame(followTrigger);
+		function followTrigger() {
+			placePhonePanel();
+			if (open && topLayer) frame = requestAnimationFrame(followTrigger);
+		}
+		return () => cancelAnimationFrame(frame);
+	});
 
 	function close(returnFocus = false) {
 		open = false;
@@ -56,8 +67,17 @@
 		if (!open || !phone || !trigger || !panel) return;
 		const anchor = trigger.getBoundingClientRect();
 		const { clientWidth, clientHeight } = document.documentElement;
-		const position = calendarMenuPlacement(anchor, panel.getBoundingClientRect(), { width: clientWidth, height: clientHeight });
-		placement = topLayer ? position : { ...position, left: position.left - anchor.left };
+		if (anchor.bottom <= 0 || anchor.top >= clientHeight || anchor.right <= 0 || anchor.left >= clientWidth) {
+			close();
+			return;
+		}
+		const box = panel.getBoundingClientRect();
+		const height = Math.max(box.height, panel.scrollHeight + panel.offsetHeight - panel.clientHeight);
+		const next = calendarMenuPlacement(anchor, { width: box.width, height }, { width: clientWidth, height: clientHeight });
+		if (!topLayer) next.left -= anchor.left;
+		if (placement?.left !== next.left || placement.top !== next.top || placement.above !== next.above || placement.maxHeight !== next.maxHeight) {
+			placement = next;
+		}
 	}
 
 	function onResize() {
@@ -88,7 +108,9 @@
 	onpointerdown={(event) => {
 		if (phone) closeOutside(event);
 	}}
-	onscroll={placePhonePanel}
+	onscroll={() => {
+		if (!topLayer) placePhonePanel();
+	}}
 	onresize={onResize}
 	onpointerup={() => setTimeout(() => (pointerInside = false))}
 	onpointercancel={() => (pointerInside = false)}
@@ -137,6 +159,7 @@
 		popover={topLayer ? 'manual' : undefined}
 		style:--cal-left={placement ? `${placement.left}px` : undefined}
 		style:--cal-top={placement ? `${placement.top}px` : undefined}
+		style:--cal-height={placement ? `${placement.maxHeight}px` : undefined}
 	>
 		<li>
 			<a href={googleCalendarUrl(entry)} target="_blank" rel="noopener noreferrer" onclick={() => close()}
@@ -180,7 +203,7 @@
 		z-index: 71;
 		width: min(15rem, calc(100vw - 2rem));
 		min-width: 0;
-		max-height: calc(100dvh - 2rem);
+		max-height: var(--cal-height, calc(100dvh - 2rem));
 		overflow-y: auto;
 	}
 	.panel.phone.above {

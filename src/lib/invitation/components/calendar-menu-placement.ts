@@ -11,12 +11,15 @@ export function calendarMenuPlacement(
 ) {
 	const edge = 16;
 	const gap = 6;
-	const roomBelow = viewport.height - anchor.bottom;
-	const above = roomBelow < panel.height + gap + edge && anchor.top > roomBelow;
-	const targetTop = above ? anchor.top - gap - panel.height : anchor.bottom + gap;
+	const roomAbove = anchor.top - gap - edge;
+	const roomBelow = viewport.height - anchor.bottom - gap - edge;
+	const above = roomBelow < panel.height && roomAbove > roomBelow;
+	const maxHeight = Math.max(0, above ? roomAbove : roomBelow);
+	const height = Math.min(panel.height, maxHeight);
 	return {
 		left: Math.max(edge, Math.min(anchor.left, viewport.width - panel.width - edge)),
-		top: Math.max(edge, Math.min(targetTop, viewport.height - panel.height - edge)),
+		top: above ? anchor.top - gap - height : anchor.bottom + gap,
+		maxHeight,
 		above
 	};
 }
