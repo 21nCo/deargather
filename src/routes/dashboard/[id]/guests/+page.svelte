@@ -1,22 +1,29 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import type { SubmitFunction } from '@sveltejs/kit';
 	import Badge from '#lib/ui/Badge.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import ArrowLeftIcon from 'phosphor-svelte/lib/ArrowLeftIcon';
 	import CaretDownIcon from 'phosphor-svelte/lib/CaretDownIcon';
 	import ClipboardTextIcon from 'phosphor-svelte/lib/ClipboardTextIcon';
 	import PlusIcon from 'phosphor-svelte/lib/PlusIcon';
-	import type { PageProps } from './$types';
+	import type { PageProps, SubmitFunction } from './$types';
 
 	let { data, form }: PageProps = $props();
 	let submitting = $state(false);
+	let addRevision = $state(0);
+	let importRevision = $state(0);
 	const submit: SubmitFunction = ({ cancel }) => {
 		if (submitting) return cancel();
 		submitting = true;
-		return async ({ update }) => {
+		return async ({ result, update }) => {
 			try {
-				await update();
+				// Native resets blank unchanged edit fields. Recreate the input controls
+				// for successful adds and imports from the new action data instead.
+				await update({ reset: false });
+				if (result.type === 'success') {
+					if (result.data?.action === 'add') addRevision++;
+					if (result.data?.action === 'import') importRevision++;
+				}
 			} finally {
 				submitting = false;
 			}
@@ -105,7 +112,7 @@
 			<CaretDownIcon size={16} class="ml-auto text-muted group-open:rotate-180" />
 		</summary>
 		<form method="POST" action={actionHref('add')} use:enhance={submit} class="grid gap-3 px-4 pb-4 sm:grid-cols-2">
-			{@render guestFields(addForm?.values)}
+			{#key addRevision}{@render guestFields(addForm?.values)}{/key}
 			{#if addForm?.error}<p role="alert" class="text-sm text-danger sm:col-span-2">{addForm.error}</p>{/if}
 			<div class="sm:col-span-2"><Button type="submit" disabled={submitting} variant="primary">Add guest</Button></div>
 		</form>
@@ -120,9 +127,11 @@
 			<label class="grid gap-1.5">
 				<span class="ed-label">Guests to import</span>
 				<span class="text-sm text-muted" id="paste-help">Put one guest on each line. Separate name, email and phone with commas or tabs. Quote names with commas and leave optional fields blank.</span>
-				<textarea class="ed-input w-full" name="paste" rows="5" required aria-describedby="paste-help"
-					placeholder={'Nyla\n"Vale, Orin",orin@example.com,' + phoneExample}
-					value={importForm && 'paste' in importForm ? importForm.paste : ''}></textarea>
+				{#key importRevision}
+					<textarea class="ed-input w-full" name="paste" rows="5" required aria-describedby="paste-help"
+						placeholder={'Nyla\n"Vale, Orin",orin@example.com,' + phoneExample}
+						value={importForm && 'paste' in importForm ? importForm.paste : ''}></textarea>
+				{/key}
 			</label>
 			{#if importForm?.error}<p role="alert" class="text-sm text-danger">{importForm.error}</p>{/if}
 			{#if importForm?.rejected}
