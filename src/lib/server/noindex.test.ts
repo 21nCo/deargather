@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getDb, type Db } from './db/client.ts';
 import { migratedD1 } from './test-d1.ts';
-import { createInvitation, findPublicInvitation, NOINDEX, publishInvitation, unpublishInvitation } from './invitations.ts';
+import { createInvitation, deleteInvitation, findPublicInvitation, NOINDEX, publishInvitation, unpublishInvitation } from './invitations.ts';
 
 // The routes read Worker bindings from `cloudflare:workers`. Under Vite the Cloudflare adapter
 // serves it from the platform object it finds on globalThis when first loaded; tests supply their own.
@@ -30,8 +30,7 @@ async function publishedInvitation(): Promise<{ db: Db; id: string; slug: string
 }
 
 /** Runs the invitation page's load and returns its data and the headers it set. */
-async function loadPage(db: Db | undefined, slug: string) {
-	const headers: Record<string, string> = {};
+async function loadPage(db: Db | undefined, slug: string, headers: Record<string, string> = {}) {
 	const event = {
 		params: { slug },
 		url: new URL(`https://deargather.test/${slug}?lang=en`),
@@ -77,6 +76,27 @@ describe('finding the invitation at a public link', () => {
 		expect(await unpublishInvitation(db, row.id, 'u1')).toBe(true);
 		expect(await findPublicInvitation(db, row.slug)).toBeUndefined();
 		expect(await findPublicInvitation(db, 'no-such-invitation')).toBeUndefined();
+	});
+});
+
+describe('caching public invitation pages', () => {
+	it('prevents caching a published page and returns 404 after deletion', async () => {
+		const { db, id, slug } = await publishedInvitation();
+		const { headers } = await loadPage(db, slug);
+		expect(headers['cache-control']).toBe('private, no-store');
+
+		expect(await deleteInvitation(db, id, 'u1')).toBe(true);
+		const missingHeaders: Record<string, string> = {};
+		await expect(loadPage(db, slug, missingHeaders)).rejects.toMatchObject({
+			status: 404,
+			body: { message: 'Invitation not found' }
+		});
+		expect(missingHeaders['cache-control']).toBe('private, no-store');
+	});
+
+	it('still allows caching built-in samples', async () => {
+		const { headers } = await loadPage(undefined, SAMPLE);
+		expect(headers['cache-control']).toBe('public, max-age=60, s-maxage=300');
 	});
 });
 
