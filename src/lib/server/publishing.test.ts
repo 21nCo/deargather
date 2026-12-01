@@ -81,6 +81,16 @@ describe('link preview card', () => {
 		expect(shareMessage(c, 'https://example.com/test-invitation')).toContain(`in ${expected}.`);
 	});
 
+	it('uses the drawable address city when the explicit city cannot be drawn on the card', () => {
+		const base = content();
+		const c = invitationContentSchema.parse({
+			...base,
+			venues: [{ id: 'sparrow-hall', name: 'Sparrow Hall', address: '123 Sparrow Ln, Larkswell, TX 78701', city: { te: 'లార్క్స్‌వెల్' } }],
+			events: [{ ...base.events[0], venueId: 'sparrow-hall' }]
+		});
+		expect(ogText(c).place).toBe('Larkswell');
+	});
+
 	it('names the engagement on the card', () => {
 		const c = content();
 		c.occasion = 'engagement';

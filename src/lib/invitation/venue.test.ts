@@ -15,6 +15,8 @@ describe('venue city', () => {
 		['Sparrow Lane, Hyderabad - 500033, India', 'Hyderabad'],
 		['Kondapur, Hyderabad', 'Hyderabad'],
 		['Sparrow Lane, Fernwick, Exampleland', 'Exampleland'],
+		['123 Sparrow Ln, Fernwick, BC', 'BC'],
+		['123 Sparrow Ln, Fernwick, DC 20001', 'Fernwick'],
 		['TX 78701, USA', ''],
 		['', '']
 	])('extracts the city from %j', (address, expected) => {

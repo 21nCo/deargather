@@ -831,6 +831,7 @@
 	.actions {
 		display: flex;
 		flex-wrap: wrap;
+		align-items: flex-start;
 		gap: 0.6rem;
 		margin-top: 1.3rem;
 	}

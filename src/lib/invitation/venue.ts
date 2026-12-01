@@ -1,5 +1,10 @@
+// US states, the District of Columbia and US territories from USPS Publication 28, Appendix B.
+// https://pe.usps.com/text/pub28/28apb.htm
+const usStateCodes =
+	'AK|AL|AR|AS|AZ|CA|CO|CT|DC|DE|FL|GA|GU|HI|IA|ID|IL|IN|KS|KY|LA|MA|MD|ME|MI|MN|MO|MP|MS|MT|' +
+	'NC|ND|NE|NH|NJ|NM|NV|NY|OH|OK|OR|PA|PR|RI|SC|SD|TN|TX|UT|VA|VI|VT|WA|WI|WV|WY';
 const addressSuffixes = [
-	/^[A-Z]{2}( \d{5}(-\d{4})?)?$/,
+	new RegExp(`^(?:${usStateCodes})(?: \\d{5}(?:-\\d{4})?)?$`),
 	/^(?:\d{5}(?:-?\d{4})?|\d{6})$/,
 	/^(?:US|USA|United States|United States of America|India)$/i
 ];

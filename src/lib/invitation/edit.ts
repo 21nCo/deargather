@@ -44,7 +44,7 @@ function localizedSlots(c: InvitationContent): [Obj, string][] {
 	add(c.families, 'blessings', 'invitedBy');
 	for (const s of c.story) add(s, 'when', 'title', 'body');
 	for (const e of c.events) add(e, 'name', 'description', 'dressCode');
-	for (const v of c.venues) add(v, 'name', 'address', 'notes');
+	for (const v of c.venues) add(v, 'name', 'address', 'city', 'notes');
 	add(c.closing, 'quote', 'message', 'signoff');
 	return slots;
 }

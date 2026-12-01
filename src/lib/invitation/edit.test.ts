@@ -32,9 +32,13 @@ describe('localized editing', () => {
 	});
 
 	it('keeps text when the default language changes', () => {
-		const c = toLocalizedObjects(starterContent({ partner1: 'Meera', partner2: 'Arjun', date: '2027-01-01' }));
+		const c = starterContent({ partner1: 'Meera', partner2: 'Arjun', date: '2027-01-01' });
+		c.venues = [{ id: 'sparrow-hall', name: 'Sparrow Hall', address: '123 Sparrow Ln, Larkswell, TX 78701', city: 'Larkswell' }];
+		toLocalizedObjects(c);
 		c.languages = { default: 'te', available: ['en', 'te'] };
 		expect(textIn(c.hosts.partner1.name, 'en', 'te')).toBe('Meera');
+		expect(textIn(c.venues[0].city, 'en', 'te')).toBe('Larkswell');
+		expect(textIn(c.venues[0].city, 'te', 'te')).toBe('');
 	});
 });
 

@@ -103,12 +103,12 @@ export function ogText(c: InvitationContent): OgText {
 	const names = [name1, name2].filter(Boolean).join(' & ');
 	const main = mainEvent(c);
 	const venue = main?.venueId ? c.venues.find((v) => v.id === main.venueId) : undefined;
-	const place = venue ? venueCity(tx(venue.city, 'en', c.languages.default), en(venue.address, c)) : '';
+	const place = venue ? venueCity(en(venue.city, c), en(venue.address, c)) : '';
 	return {
 		label: c.occasion === 'engagement' && !names ? 'Engagement invitation' : occasionHeading(c.occasion, 'en'),
 		names: names || "You're invited",
 		date: main ? formatEventDate(main, c.timezone, locale('en', c.region)) : '',
-		place: drawable(place)
+		place
 	};
 }
 
