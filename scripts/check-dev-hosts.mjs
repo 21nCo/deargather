@@ -27,14 +27,32 @@ function check() {
   console.log(`env.dev routes: ${devPatterns(dev).join(", ") || "(none)"}; no production host.`);
 }
 
-function run(command, commandArgs) {
-  const result = spawnSync(command, commandArgs, { stdio: "inherit" });
+// Runs a program without a shell, so no platform's command shims or quoting are involved: a JavaScript entry point
+// with this Node, anything else (such as pnpm's native binary) directly.
+function run(program, programArgs) {
+  const js = /\.[cm]?js$/.test(program);
+  const result = spawnSync(js ? process.execPath : program, js ? [program, ...programArgs] : programArgs, {
+    stdio: "inherit",
+  });
+  if (result.error) console.error(`Could not run ${program}: ${result.error.message}`);
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
 
 check();
 if (deploy) {
-  run("pnpm", ["run", "build"]);
+  // pnpm sets npm_execpath to its own executable or entry script when it runs `pnpm deploy:dev`.
+  const pnpm = process.env.npm_execpath;
+  if (!pnpm) {
+    console.error("Run this through pnpm (`pnpm deploy:dev`), which provides the build command.");
+    process.exit(1);
+  }
+  run(pnpm, ["run", "build"]);
   check();
-  run("pnpm", ["exec", "wrangler", "deploy", "--env", "dev", "--config", configPath]);
+  run(fileURLToPath(new URL("../node_modules/wrangler/bin/wrangler.js", import.meta.url)), [
+    "deploy",
+    "--env",
+    "dev",
+    "--config",
+    configPath,
+  ]);
 }

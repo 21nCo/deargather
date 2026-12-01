@@ -143,6 +143,10 @@ describe('deploy environments', () => {
 		expect(refused({ routes: [{ pattern: 'deargather.21n.dev', custom_domain: true }] })).toBe(false);
 		expect(refused({ routes: [{ pattern: 'deargather.21n.dev/*' }, 'other.21n.dev/*'] })).toBe(false);
 		expect(refused({ routes: [] })).toBe(false);
+		// Wrangler deploys `routes` when it is set and ignores `route` then, as the check does.
+		expect(refused({ routes: [{ pattern: 'deargather.21n.dev', custom_domain: true }], route: 'deargather.co/*' })).toBe(false);
+		expect(refused({ routes: [], route: 'deargather.co/*' })).toBe(false);
+		expect(refused({ route: 'deargather.co/*' })).toBe(true);
 
 		// Production hosts must be exact; a wildcard there fails the check instead of passing it.
 		const wildProd = { ...prod, routes: [{ pattern: '*.deargather.co/*' }] };
@@ -193,7 +197,8 @@ describe('deploy environments', () => {
 			spawnSync(cmd: string, args: string[], o: { encoding: 'utf8' }): { status: number | null; stderr: string };
 		}>('node:child_process');
 		const { execPath } = await load<{ execPath: string }>('node:process');
-		const script = new URL('../../../scripts/check-dev-hosts.mjs', import.meta.url).pathname;
+		const { fileURLToPath } = await load<{ fileURLToPath(u: URL): string }>('node:url');
+		const script = fileURLToPath(new URL('../../../scripts/check-dev-hosts.mjs', import.meta.url));
 		const extra = spawnSync(execPath, [script, '--deploy', '--route', 'deargather.co/*'], { encoding: 'utf8' });
 		expect(extra.status).toBe(1);
 		expect(extra.stderr).toMatch(/unexpected arguments/);

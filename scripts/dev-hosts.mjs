@@ -37,8 +37,9 @@ function hostOfOrigin(origin) {
   return canonical(new URL(origin).hostname);
 }
 
+/** The route patterns Wrangler deploys: `routes` when it is set (even empty), otherwise `route`. */
 function patterns(env) {
-  const routes = [...(env.routes ?? []), ...(env.route ? [env.route] : [])];
+  const routes = env.routes ?? (env.route ? [env.route] : []);
   return routes.map((r) => (typeof r === "string" ? r : r.pattern));
 }
 
