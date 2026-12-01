@@ -1,5 +1,6 @@
+import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { rsvps } from './db/app-schema.ts';
+import { invitations, rsvps } from './db/app-schema.ts';
 import { getDb, type Db } from './db/client.ts';
 import { migratedD1 } from './test-d1.ts';
 import { createInvitation, deleteInvitation, findPublicInvitation, NOINDEX, publishInvitation, unpublishInvitation } from './invitations.ts';
@@ -137,6 +138,18 @@ describe('keeping real invitations out of search', () => {
 		vi.stubGlobal('caches', { default: { match: async () => stored.clone(), put: async () => {} } });
 		const cached = await previewImage(db, US_SAMPLE, version);
 		expect(cached.headers.get('x-robots-tag')).toBe(NOINDEX);
+	});
+
+	it('preserves an invitation already published at the slug before its sample reservation', async () => {
+		const { db, id } = await publishedInvitation();
+		await db.update(invitations).set({ slug: US_SAMPLE }).where(eq(invitations.id, id));
+		expect(await findPublicInvitation(db, US_SAMPLE)).toMatchObject({ id, sample: false, noindex: true });
+		const { headers } = await loadPage(db, US_SAMPLE);
+		expect(headers['cache-control']).toBe('private, no-store');
+
+		const event = { params: { slug: US_SAMPLE }, locals: { db }, cookies: { get: () => undefined } };
+		const reply = await rsvpStatus(event as never);
+		expect(await reply.json()).toMatchObject({ sample: false, own: null });
 	});
 
 	it('rejects replies to the US sample without writing data', async () => {
