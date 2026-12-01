@@ -9,6 +9,13 @@ const shareHeadings: Partial<Record<Occasion, string>> = {
 	celebration: "You're invited to celebrate with"
 };
 
+const shareWithoutName: Partial<Record<Occasion, string>> = {
+	birthday: "You're invited to a birthday celebration",
+	'baby-shower': 'Please join us for a baby shower',
+	'bridal-shower': 'Please join us for a bridal shower',
+	graduation: 'Join us for a graduation celebration'
+};
+
 /**
  * The message a host sends with the link (WhatsApp and other apps), in the invitation's
  * default language for names and English for the sentence around them. The host can edit it.
@@ -26,7 +33,8 @@ export function shareMessage(c: InvitationContent, url: string): string {
 
 	const heading = shareHeadings[c.occasion] ?? occasionHeading(c.occasion, 'en');
 	const when = [date && `on ${date}`, city && `in ${city}`].filter(Boolean).join(' ');
-	const line = [names ? `${heading} ${names}` : "You're invited", when].filter(Boolean).join(' ') + '.';
+	const introduction = names ? `${heading} ${names}` : shareWithoutName[c.occasion] ?? "You're invited";
+	const line = [introduction, when].filter(Boolean).join(' ') + '.';
 	return `${line}\n\nOpen the invitation: ${url}`;
 }
 

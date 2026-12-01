@@ -138,7 +138,7 @@
 
 		<!-- COUPLE -->
 		<section class="sec couple" aria-labelledby="tr-couple">
-			{@render Title('tr-couple', ui('theCouple', lang))}
+			{@render Title('tr-couple', view.peopleHeading)}
 			<div class="pair">
 				{#each view.people as person, i (i)}
 					<article class="person" use:reveal={{ delay: i * 120 }}>

@@ -122,7 +122,7 @@
 		{/if}
 
 		<section class="row" aria-labelledby="mn-couple">
-			<h2 id="mn-couple" class="row-label">{ui('theCouple', lang)}</h2>
+			<h2 id="mn-couple" class="row-label">{view.peopleHeading}</h2>
 			<div class="row-body pair">
 				{#each view.people as person, i (i)}
 					<article class="person" use:reveal={{ delay: i * 100 }}>

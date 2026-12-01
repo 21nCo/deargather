@@ -23,6 +23,13 @@ describe('slugs for new invitations', () => {
 			.toBe(`avery-example-${occasion}`)
 	);
 
+	it('uses the available name over digits left over from a non-Latin name', () => {
+		expect(baseSlug({ partner1: 'ఆవెరీ 18', partner2: 'Jordan Fiction', occasion: 'birthday' }))
+			.toBe('jordan-fiction-birthday');
+		expect(baseSlug({ partner1: 'ఆవెరీ 18', partner2: '', occasion: 'birthday' }))
+			.toBe('invitation-birthday');
+	});
+
 	it('falls back when names have no Latin letters', () => {
 		expect(slugify('మీరా')).toBe('');
 		expect(baseSlug({ partner1: 'మీరా', partner2: 'కార్తీక్' })).toBe('invitation');

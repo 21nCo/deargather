@@ -1,9 +1,9 @@
 import { useCountdown } from '#lib/invitation/countdown.svelte.ts';
 import { calendarEntry } from '#lib/invitation/calendar.ts';
-import { locale, occasionHeading, tx } from '#lib/invitation/i18n.ts';
+import { locale, occasionHeading, tx, ui } from '#lib/invitation/i18n.ts';
 import { countdownTarget, eventStart, mainEvent, sortedEvents } from '#lib/invitation/time.ts';
 import { venueCity } from '#lib/invitation/venue.ts';
-import type { Asset, InvitationEvent, LocalizedText } from '#lib/invitation/schema.ts';
+import { isCoupleOccasion, type Asset, type InvitationEvent, type LocalizedText } from '#lib/invitation/schema.ts';
 import type { TemplateProps } from '../types';
 
 /**
@@ -48,6 +48,9 @@ export class InvitationView {
 	/** The invocation line shows only while an invocation is chosen. */
 	invocation = $derived(this.c.invocation.kind === 'none' ? '' : this.t(this.c.invocation.text));
 	occasionLine = $derived(occasionHeading(this.c.occasion, this.lang));
+	peopleHeading = $derived(
+		ui(isCoupleOccasion(this.c.occasion) || this.c.occasion === 'celebration' ? 'theCouple' : 'celebratedPeople', this.lang)
+	);
 
 	events = $derived(sortedEvents(this.c));
 	main = $derived(mainEvent(this.c));

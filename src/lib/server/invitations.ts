@@ -63,9 +63,11 @@ const MAX_BASE = 56;
 export function baseSlug({ partner1, partner2, occasion = 'wedding' }: Pick<StarterInput, 'partner1' | 'partner2' | 'occasion'>): string {
 	const a = slugify(partner1);
 	const b = slugify(partner2);
-	const name = a || b || 'invitation';
-	if (!isCoupleOccasion(occasion)) return `${name}-${occasion}`;
-	const joined = a && b ? `${a}-weds-${b}` : name;
+	if (!isCoupleOccasion(occasion)) {
+		const name = [a, b].find((value) => /[a-z]/.test(value)) ?? 'invitation';
+		return `${name}-${occasion}`;
+	}
+	const joined = a && b ? `${a}-weds-${b}` : a || b || 'invitation';
 	return joined.slice(0, MAX_BASE).replace(/-+$/g, '');
 }
 

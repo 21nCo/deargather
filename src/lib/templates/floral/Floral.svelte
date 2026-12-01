@@ -146,7 +146,7 @@
 
 		<!-- COUPLE -->
 		<section class="sec couple" aria-labelledby="flo-couple">
-			<h2 id="flo-couple" class="title" use:reveal>{ui('theCouple', lang)}</h2>
+			<h2 id="flo-couple" class="title" use:reveal>{view.peopleHeading}</h2>
 			<div class="pair">
 				{#each view.people as person, i (i)}
 					<article class="person" use:reveal={{ delay: i * 120 }}>

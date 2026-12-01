@@ -176,7 +176,7 @@
 
 		<!-- COUPLE -->
 		<section class="sec couple" aria-labelledby="cin-couple">
-			<h2 id="cin-couple" class="title" use:reveal>{ui('theCouple', lang)}</h2>
+			<h2 id="cin-couple" class="title" use:reveal>{view.peopleHeading}</h2>
 			<div class="pair">
 				{#each [p1, p2].filter((p) => !!p) as person, i (i)}
 					<article class="person" use:reveal={{ delay: i * 120 }}>

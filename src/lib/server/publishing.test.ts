@@ -67,11 +67,11 @@ it.each([
 });
 
 it.each([
-	['birthday', "You're invited to celebrate", 'Birthday invitation'],
-	['baby-shower', 'Please join us for a baby shower honoring', 'Baby shower invitation'],
-	['bridal-shower', 'Please join us for a bridal shower honoring', 'Bridal shower invitation'],
-	['graduation', 'Join us to celebrate the graduation of', 'Graduation invitation']
-] as const)('uses the %s occasion across guest and sharing copy', (occasion, heading, noNameLabel) => {
+	['birthday', "You're invited to celebrate", 'Birthday invitation', "You're invited to a birthday celebration"],
+	['baby-shower', 'Please join us for a baby shower honoring', 'Baby shower invitation', 'Please join us for a baby shower'],
+	['bridal-shower', 'Please join us for a bridal shower honoring', 'Bridal shower invitation', 'Please join us for a bridal shower'],
+	['graduation', 'Join us to celebrate the graduation of', 'Graduation invitation', 'Join us for a graduation celebration']
+] as const)('uses the %s occasion across guest and sharing copy', (occasion, heading, noNameLabel, noNameMessage) => {
 	const c = starterContent({ partner1: 'Avery Example', partner2: '', occasion, date: '2027-02-13', region: 'US' });
 	for (const lang of ['en', 'hi', 'te'] as const) expect(occasionHeading(occasion, lang)).toBe(heading);
 	expect(ogText(c).label).toBe(heading);
@@ -81,6 +81,10 @@ it.each([
 
 	c.hosts.partner1.name = { te: 'ఆవెరీ' };
 	expect(ogText(c)).toMatchObject({ label: noNameLabel, names: "You're invited" });
+	c.hosts.partner1.name = {};
+	expect(shareMessage(c, 'https://example.test/invitation')).toBe(
+		`${noNameMessage} on Saturday, February 13, 2027.\n\nOpen the invitation: https://example.test/invitation`
+	);
 });
 
 describe('link preview card', () => {

@@ -32,9 +32,10 @@ it('keeps the wedding seed guest headings', () => {
 			skipGate: true, hideLanguageSwitch: true
 		}
 	});
-	expect(body.match(/You are invited to the wedding of|The Celebrations/g)).toMatchInlineSnapshot(`
+	expect(body.match(/You are invited to the wedding of|The Couple|The Celebrations/g)).toMatchInlineSnapshot(`
 		[
 		  "You are invited to the wedding of",
+		  "The Couple",
 		  "The Celebrations",
 		]
 	`);
@@ -81,6 +82,7 @@ describe('every template renders the sample invitation', () => {
 			['bridal-shower', 'Please join us for a bridal shower honoring'],
 			['graduation', 'Join us to celebrate the graduation of']
 		] as const)(`${id} uses %s wording`, (occasion, heading) => {
+			const peopleHeading = ['wedding', 'engagement', 'celebration'].includes(occasion) ? 'The Couple' : "Who we're celebrating";
 			const { body } = render(templateComponent(id), {
 				props: {
 					content: { ...sample.content, occasion },
@@ -92,6 +94,7 @@ describe('every template renders the sample invitation', () => {
 				}
 			});
 			expect(body).toContain(heading);
+			expect(body).toContain(peopleHeading);
 		});
 	}
 

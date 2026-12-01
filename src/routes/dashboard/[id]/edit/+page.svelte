@@ -53,6 +53,7 @@
 	// The page's `data` is only the starting point; edits live here and autosave.
 	// svelte-ignore state_referenced_locally
 	let content = $state<InvitationContent>(toLocalizedObjects(structuredClone(data.content)));
+	const hostsLabel = $derived(isCoupleOccasion(content.occasion) ? 'The couple' : "Who we're celebrating");
 	// svelte-ignore state_referenced_locally
 	let design = $state(structuredClone(data.design));
 
@@ -512,7 +513,7 @@
 		<p class="flex items-center gap-2 font-medium text-danger"><WarningCircleIcon size={18} /> Fix these to save your changes</p>
 		<ul class="mt-2 list-disc pl-6">
 			{#each issues as issue, i (i)}
-				<li>{issue.path.length ? `${issueLabel(issue.path)}: ` : ''}{issue.message}</li>
+				<li>{issue.path.length ? `${issueLabel(issue.path, hostsLabel)}: ` : ''}{issue.message}</li>
 			{/each}
 		</ul>
 	</div>
@@ -536,7 +537,7 @@
 
 <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
 	<div class="grid content-start gap-3 {mobileTab === 'preview' ? 'max-lg:hidden' : ''}">
-		<Section title={isCoupleOccasion(content.occasion) ? 'The couple' : "Who we're celebrating"} description="Names, parents and portraits" icon={HeartIcon} open>
+		<Section title={hostsLabel} description="Names, parents and portraits" icon={HeartIcon} open>
 			<label class="grid gap-1.5">
 				<span class="ed-label">Invitation title <span class="font-normal text-muted">(for your dashboard)</span></span>
 				<input class="ed-input" bind:value={title} maxlength="120" required />
