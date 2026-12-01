@@ -1,0 +1,38 @@
+src/lib/server/agent-tokens.ts
+  s_1faee4317c7424::t_3d360d573a781c 166,179
+src/routes/mcp/server.test.ts
+  s_1faee4317c7424::t_7f8d4d0fadfe1c 21
+  s_1faee4317c7424::t_3d360d573a781c 1-20,22-51
+package.json
+  s_1faee4317c7424::t_517712f9499dc2 44,65-66,80-83,85
+src/lib/server/db/generated/authfn-schema.ts
+  s_1faee4317c7424::t_fb495774e790ec 66
+src/routes/mcp/+server.ts
+  s_1faee4317c7424::t_3d360d573a781c 139-140
+migrations/0010_authfn-otp-index.sql
+  s_1faee4317c7424::t_9aac9084bcc709 1
+migrations/meta/0010_snapshot.json
+  s_1faee4317c7424::t_898459641912f5 1-1064
+migrations/meta/_journal.json
+  s_1faee4317c7424::t_bdc507337cf314 74-80
+pnpm-lock.yaml
+  s_1faee4317c7424::t_e7fa6656bea94d 173-174,176-177,218-219,221-222,224-225,227-228,233-234,261-262,308-309,311-312,1178-1179,1187-1188,1381-1382,1400-1414,1418-1419,1424-1426,1431-1434,1441-1443,1450-1452,1658-1659,2762,2765,2771,2773,2776,2782,3448,3464,3629,3649-3657,3660,3662,3668-3671,3681-3689,3708-3716,3721-3722,3889,3892,3895-3897,3903
+pnpm-workspace.yaml
+  s_1faee4317c7424::t_948ca3c1186322 5-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "38d0b2b05733b912c87fb96febcdc579b0413ea7",
+  "prompts": {},
+  "sessions": {
+    "s_1faee4317c7424": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a232d5-bf8a-7723-b62a-70704f3908ef",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Aravind Samala <samalaaravind02@gmail.com>"
+    }
+  }
+}
