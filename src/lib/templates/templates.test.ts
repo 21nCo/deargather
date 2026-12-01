@@ -41,6 +41,17 @@ it('keeps the wedding seed guest headings', () => {
 	`);
 });
 
+it('shows a complete baby shower heading without a name', () => {
+	const { body } = render(templateComponent('minimal'), {
+		props: {
+			content: { ...sample.content, occasion: 'baby-shower', hosts: { partner1: { name: {} } } },
+			design: { template: 'minimal', animations: 'none' },
+			lang: 'en', slug: sample.slug, skipGate: true, hideLanguageSwitch: true
+		}
+	});
+	expect(body).toContain('Please join us for a baby shower</p>');
+});
+
 describe('every template renders the sample invitation', () => {
 	for (const id of TEMPLATE_IDS) {
 		const info = TEMPLATES[id];

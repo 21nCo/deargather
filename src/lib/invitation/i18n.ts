@@ -154,6 +154,13 @@ export const OCCASION_LABELS = {
 	celebration: 'Other celebration'
 } satisfies Record<Occasion, string>;
 
+export const OCCASION_HEADINGS_WITHOUT_NAME: Partial<Record<Occasion, string>> = {
+	birthday: "You're invited to a birthday celebration",
+	'baby-shower': 'Please join us for a baby shower',
+	'bridal-shower': 'Please join us for a bridal shower',
+	graduation: 'Join us for a graduation celebration'
+};
+
 const occasionCopy = {
 	wedding: 'youAreInvited',
 	engagement: 'youAreInvitedEngagement',
