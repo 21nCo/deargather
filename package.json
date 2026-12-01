@@ -26,7 +26,7 @@
 		"brand": "node scripts/brand.mjs",
 		"check:brand": "node scripts/check-brand-copies.mjs",
 		"test": "node scripts/brand.mjs && vitest run --maxWorkers=2",
-		"deploy:dev": "node scripts/check-dev-hosts.mjs && pnpm build && wrangler deploy --env dev",
+		"deploy:dev": "node scripts/check-dev-hosts.mjs --deploy",
 		"deploy:prod": "pnpm build && wrangler deploy --env production",
 		"db:migrate:local": "wrangler d1 migrations apply deargather-dev --local",
 		"db:migrate:dev": "wrangler d1 migrations apply deargather-dev --remote --env dev",
