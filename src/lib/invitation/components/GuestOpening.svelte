@@ -5,9 +5,9 @@
 		return top < -1 || bottom > window.innerHeight + 1;
 	}
 
-	export function focusOpeningHeading(heading?: HTMLElement) {
+	export function focusOpeningHeading(heading: HTMLElement | undefined, scroll: boolean) {
 		if (!heading) return;
-		if (openingHeadingNeedsScroll(heading)) heading.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+		if (scroll) heading.scrollIntoView({ block: 'nearest', behavior: 'instant' });
 		heading.focus({ preventScroll: true });
 	}
 </script>

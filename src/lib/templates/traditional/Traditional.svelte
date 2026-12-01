@@ -47,10 +47,11 @@
 	let rootEl = $state<HTMLElement>();
 
 	async function onOpen() {
+		const scroll = openingHeadingNeedsScroll(namesEl);
 		opened = true;
-		if (c.music && !openingHeadingNeedsScroll(namesEl)) music.play(0.5);
+		if (c.music && !scroll) music.play(0.5);
 		await tick();
-		focusOpeningHeading(namesEl);
+		focusOpeningHeading(namesEl, scroll);
 	}
 	$effect(() => {
 		if (skipGate) opened = true;
