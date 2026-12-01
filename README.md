@@ -137,4 +137,4 @@ Sample photos are from Unsplash and the sample music is CC0; see [static/seed/CR
 
 ### Name and logo
 
-The AGPL-3.0 covers the code in this repository. It does not cover the DearGather name, the arch logo or the other brand files, which `scripts/brand.mjs` downloads at build time (from cdn.21n.org, or its fallback cms-cdn.21n.dev), and they may not be used to brand a fork or another service. The build uses them by default, so if you run or publish your own version, give it your own name and logo: change `scripts/brand.mjs` to download your own brand files, and replace the DearGather name where the code shows it.
+The DearGather name, the arch logo and the brand assets on cdn.21n.org identify the official DearGather project of Phinative Soft Private Limited. The AGPL-3.0 licence covers the code in this repository, not the name, the logo or the brand assets. Forks should use a different name and their own branding (the build downloads the DearGather brand assets in `scripts/brand.mjs`, so a fork changes that script to use its own).
