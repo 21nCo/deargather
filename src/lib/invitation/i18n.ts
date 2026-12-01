@@ -24,7 +24,11 @@ const UI = {
 	youAreInvitedCelebration: { en: 'You are invited to celebrate', hi: 'आप सादर आमंत्रित हैं', te: 'మీకు సాదర ఆహ్వానం' },
 	families: { en: 'The Families', hi: 'परिवार', te: 'కుటుంబాలు' },
 	withBlessings: { en: 'With the blessings of', hi: 'के आशीर्वाद से', te: 'ఆశీస్సులతో' },
-	celebratedPeople: { en: "Who we're celebrating" },
+	celebratedPeople: {
+		en: "Who we're celebrating",
+		hi: 'जिनके लिए यह जश्न है',
+		te: 'ఈ వేడుక ఎవరి కోసం'
+	},
 	theCouple: { en: 'The Couple', hi: 'वर-वधू', te: 'వధూవరులు' },
 	ourStory: { en: 'Our Story', hi: 'हमारी कहानी', te: 'మా కథ' },
 	countdown: { en: 'Counting down to', hi: 'शुभ घड़ी तक', te: 'శుభ ముహూర్తానికి' },

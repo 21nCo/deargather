@@ -73,6 +73,20 @@ it.each(['wedding', 'engagement'] as const)('uses a standalone heading for a %s 
 	expect(body).toMatch(/<h1[^>]*>You are invited to celebrate<\/h1>/);
 });
 
+it.each([
+	['hi', 'जिनके लिए यह जश्न है'],
+	['te', 'ఈ వేడుక ఎవరి కోసం']
+] as const)('localizes the celebration people heading in %s', (lang, heading) => {
+	const { body } = render(templateComponent('minimal'), {
+		props: {
+			content: { ...sample.content, occasion: 'celebration' },
+			design: { template: 'minimal', animations: 'none' },
+			lang, slug: sample.slug, skipGate: true, hideLanguageSwitch: true
+		}
+	});
+	expect(body).toContain(`<h2 id="mn-couple" class="row-label">${heading}</h2>`);
+});
+
 describe('every template renders the sample invitation', () => {
 	for (const id of TEMPLATE_IDS) {
 		const info = TEMPLATES[id];
