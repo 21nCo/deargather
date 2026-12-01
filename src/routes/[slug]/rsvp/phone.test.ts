@@ -30,7 +30,7 @@ it('uses the published region and updates the same US household', async () => {
 	const db = getDb(d1);
 	const hostId = 'test-host';
 	const draft = await createInvitation(db, hostId, {
-		partner1: 'Avery Example', partner2: '', date: '2027-02-13', region: 'US'
+		partner1: 'Avery', partner2: '', date: '2027-02-13', region: 'US'
 	});
 	expect(await publishInvitation(db, draft.id, hostId)).toBe(true);
 	const loadOverview = () => overview({
@@ -62,7 +62,7 @@ it('uses the published region and updates the same US household', async () => {
 		cookies,
 		request: new Request(`https://example.test/${draft.slug}/rsvp`, {
 			method: 'POST',
-			body: JSON.stringify({ name: 'Test Guest', phone, region: region ?? undefined, events: { wedding: count }, turnstileToken: 'test-turnstile-token' })
+			body: JSON.stringify({ name: 'Riley', phone, region: region ?? undefined, events: { wedding: count }, turnstileToken: 'test-turnstile-token' })
 		})
 	} as Parameters<typeof POST>[0]);
 

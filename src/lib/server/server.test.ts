@@ -13,19 +13,19 @@ describe('slugs for new invitations', () => {
 	});
 
 	it('uses a wedding-style slug for an engagement with two people', () => {
-		expect(baseSlug({ partner1: 'Avery Example', partner2: 'Jordan Fiction', occasion: 'engagement' }))
-			.toBe('avery-example-weds-jordan-fiction');
+		expect(baseSlug({ partner1: 'Avery', partner2: 'Jordan', occasion: 'engagement' }))
+			.toBe('avery-weds-jordan');
 	});
 
 	it.each(['birthday', 'baby-shower', 'bridal-shower', 'graduation', 'celebration'] as const)(
 		'uses the name and occasion for %s',
-		(occasion) => expect(baseSlug({ partner1: 'Avery Example', partner2: 'Jordan Fiction', occasion }))
-			.toBe(`avery-example-${occasion}`)
+		(occasion) => expect(baseSlug({ partner1: 'Avery', partner2: 'Jordan', occasion }))
+			.toBe(`avery-${occasion}`)
 	);
 
 	it('uses the available name over digits left over from a non-Latin name', () => {
-		expect(baseSlug({ partner1: 'ఆవెరీ 18', partner2: 'Jordan Fiction', occasion: 'birthday' }))
-			.toBe('jordan-fiction-birthday');
+		expect(baseSlug({ partner1: 'ఆవెరీ 18', partner2: 'Jordan', occasion: 'birthday' }))
+			.toBe('jordan-birthday');
 		expect(baseSlug({ partner1: 'ఆవెరీ 18', partner2: '', occasion: 'birthday' }))
 			.toBe('invitation-birthday');
 	});
@@ -50,6 +50,42 @@ describe('starter content', () => {
 		expect(c.events[0]).toMatchObject({ kind: 'wedding', main: true, date: '2027-03-20' });
 	});
 
+	describe.each([
+		{ region: 'IN', timezone: 'Asia/Kolkata', start: '10:00', meals: ['Vegetarian', 'Non-vegetarian', 'Jain'] },
+		{ region: 'US', timezone: 'America/Chicago', start: '17:00', meals: ['Chicken', 'Fish', 'Vegetarian'] }
+	] as const)('$region starter defaults', ({ region, timezone, start, meals }) => {
+		it.each([
+			['wedding', 'wedding', 'Wedding', "We can't wait to celebrate with you."],
+			['engagement', 'engagement', 'Engagement', "We'd love for you to join us."],
+			['birthday', 'birthday', 'Birthday', 'Come celebrate with us.'],
+			['baby-shower', 'shower', 'Baby shower', "We'd love for you to join us."],
+			['bridal-shower', 'shower', 'Bridal shower', "We'd love for you to join us."],
+			['graduation', 'graduation', 'Graduation', 'Help us celebrate this milestone.'],
+			['celebration', 'party', 'Celebration', 'Come celebrate with us.']
+		] as const)('starts a valid %s draft', (occasion, kind, name, welcome) => {
+			const date = '2027-06-12';
+			const c = starterContent({ partner1: 'Avery', partner2: '', date, occasion, region, timezone });
+			expect(invitationContentSchema.parse(c)).toEqual(c);
+			expect(c).toMatchObject({ occasion, region, timezone });
+			expect(c.events).toEqual([{ id: occasion, kind, name, date, main: true, start }]);
+			expect(c.rsvp.mealOptions).toEqual(meals);
+			if (region === 'US') expect(c.welcome).toBe(welcome);
+		});
+	});
+
+	it('preserves the full prior Indian wedding draft', () => {
+		const c = starterContent({ partner1: 'Avery', partner2: 'Jordan', date: '2027-06-12' });
+		const legacy = invitationContentSchema.parse({
+			occasion: 'wedding',
+			timezone: 'Asia/Kolkata',
+			hosts: { partner1: { name: 'Avery' }, partner2: { name: 'Jordan' } },
+			welcome: 'Two families, one celebration. We would love for you to be there.',
+			events: [{ id: 'wedding', kind: 'wedding', main: true, name: 'Wedding', date: '2027-06-12', start: '10:00' }],
+			closing: { signoff: 'Avery & Jordan' }
+		});
+		expect(c).toEqual(legacy);
+	});
+
 	it('works with a single host', () => {
 		const c = starterContent({ partner1: 'Meera', partner2: '', date: '2027-03-20' });
 		expect(c.hosts.partner2).toBeUndefined();
@@ -60,12 +96,12 @@ describe('starter content', () => {
 		['not-a-time-zone', 'Asia/Kolkata'],
 		[undefined, 'Asia/Kolkata']
 	])('picks a valid time zone for %s', (timezone, expected) => {
-		const c = starterContent({ partner1: 'Test Host', partner2: '', date: '2027-02-13', timezone });
+		const c = starterContent({ partner1: 'Leila', partner2: '', date: '2027-02-13', timezone });
 		expect(c.timezone).toBe(expected);
 	});
 
 	it('keeps the legacy content allowance in both regions', () => {
-		const { region: _region, ...content } = starterContent({ partner1: 'Test Host', partner2: '', date: '2027-02-13' });
+		const { region: _region, ...content } = starterContent({ partner1: 'Leila', partner2: '', date: '2027-02-13' });
 		const draft = { title: 'Test invitation', content, design: DEFAULT_DESIGN };
 		const bytes = new TextEncoder().encode(JSON.stringify(draft)).byteLength;
 		expect(draftBytes({ ...draft, content: { ...content, region: 'US' } })).toBe(bytes);

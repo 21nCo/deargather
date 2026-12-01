@@ -7,11 +7,12 @@ import {
 	timeZoneSchema,
 	type Design,
 	type InvitationContent,
+	type InvitationEvent,
 	type Occasion,
 	type Region
 } from '../invitation/schema.ts';
 import type { Db } from './db/client.ts';
-import { tx } from '../invitation/i18n.ts';
+import { OCCASION_LABELS, tx } from '../invitation/i18n.ts';
 import { invitations, type InvitationRow } from './db/app-schema.ts';
 import { findSeedInvitation, legacySampleSlug } from './seed.ts';
 import { isValidSlug } from './slugs.ts';
@@ -26,19 +27,45 @@ export interface StarterInput {
 	timezone?: string;
 }
 
+const US_WELCOME = {
+	wedding: "We can't wait to celebrate with you.",
+	engagement: "We'd love for you to join us.",
+	birthday: 'Come celebrate with us.',
+	'baby-shower': "We'd love for you to join us.",
+	'bridal-shower': "We'd love for you to join us.",
+	graduation: 'Help us celebrate this milestone.',
+	celebration: 'Come celebrate with us.'
+} satisfies Record<Occasion, string>;
+
+const STARTER_EVENT_KIND = {
+	wedding: 'wedding',
+	engagement: 'engagement',
+	birthday: 'birthday',
+	'baby-shower': 'shower',
+	'bridal-shower': 'shower',
+	graduation: 'graduation',
+	celebration: 'party'
+} satisfies Record<Occasion, InvitationEvent['kind']>;
+
 /** A complete, valid first draft from the few things the host types on the dashboard. */
-export function starterContent({ partner1, partner2, date, occasion = 'wedding', region, timezone }: StarterInput): InvitationContent {
-	const wedding = occasion === 'wedding';
+export function starterContent({ partner1, partner2, date, occasion = 'wedding', region = 'IN', timezone }: StarterInput): InvitationContent {
+	const us = region === 'US';
+	const indianWelcome = occasion === 'wedding' ? 'Two families, one celebration. We would love for you to be there.' : undefined;
 	return invitationContentSchema.parse({
 		occasion,
 		region,
 		timezone: timeZoneSchema.catch(DEFAULT_TIME_ZONE).parse(timezone),
 		hosts: { partner1: { name: partner1 }, partner2: partner2 ? { name: partner2 } : undefined },
-		welcome: wedding ? 'Two families, one celebration. We would love for you to be there.' : undefined,
-		events: [wedding
-			? { id: 'wedding', kind: 'wedding', main: true, name: 'Wedding', date, start: '10:00' }
-			: { id: 'event', kind: 'other', main: true, name: 'Event', date, start: '10:00' }
-		],
+		welcome: us ? US_WELCOME[occasion] : indianWelcome,
+		events: [{
+			id: occasion,
+			kind: STARTER_EVENT_KIND[occasion],
+			name: occasion === 'celebration' ? 'Celebration' : OCCASION_LABELS[occasion],
+			main: true,
+			date,
+			start: us ? '17:00' : '10:00'
+		}],
+		rsvp: us ? { mealOptions: ['Chicken', 'Fish', 'Vegetarian'] } : undefined,
 		closing: { signoff: partner2 ? `${partner1} & ${partner2}` : partner1 }
 	});
 }

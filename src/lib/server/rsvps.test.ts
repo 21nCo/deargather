@@ -257,7 +257,7 @@ describe('storing replies', () => {
 
 	it('keeps the alternate-number result if the host deletes the reply after the save attempt', async () => {
 		const { db, inv, d1 } = await setup();
-		const alternate = ok(await saveRsvp(db, inv.id, input({ name: 'Test Guest', phone: '+917185550123' })));
+		const alternate = ok(await saveRsvp(db, inv.id, input({ name: 'Riley', phone: '+917185550123' })));
 		const batch = d1.batch.bind(d1);
 		d1.batch = async <T>(statements: D1PreparedStatement[]) => {
 			d1.batch = batch;
@@ -266,7 +266,7 @@ describe('storing replies', () => {
 			return result;
 		};
 
-		const local = input({ name: 'Test Guest', phone: '+17185550123' });
+		const local = input({ name: 'Riley', phone: '+17185550123' });
 		const reply = () => saveRsvp(db, inv.id, local, undefined, undefined, undefined, alternate.row.phone);
 		expect(await reply()).toEqual({ ok: false, reason: 'phone_country' });
 		expect(await countRsvps(db, inv.id)).toBe(0);
@@ -275,8 +275,8 @@ describe('storing replies', () => {
 
 	it('reports a full invitation when an alternate number also matches', async () => {
 		const { db, inv } = await setup();
-		const alternate = ok(await saveRsvp(db, inv.id, input({ name: 'Test Guest', phone: '+917185550123' })));
-		const local = input({ name: 'Test Guest', phone: '+17185550123' });
+		const alternate = ok(await saveRsvp(db, inv.id, input({ name: 'Riley', phone: '+917185550123' })));
+		const local = input({ name: 'Riley', phone: '+17185550123' });
 		expect(await saveRsvp(db, inv.id, local, undefined, undefined, 1, alternate.row.phone))
 			.toEqual({ ok: false, reason: 'full' });
 		expect(await saveRsvp(db, inv.id, input({ phone: alternate.row.phone }), undefined, undefined, 1))
