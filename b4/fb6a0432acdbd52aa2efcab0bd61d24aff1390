@@ -1,0 +1,61 @@
+src/lib/invitation/glance.ts
+  s_6d0c1d78b400e1::t_f6f342b21fd63c 2,33,38-39,45
+src/lib/server/og.ts
+  s_6d0c1d78b400e1::t_f6f342b21fd63c 13,109
+src/lib/invitation/schema.ts
+  s_6d0c1d78b400e1::t_f6f342b21fd63c 130,256
+src/lib/templates/shared/view.svelte.ts
+  s_6d0c1d78b400e1::t_f6f342b21fd63c 27
+src/lib/invitation/share.ts
+  s_6d0c1d78b400e1::t_f6f342b21fd63c 2,24
+src/lib/invitation/components/Rsvp.svelte
+  s_6d0c1d78b400e1::t_f6f342b21fd63c 34,64-65,68,71,237-238,241,243,245,253,257,267,283,287,292-293,295,305,307,314,321,324-326
+src/routes/dashboard/+page.svelte
+  s_6d0c1d78b400e1::t_f6f342b21fd63c 2,18-21,111
+src/routes/[slug]/+page.svelte
+  s_6d0c1d78b400e1::t_f6f342b21fd63c 14
+src/routes/dashboard/[id]/edit/+page.svelte
+  s_6d0c1d78b400e1::t_f6f342b21fd63c 519-525
+src/routes/dashboard/[id]/rsvps/+page.svelte
+  s_6d0c1d78b400e1::t_f6f342b21fd63c 3,19
+src/lib/server/publishing.test.ts
+  s_6d0c1d78b400e1::t_73b766c259834f 59-67
+src/routes/dashboard/create.test.ts
+  s_6d0c1d78b400e1::t_73b766c259834f 1-34
+src/routes/dashboard/[id]/+page.svelte
+  s_6d0c1d78b400e1::t_f6f342b21fd63c 4,46
+src/routes/dashboard/[id]/rsvps/+page.server.ts
+  s_6d0c1d78b400e1::t_f6f342b21fd63c 20
+src/lib/server/invitations.ts
+  s_6d0c1d78b400e1::t_f6f342b21fd63c 6-7,20,24,27
+src/routes/dashboard/[id]/+page.server.ts
+  s_6d0c1d78b400e1::t_f6f342b21fd63c 43
+src/lib/invitation/invitation.test.ts
+  s_6d0c1d78b400e1::t_73b766c259834f 3,6,46-78
+  s_6d0c1d78b400e1::t_30abef8f08d681 79-80
+src/routes/dashboard/+page.server.ts
+  s_6d0c1d78b400e1::t_f6f342b21fd63c 7,67-75,84
+src/routes/dashboard/[id]/edit/editor.test.ts
+  s_6d0c1d78b400e1::t_73b766c259834f 6,10,33-35
+src/lib/invitation/i18n.ts
+  s_6d0c1d78b400e1::t_f6f342b21fd63c 1,115-119,121,135-137
+src/lib/invitation/glance.test.ts
+  s_6d0c1d78b400e1::t_73b766c259834f 41-46,48-50
+  s_6d0c1d78b400e1::t_f216f1de28bbd2 47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b4fb6a0432acdbd52aa2efcab0bd61d24aff1390",
+  "prompts": {},
+  "sessions": {
+    "s_6d0c1d78b400e1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a232d5-aaa2-7521-bec5-d6e85cf11b16",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Aravind Samala <samalaaravind02@gmail.com>"
+    }
+  }
+}
