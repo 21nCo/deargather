@@ -424,6 +424,7 @@
 		position: fixed;
 		top: max(0.9rem, env(safe-area-inset-top));
 		right: 0.9rem;
+		max-inline-size: calc(100% - 1.8rem);
 		z-index: 45;
 	}
 	.chrome-bottom {
