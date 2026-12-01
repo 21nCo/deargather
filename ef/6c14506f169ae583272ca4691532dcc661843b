@@ -1,0 +1,42 @@
+src/lib/server/og.ts
+  s_90538e56428bdb::t_67d6599fc949b1 107
+  s_90538e56428bdb::t_e96e5637045922 13
+src/lib/templates/templates.test.ts
+  s_90538e56428bdb::t_f6b4ff2adfd055 43-60
+src/lib/templates/shared/view.svelte.ts
+  s_90538e56428bdb::t_e96e5637045922 3,49
+src/lib/invitation/share.ts
+  s_90538e56428bdb::t_e96e5637045922 5-10,26
+src/lib/invitation/i18n.ts
+  s_90538e56428bdb::t_d05e3d555ef014 128-129
+  s_90538e56428bdb::t_e96e5637045922 1,120-127
+  s_90538e56428bdb::t_f6b4ff2adfd055 15-19
+src/routes/dashboard/[id]/edit/+page.svelte
+  s_90538e56428bdb::t_f6b4ff2adfd055 41,48-52,514-517
+  s_90538e56428bdb::t_df947ca45c2173 511-513,518
+src/routes/dashboard/[id]/edit/editor.test.ts
+  s_90538e56428bdb::t_df947ca45c2173 28
+  s_90538e56428bdb::t_436862be82ffd5 1-27,29,31-32
+  s_90538e56428bdb::t_cf18183fdf12c2 30
+src/lib/invitation/schema.ts
+  s_90538e56428bdb::t_f6b4ff2adfd055 125,130
+src/lib/server/publishing.test.ts
+  s_90538e56428bdb::t_e96e5637045922 35-42,60-65
+  s_90538e56428bdb::t_67d6599fc949b1 66-73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ef6c14506f169ae583272ca4691532dcc661843b",
+  "prompts": {},
+  "sessions": {
+    "s_90538e56428bdb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2305b-53ca-7a12-b9e1-ac04be69254c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    }
+  }
+}
