@@ -743,9 +743,17 @@
 						<IconButton icon={TrashIcon} size="sm" tone="danger" label="Remove venue {i + 1}" onclick={() => removeVenue(content, v.id)} />
 					</div>
 					<LText bind:value={v.name} lang={editLang} defaultLang={def} label="Name" required placeholder="Lakeview Convention Hall" />
-					<LText bind:value={v.address} lang={editLang} defaultLang={def} label="Address" required placeholder="Kondapur, Hyderabad" />
+					<LText
+						bind:value={v.address}
+						lang={editLang}
+						defaultLang={def}
+						label="Address"
+						required
+						placeholder={content.region === 'US' ? '123 Main St, Austin, TX 78701' : 'Kondapur, Hyderabad'}
+					/>
+					<LText bind:value={v.city} lang={editLang} defaultLang={def} label="City" placeholder={content.region === 'US' ? 'Austin' : 'Hyderabad'} />
 					<label class="grid gap-1.5">
-						<span class="ed-label">Google Maps link</span>
+						<span class="ed-label">Map link (optional)</span>
 						<input class="ed-input" type="url" inputmode="url" placeholder="https://maps.app.goo.gl/…" value={v.mapsUrl ?? ''} oninput={(e) => (v.mapsUrl = e.currentTarget.value.trim() || undefined)} />
 					</label>
 					<LText bind:value={v.notes} lang={editLang} defaultLang={def} label="Notes" placeholder="Parking at the venue" />

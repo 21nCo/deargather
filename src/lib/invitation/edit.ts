@@ -111,6 +111,7 @@ export function issueLabel(path: PropertyKey[]): string {
 		end: 'End time',
 		name: 'Name',
 		venueId: 'Venue',
+		city: 'City',
 		mapsUrl: 'Map link',
 		timezone: 'Time zone',
 		title: 'Title',

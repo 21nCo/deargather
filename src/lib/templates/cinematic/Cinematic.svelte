@@ -16,10 +16,10 @@
 	import GuestOpening, { focusOpeningHeading, openingHeadingNeedsScroll } from '#lib/invitation/components/GuestOpening.svelte';
 	import CalendarMenu from '#lib/invitation/components/CalendarMenu.svelte';
 	import EventTime from '#lib/invitation/components/EventTime.svelte';
+	import DirectionsMenu from '#lib/invitation/components/DirectionsMenu.svelte';
 	import Rsvp from '#lib/invitation/components/Rsvp.svelte';
 	import Lightbox from '#lib/invitation/components/Lightbox.svelte';
 	import { tick } from "svelte";
-	import MapPinIcon from 'phosphor-svelte/lib/MapPinIcon';
 	import PhoneIcon from 'phosphor-svelte/lib/PhoneIcon';
 	import { motionDisabled, reveal } from "#lib/invitation/motion.ts";
 	import { ui } from '#lib/invitation/i18n.ts';
@@ -269,10 +269,8 @@
 								<p class="dress"><span>{ui('dressCode', lang)}</span> {t(e.dressCode)}</p>
 							{/if}
 							<div class="actions">
-								{#if v?.mapsUrl}
-									<a class="btn" href={v.mapsUrl} target="_blank" rel="noopener noreferrer">
-									<MapPinIcon size={14} />{ui('directions', lang)}</a
-								>
+								{#if v}
+									<DirectionsMenu {lang} class="btn" name={t(v.name)} address={t(v.address)} mapsUrl={v.mapsUrl} />
 								{/if}
 								<CalendarMenu
 									{lang}
