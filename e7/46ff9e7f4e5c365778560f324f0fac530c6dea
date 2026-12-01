@@ -1,0 +1,19 @@
+src/routes/dashboard/[id]/guests/+page.svelte
+  s_1faee4317c7424::t_3b80164f778b10 9,13-14,18,20-26,115,130-134
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e746ff9e7f4e5c365778560f324f0fac530c6dea",
+  "prompts": {},
+  "sessions": {
+    "s_1faee4317c7424": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a232d5-bf8a-7723-b62a-70704f3908ef",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Aravind Samala <samalaaravind02@gmail.com>"
+    }
+  }
+}
