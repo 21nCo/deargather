@@ -1,0 +1,1 @@
+CREATE INDEX `idx_authfn_otp_challenges_email_created_at` ON `authfn_otp_challenges` (`email`,`created_at`,`id`);

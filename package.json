@@ -41,7 +41,7 @@
 		"@fontsource/noto-serif-devanagari": "^5.3.0",
 		"@fontsource/noto-serif-telugu": "^5.3.0",
 		"@fontsource/pinyon-script": "^5.3.0",
-		"@superfunctions/cli": "0.2.1",
+		"@superfunctions/cli": "0.2.4",
 		"@sveltejs/adapter-cloudflare": "^8.0.0",
 		"@sveltejs/kit": "^3.0.0",
 		"@sveltejs/vite-plugin-svelte": "^7.2.0",
@@ -62,8 +62,8 @@
 		"node": ">=22.17.0"
 	},
 	"dependencies": {
-		"@authfn/api-keys": "0.2.1",
-		"@authfn/email-otp": "0.1.5",
+		"@authfn/api-keys": "0.3.3",
+		"@authfn/email-otp": "0.2.2",
 		"@cf-wasm/resvg": "0.4.0",
 		"@cf-wasm/satori": "0.4.2",
 		"@fontsource/great-vibes": "^5.3.0",
@@ -77,12 +77,12 @@
 		"@fontsource/noto-serif-tamil": "^5.3.0",
 		"@fontsource/playfair-display": "^5.3.0",
 		"@fontsource/yatra-one": "^5.3.0",
-		"@mcpfn/auth": "0.0.6",
-		"@mcpfn/core": "0.0.6",
-		"@superfunctions/db": "0.2.0",
-		"@superfunctions/oauth-core": "0.1.1",
+		"@mcpfn/auth": "0.1.0",
+		"@mcpfn/core": "0.3.0",
+		"@superfunctions/db": "0.3.4",
+		"@superfunctions/oauth-core": "0.2.1",
 		"@uifn/tokens": "0.0.1",
-		"authfn": "0.6.1",
+		"authfn": "0.11.0",
 		"drizzle-orm": "0.45.2",
 		"uqr": "0.1.3"
 	}

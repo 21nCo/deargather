@@ -163,8 +163,6 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@modelcontextprotocol/sdk': 1.32.2
-  fast-uri: 3.1.9
   '@hono/node-server': 2.1.9
 
 importers:
@@ -172,11 +170,11 @@ importers:
   .:
     dependencies:
       '@authfn/api-keys':
-        specifier: 0.2.1
-        version: 0.2.1(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))
+        specifier: 0.3.3
+        version: 0.3.3(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))(vitest@5.1.0(vite@8.3.8(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))
       '@authfn/email-otp':
-        specifier: 0.1.5
-        version: 0.1.5(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))
+        specifier: 0.2.2
+        version: 0.2.2(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))(vitest@5.1.0(vite@8.3.8(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))
       '@cf-wasm/resvg':
         specifier: 0.4.0
         version: 0.4.0
@@ -217,23 +215,23 @@ importers:
         specifier: ^5.3.0
         version: 5.3.0
       '@mcpfn/auth':
-        specifier: 0.0.6
-        version: 0.0.6(@cfworker/json-schema@4.1.6)(@superfunctions/auth@0.2.1)(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))(supports-color@10.2.2)(zod@4.6.7)
+        specifier: 0.1.0
+        version: 0.1.0(@cfworker/json-schema@4.1.6)(@superfunctions/auth@0.2.1)(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))(supports-color@10.2.2)(zod@4.6.7)
       '@mcpfn/core':
-        specifier: 0.0.6
-        version: 0.0.6(supports-color@10.2.2)(zod@4.6.7)
+        specifier: 0.3.0
+        version: 0.3.0(supports-color@10.2.2)(zod@4.6.7)
       '@superfunctions/db':
-        specifier: 0.2.0
-        version: 0.2.0(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))
+        specifier: 0.3.4
+        version: 0.3.4(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))(vitest@5.1.0(vite@8.3.8(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))
       '@superfunctions/oauth-core':
-        specifier: 0.1.1
-        version: 0.1.1(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))
+        specifier: 0.2.1
+        version: 0.2.1(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))
       '@uifn/tokens':
         specifier: 0.0.1
         version: 0.0.1
       authfn:
-        specifier: 0.6.1
-        version: 0.6.1(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))
+        specifier: 0.11.0
+        version: 0.11.0(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))(vitest@5.1.0(vite@8.3.8(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))
       drizzle-orm:
         specifier: 0.45.2
         version: 0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0)
@@ -260,8 +258,8 @@ importers:
         specifier: ^5.3.0
         version: 5.3.0
       '@superfunctions/cli':
-        specifier: 0.2.1
-        version: 0.2.1(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))
+        specifier: 0.2.4
+        version: 0.2.4(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))
       '@sveltejs/adapter-cloudflare':
         specifier: ^8.0.0
         version: 8.0.2(@sveltejs/kit@3.2.0(@sveltejs/vite-plugin-svelte@7.3.1(svelte@5.57.3)(vite@8.3.8(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))(svelte@5.57.3)(typescript@6.0.3)(vite@8.3.8(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))(wrangler@4.162.0(@cloudflare/workers-types@5.20261115.1))
@@ -307,11 +305,11 @@ importers:
 
 packages:
 
-  '@authfn/api-keys@0.2.1':
-    resolution: {integrity: sha512-zKdOd0/96MKSois1BKkj+Qvt/hvud0AnKOBPG2ZfSLwGmJqTcdc8htX+LTvJI4brKZgIoGFvZEiBV3b5bxg/Dw==}
+  '@authfn/api-keys@0.3.3':
+    resolution: {integrity: sha512-at+o9LVUVUeFi3HISe1eUe8aoa+yuiTDCT9R40wcRNuGY+s7SpfJ9NAi2QSLKdxyiXpJtivFBRMuU7eaHGytLA==}
 
-  '@authfn/email-otp@0.1.5':
-    resolution: {integrity: sha512-uJVn+v0YTwFrecQhlgQ87yz0qWksxIDSc8xR8BMTP3LdP1izE7Jhk+QJEcz/A9999tsDtQi6e+Rk3qOrw8YXEQ==}
+  '@authfn/email-otp@0.2.2':
+    resolution: {integrity: sha512-ZgHTfnTabdFObEsh+yky28UNUks0Fxrim9uWO28qkfSiYS8ZSUaCnm1gJaKpgPADimB9/PYP9BwRF7B5EHEI5Q==}
 
   '@aws-sdk/client-dynamodb@3.1169.0':
     resolution: {integrity: sha512-FqvqV/l5gJCluCLxE37sNxd9UFunnZFwc/yQCizLYN368rlbFbcJ3SiHqYvJEmZZFFV3sWs9kyn3D3HiGxjumA==}
@@ -1177,8 +1175,8 @@ packages:
   '@libsql/core@0.18.0':
     resolution: {integrity: sha512-N8RR2CIpcgtbKZnXs2KVpw2lJQfinUj3I56e7qRDRpK18Hty0Rr8nr00VmFb4R/DsqOanPB/TaP3+QAQLZeXMg==}
 
-  '@mcpfn/auth@0.0.6':
-    resolution: {integrity: sha512-TsDV9ziOSwXOE72rvKR4w4XrG9TMclA+38K+2Zvy9YAPnIgqQ7vkzueG2JiSmQYmKLOOUV2l6woVllG9/hx00w==}
+  '@mcpfn/auth@0.1.0':
+    resolution: {integrity: sha512-xpP3AdXNoHB4PZ8nXFjhjuIdDXpkW6ZYdy4O8tiBCgiObD5EJUc8rwzfOSaKHpuVL0whlw/P5KyOWHczNPaVQQ==}
     engines: {node: '>=18.18.0'}
     peerDependencies:
       '@superfunctions/auth': '>=0.1.2'
@@ -1186,8 +1184,8 @@ packages:
       '@superfunctions/auth':
         optional: true
 
-  '@mcpfn/core@0.0.6':
-    resolution: {integrity: sha512-j0z6dVAwVhqO4xFp2wVO07kh+5Au8HptShVYl3AkuOltXtLAQR7BKXFvTDlOG0lEsjtalQP3FQz+W7wJ45trkA==}
+  '@mcpfn/core@0.3.0':
+    resolution: {integrity: sha512-UEkpsXoapAkCJEtPLFIF2Z57WVDedD8rCszE2C6RofEuHscSxAI+XzGJGTMtgGnKxpx75B4OdnW6U6n7hpkaKA==}
     engines: {node: '>=18.18.0'}
 
   '@modelcontextprotocol/sdk@1.32.2':
@@ -1380,8 +1378,8 @@ packages:
   '@superfunctions/auth@0.2.1':
     resolution: {integrity: sha512-sgxdpX5/tmEc4GYa8Bt094GckuazBAnbZrQhmoWS/KB11P95fWFiSnYJ5GiXwZpQRHm1OsFeaMcwc85ycaJ+Ug==}
 
-  '@superfunctions/cli@0.2.1':
-    resolution: {integrity: sha512-HKVAy4Pno3R8a9EHkNyTjDhdN6ML89PhTz/yuS8iPukrTo2jIQgGJbef/daEwdjSIFr4+bOtLAPapFyjkk98jw==}
+  '@superfunctions/cli@0.2.4':
+    resolution: {integrity: sha512-lzEDCRSXxy1Mj55QEU8KhJ4hkxnM5/wzLBY9nWsUTxxelUYeHQ7zIimw/U1b2U6aaGxI9ZlFKQTleYqcQxAeig==}
     hasBin: true
 
   '@superfunctions/db@0.2.0':
@@ -1399,17 +1397,39 @@ packages:
       mongodb:
         optional: true
 
+  '@superfunctions/db@0.3.4':
+    resolution: {integrity: sha512-ioDnSrmFSgZsJJiiVnk/Ac4xmejqJMGSGFw1zl8zrBqvbqQJ5q4Y5/khpKP6MBY6WA8xEIvcddLhDqEQDfQn5w==}
+    peerDependencies:
+      '@prisma/client': '>=6.0.0'
+      drizzle-orm: '>=0.35.0'
+      kysely: '>=0.28.0'
+      vitest: ^3.2.4 || ^4.0.0
+    peerDependenciesMeta:
+      '@prisma/client':
+        optional: true
+      kysely:
+        optional: true
+      vitest:
+        optional: true
+
   '@superfunctions/delivery@0.1.1':
     resolution: {integrity: sha512-zXToYhlETucGEIhhh0YJ61o8lUzgoi6m1o+lGkofK8pzE8KQL/FSZQne4WPZxaMAAjZnEv2j794XqVzqLea+Vg==}
 
-  '@superfunctions/http-openapi@0.1.1':
-    resolution: {integrity: sha512-qS3w6Ur5EwSYplbTyjM3ZxFHidl1EW56F24TB+sjsb+r++PO+XYYpHcoNDUunDmeHIheS/hkzm6L9PU001o/vQ==}
+  '@superfunctions/http-openapi@0.1.2':
+    resolution: {integrity: sha512-ji0Oa4M/nm1c/u6frbdxaoPTvkDxkFMCiPdLbAo+jyWTtwlo5TJyQjmVdvqrQvlomicnysiOUG6L7DEJ+GGrag==}
 
   '@superfunctions/http@0.2.0':
     resolution: {integrity: sha512-t4vDDXGu+h0/Yjn0KiEYuNsNB84JyOAJToZaYodDtAHIT3HVAIT6GbSxMOQJV83gw8XxyuCE8JqhFqKXFGfmog==}
 
+  '@superfunctions/http@0.3.1':
+    resolution: {integrity: sha512-fl1xu3RlbnQ8NAVW/jJURQmrG41vjzzGd2CMqJI+cwNqAlgZn7JhfW2YmdFixmrnWey/B6nfF3HxThwFnraa+Q==}
+
   '@superfunctions/oauth-core@0.1.1':
     resolution: {integrity: sha512-+ebX7P4vwFfPKehLTpsvpVpxlKoONECFJgciuGdug0tkYnz6pmVXzNCWVb4NDDfyPHo/W76Z17PPbV2afuVEww==}
+    engines: {node: '>=18.18.0'}
+
+  '@superfunctions/oauth-core@0.2.1':
+    resolution: {integrity: sha512-5Py9ipLVQmtZX7iA8SobS2BAKo9x0QuKe+wXaMQfqRNcpKXDkPNim01wLYd+ZyYzzET2NfNxSVJg4CfqvzSZZQ==}
     engines: {node: '>=18.18.0'}
 
   '@superfunctions/oauth-storage@0.1.0':
@@ -1418,11 +1438,17 @@ packages:
   '@superfunctions/oauth-storage@0.1.1':
     resolution: {integrity: sha512-ceip53BCNB9uH+y5GnA4y2o6mF4vYPMgV4qAuZ27AeO16o/Lb3YG0hL0ZkR2v/Ai5WpiKMRLlPaz1UeBlfyvIg==}
 
+  '@superfunctions/oauth-storage@0.1.2':
+    resolution: {integrity: sha512-xjapNRoyEPDWfnkoQELFli0JwWW8Ng3CvRYMN5q97b8WvCJ6liq66XrUaLsODbzCDrOqg4AIOvL9Ym1fDIwbnw==}
+
   '@superfunctions/observability@0.0.1':
     resolution: {integrity: sha512-T6yc+Sfo5R9EzeM183I2Dhd/qhh/fHE1OiJFssGdqalvLiOe08c457v1QGrrDKIlxQC4mrm7ZsKiVDRfqtSj5Q==}
 
   '@superfunctions/observability@0.0.3':
     resolution: {integrity: sha512-q7e6D0HvGl44GpRnSEsCdoR8WXVhnh+BJDTqiwY+iK3thEdFVDKZOHxoZIAr6ROfVc/hGSLRtAWVgUh8o8+ytA==}
+
+  '@superfunctions/observability@0.0.4':
+    resolution: {integrity: sha512-cGC+3Uil4ckLQljB2MJQ0Bp4PA5fRuZ+LZM1nVw7WX+BXmNqxj4I9e4nFn6cyrUN9pQ7wrktHmBGRDizD3ubqA==}
 
   '@sveltejs/acorn-typescript@1.0.13':
     resolution: {integrity: sha512-wgKggnhZVL9Bfx1OaKKTrYY9BFRk6C8UAkQNUcIv1+llzYrIqy+RZm5HPKzn0NpEBvTVhTqB4kQyllZywsRBRQ==}
@@ -1629,8 +1655,8 @@ packages:
     resolution: {integrity: sha512-Izi8RQcffqCeNVgFigKli1ssklIbpHnCYc6AknXGYoB6grJqyeby7jv12JUQgmTAnIDnbck1uxksT4dzN3PWBA==}
     engines: {node: '>=12'}
 
-  authfn@0.6.1:
-    resolution: {integrity: sha512-FBSwWLU9aKBpWbu9Wq1CfnvtmKqMgNBu8kXlTEms6PLkbjUrBlsVXfPXjXdEkz6uerBa5YbhhV7QDpfIDwpJRw==}
+  authfn@0.11.0:
+    resolution: {integrity: sha512-2HfX1MEf1mKvz9kqaQKUxmPFDuYEVpvdOwfITIfgY4YZqrt5Yyj6Fw9yGWP2oc9hs3q763VdXuu7k3dP5Ddz3A==}
 
   axobject-query@4.1.0:
     resolution: {integrity: sha512-qIj0G9wZbMGNLjLmg1PT6v2mE9AH2zlnADJD/2tC6E00hgmhUOfEB6greHPAfLRSufHqROIUTkw6E+M3lH0PTQ==}
@@ -2733,25 +2759,27 @@ packages:
 
 snapshots:
 
-  '@authfn/api-keys@0.2.1(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))':
+  '@authfn/api-keys@0.3.3(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))(vitest@5.1.0(vite@8.3.8(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))':
     dependencies:
       '@superfunctions/http': 0.2.0
-      authfn: 0.6.1(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))
+      authfn: 0.11.0(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))(vitest@5.1.0(vite@8.3.8(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))
     transitivePeerDependencies:
       - '@prisma/client'
       - drizzle-orm
       - kysely
       - mongodb
+      - vitest
 
-  '@authfn/email-otp@0.1.5(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))':
+  '@authfn/email-otp@0.2.2(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))(vitest@5.1.0(vite@8.3.8(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))':
     dependencies:
       '@superfunctions/http': 0.2.0
-      authfn: 0.6.1(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))
+      authfn: 0.11.0(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))(vitest@5.1.0(vite@8.3.8(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))
     transitivePeerDependencies:
       - '@prisma/client'
       - drizzle-orm
       - kysely
       - mongodb
+      - vitest
 
   '@aws-sdk/client-dynamodb@3.1169.0':
     dependencies:
@@ -3417,7 +3445,7 @@ snapshots:
       js-base64: 3.9.6
     optional: true
 
-  '@mcpfn/auth@0.0.6(@cfworker/json-schema@4.1.6)(@superfunctions/auth@0.2.1)(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))(supports-color@10.2.2)(zod@4.6.7)':
+  '@mcpfn/auth@0.1.0(@cfworker/json-schema@4.1.6)(@superfunctions/auth@0.2.1)(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))(supports-color@10.2.2)(zod@4.6.7)':
     dependencies:
       '@modelcontextprotocol/sdk': 1.32.2(@cfworker/json-schema@4.1.6)(supports-color@10.2.2)(zod@4.6.7)
       '@superfunctions/oauth-core': 0.1.1(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))
@@ -3433,7 +3461,7 @@ snapshots:
       - supports-color
       - zod
 
-  '@mcpfn/core@0.0.6(supports-color@10.2.2)(zod@4.6.7)':
+  '@mcpfn/core@0.3.0(supports-color@10.2.2)(zod@4.6.7)':
     dependencies:
       '@cfworker/json-schema': 4.1.6
       '@modelcontextprotocol/sdk': 1.32.2(@cfworker/json-schema@4.1.6)(supports-color@10.2.2)(zod@4.6.7)
@@ -3598,7 +3626,7 @@ snapshots:
 
   '@superfunctions/auth@0.2.1': {}
 
-  '@superfunctions/cli@0.2.1(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))':
+  '@superfunctions/cli@0.2.4(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))':
     dependencies:
       '@superfunctions/db': 0.2.0(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))
       chalk: 5.6.2
@@ -3618,19 +3646,41 @@ snapshots:
       '@superfunctions/observability': 0.0.1
       drizzle-orm: 0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0)
 
+  '@superfunctions/db@0.3.4(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))(vitest@5.1.0(vite@8.3.8(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))':
+    dependencies:
+      '@aws-sdk/client-dynamodb': 3.1169.0
+      '@aws-sdk/lib-dynamodb': 3.1169.0(@aws-sdk/client-dynamodb@3.1169.0)
+      '@superfunctions/observability': 0.0.4
+      drizzle-orm: 0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0)
+    optionalDependencies:
+      vitest: 5.1.0(vite@8.3.8(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
   '@superfunctions/delivery@0.1.1': {}
 
-  '@superfunctions/http-openapi@0.1.1':
+  '@superfunctions/http-openapi@0.1.2':
     dependencies:
-      '@superfunctions/http': 0.2.0
+      '@superfunctions/http': 0.3.1
 
   '@superfunctions/http@0.2.0':
     dependencies:
       '@superfunctions/observability': 0.0.1
 
+  '@superfunctions/http@0.3.1':
+    dependencies:
+      '@superfunctions/observability': 0.0.3
+
   '@superfunctions/oauth-core@0.1.1(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))':
     dependencies:
       '@superfunctions/oauth-storage': 0.1.0(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))
+    transitivePeerDependencies:
+      - '@prisma/client'
+      - drizzle-orm
+      - kysely
+      - mongodb
+
+  '@superfunctions/oauth-core@0.2.1(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))':
+    dependencies:
+      '@superfunctions/oauth-storage': 0.1.1(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))
     transitivePeerDependencies:
       - '@prisma/client'
       - drizzle-orm
@@ -3655,9 +3705,20 @@ snapshots:
       - kysely
       - mongodb
 
+  '@superfunctions/oauth-storage@0.1.2(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))':
+    dependencies:
+      '@superfunctions/db': 0.2.0(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))
+    transitivePeerDependencies:
+      - '@prisma/client'
+      - drizzle-orm
+      - kysely
+      - mongodb
+
   '@superfunctions/observability@0.0.1': {}
 
   '@superfunctions/observability@0.0.3': {}
+
+  '@superfunctions/observability@0.0.4': {}
 
   '@sveltejs/acorn-typescript@1.0.13(acorn@8.19.0)':
     dependencies:
@@ -3825,20 +3886,21 @@ snapshots:
 
   assertion-error@2.0.1: {}
 
-  authfn@0.6.1(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0)):
+  authfn@0.11.0(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))(vitest@5.1.0(vite@8.3.8(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))):
     dependencies:
       '@superfunctions/auth': 0.2.1
-      '@superfunctions/db': 0.2.0(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))
+      '@superfunctions/db': 0.3.4(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))(vitest@5.1.0(vite@8.3.8(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))
       '@superfunctions/delivery': 0.1.1
       '@superfunctions/http': 0.2.0
-      '@superfunctions/http-openapi': 0.1.1
-      '@superfunctions/oauth-storage': 0.1.1(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))
-      '@superfunctions/observability': 0.0.3
+      '@superfunctions/http-openapi': 0.1.2
+      '@superfunctions/oauth-storage': 0.1.2(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20261115.1)(@libsql/client-wasm@0.18.0))
+      '@superfunctions/observability': 0.0.4
     transitivePeerDependencies:
       - '@prisma/client'
       - drizzle-orm
       - kysely
       - mongodb
+      - vitest
 
   axobject-query@4.1.0: {}
 

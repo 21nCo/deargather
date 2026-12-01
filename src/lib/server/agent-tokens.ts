@@ -163,7 +163,7 @@ export async function authenticateKey(db: Db, secret: string, now = new Date()):
 	const kind = meta.kind;
 	if (kind !== 'token' && kind !== 'access' && kind !== 'refresh') return undefined;
 	return {
-		keyId: session.id,
+		keyId: session.credential.id,
 		ownerId: session.actorId,
 		name: typeof meta.label === 'string' && meta.label ? meta.label : 'AI agent',
 		kind,
@@ -176,7 +176,7 @@ export async function authenticateKey(db: Db, secret: string, now = new Date()):
 export async function authenticateAgent(db: Db, secret: string, now = new Date()): Promise<Agent | undefined> {
 	const key = await authenticateKey(db, secret, now);
 	if (!key || key.kind === 'refresh') return undefined;
-	if (key.kind === 'access' && !key.grantId) return undefined;
+	if (key.kind === 'access' && (!key.grantId || !key.expiresAt)) return undefined;
 	return {
 		limitId: key.kind === 'access' ? `grant:${key.grantId}` : key.keyId,
 		ownerId: key.ownerId,

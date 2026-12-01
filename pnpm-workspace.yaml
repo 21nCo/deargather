@@ -2,16 +2,9 @@ allowBuilds:
   esbuild: true
   workerd: true
 minimumReleaseAgeExclude:
-  - '@authfn/api-keys@0.2.1'
-  - '@authfn/email-otp@0.1.5'
-  - authfn@0.6.1
+  - '@authfn/api-keys@0.3.3'
+  - '@authfn/email-otp@0.2.2'
+  - authfn@0.11.0
   - '@hono/node-server@2.1.9'
-# @mcpfn/core and @mcpfn/auth 0.0.6 pin @modelcontextprotocol/sdk 1.29.0 and fast-uri 3.1.5, which have
-# security advisories. fast-uri is a real dependency, so its override takes effect. The SDK override only
-# changes type declarations: mcpfn bundles every SDK 1.29.0 piece it runs, the transport included. At
-# runtime only /mcp's own limits protect it (17 MB body cap, 20-message batches, pre-parsed body). Drop
-# these once mcpfn ships rebuilt on fixed releases.
 overrides:
-  '@modelcontextprotocol/sdk': 1.32.2
-  fast-uri: 3.1.9
   '@hono/node-server': 2.1.9

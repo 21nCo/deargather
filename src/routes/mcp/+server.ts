@@ -136,6 +136,8 @@ export const POST: RequestHandler = async ({ request, url, locals, fetch }) => {
 			scopesSupported: [MCP_SCOPE],
 			resourceName: 'DearGather',
 			requiredScopes: [MCP_SCOPE],
+			// The verifier only admits credentials without expiry for personal agent keys.
+			allowTokensWithoutExpiry: true,
 			verifier: {
 				async verifyAccessToken(token) {
 					const agent = await authenticateAgent(db, token);
