@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { themeStyle } from '../theme-vars.ts';
+	import { formatBlessings } from '../shared/blessings.ts';
 	import '@fontsource/cormorant-garamond/400.css';
 	import '@fontsource/cormorant-garamond/500.css';
 	import '@fontsource/cormorant-garamond/400-italic.css';
@@ -28,6 +29,7 @@
 	const view = new InvitationView(() => props);
 	const t = view.t;
 	const c = $derived(view.c);
+	const blessings = $derived(formatBlessings(t(c.families?.blessings)));
 	const lang = $derived(view.lang);
 	// The host can turn the opening screen off in their theme.
 	const skipGate = $derived((props.skipGate ?? false) || props.design.theme?.opening === 'none');
@@ -136,14 +138,14 @@
 
 	<main inert={locked}>
 		<!-- WELCOME -->
-		{#if t(c.welcome) || t(c.families?.blessings)}
+		{#if t(c.welcome) || blessings}
 			<section class="sec welcome">
 				{@render Divider()}
 				{#if t(c.welcome)}<p class="lede" use:reveal>{t(c.welcome)}</p>{/if}
-				{#if t(c.families?.blessings)}
+				{#if blessings}
 					<div class="blessings" use:reveal>
 						<p class="label">{ui('withBlessings', lang)}</p>
-						<p>{t(c.families?.blessings)}</p>
+						<p>{blessings}</p>
 					</div>
 				{/if}
 			</section>

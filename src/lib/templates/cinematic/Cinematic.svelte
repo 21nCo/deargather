@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { themeStyle } from '../theme-vars.ts';
+	import { formatBlessings } from '../shared/blessings.ts';
 	import '@fontsource/cinzel/400.css';
 	import '@fontsource/cinzel/600.css';
 	import '@fontsource/cormorant-garamond/400.css';
@@ -37,6 +38,7 @@
 	const view = new InvitationView(() => props);
 	const c = $derived(view.c);
 	const t = view.t;
+	const blessings = $derived(formatBlessings(t(c.families?.blessings)));
 	const loc = $derived(view.loc);
 	const tz = $derived(view.tz);
 	const p1 = $derived(view.p1);
@@ -166,14 +168,14 @@
 
 	<main inert={locked}>
 		<!-- WELCOME + FAMILIES -->
-		{#if t(c.welcome) || t(c.families?.blessings)}
+		{#if t(c.welcome) || blessings}
 			<section class="sec welcome">
 				{@render Ornament()}
 				{#if t(c.welcome)}<p class="lede" use:reveal>{t(c.welcome)}</p>{/if}
-				{#if t(c.families?.blessings)}
+				{#if blessings}
 					<div class="blessings" use:reveal>
 						<p class="label">{ui('withBlessings', lang)}</p>
-						<p>{t(c.families?.blessings)}</p>
+						<p>{blessings}</p>
 					</div>
 				{/if}
 			</section>
