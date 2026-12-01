@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { locale, ui } from '../i18n.ts';
-	import { eventTimeLabels } from '../time.ts';
+	import { browserTimeZone, eventTimeLabels } from '../time.ts';
 	import type { InvitationEvent, Lang, Region } from '../schema.ts';
 
 	let { event, venueZone, lang, region }: {
@@ -13,7 +13,7 @@
 
 	let guestZone = $state<string>();
 	onMount(() => {
-		guestZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+		guestZone = browserTimeZone();
 	});
 
 	const labels = $derived(eventTimeLabels(event, venueZone, locale(lang, region), guestZone));

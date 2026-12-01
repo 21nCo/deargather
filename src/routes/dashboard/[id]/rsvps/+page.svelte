@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { locale } from '#lib/invitation/i18n.ts';
+	import { browserTimeZone } from '#lib/invitation/time.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import ArrowLeftIcon from 'phosphor-svelte/lib/ArrowLeftIcon';
@@ -19,7 +20,7 @@
 	const s = $derived(data.summary);
 	let timeZone = $state('UTC');
 	onMount(() => {
-		timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+		timeZone = browserTimeZone() ?? 'UTC';
 	});
 	const fmt = $derived(new Intl.DateTimeFormat(locale('en', inv.region), { dateStyle: 'medium', timeStyle: 'short', timeZone }));
 	const people = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;

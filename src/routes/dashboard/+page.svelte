@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { locale } from '#lib/invitation/i18n.ts';
+	import { browserTimeZone } from '#lib/invitation/time.ts';
 	import Badge from '#lib/ui/Badge.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import PlusIcon from 'phosphor-svelte/lib/PlusIcon';
@@ -20,7 +21,7 @@
 	let browserZone = $state('');
 	onMount(() => {
 		browserLocale = navigator.language;
-		browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+		browserZone = browserTimeZone() ?? '';
 	});
 	// With invitations already listed, the form opens from the header control: a link to `?new` that
 	// works without JavaScript, enhanced to open in place. It also opens for a failed create. Kept as

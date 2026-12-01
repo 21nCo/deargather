@@ -39,6 +39,7 @@
 	import { MUSIC_MAX_BYTES, preparePhoto, uploadMedia, UploadTracker } from '#lib/editor/upload.ts';
 	import { issueLabel, move, newEvent, newVenue, removeVenue, toLocalizedObjects } from '#lib/invitation/edit.ts';
 	import { EVENT_KINDS, INVOCATIONS, LANGUAGES, OCCASIONS, type InvitationContent, type Lang, type TemplateId } from '#lib/invitation/schema.ts';
+	import { browserTimeZone } from '#lib/invitation/time.ts';
 	import { TEMPLATES, paletteOf } from '#lib/templates/registry.ts';
 	import { onMount, untrack } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
@@ -364,20 +365,48 @@
 		'Pacific/Honolulu': 'Hawaii - Honolulu',
 		'Asia/Kolkata': 'India - Kolkata'
 	};
+	const commonAliases: Record<string, string> = {
+		'asia/calcutta': 'asia/kolkata',
+		'us/eastern': 'america/new_york',
+		'us/central': 'america/chicago',
+		'us/mountain': 'america/denver',
+		'us/arizona': 'america/phoenix',
+		'us/pacific': 'america/los_angeles',
+		'us/alaska': 'america/anchorage',
+		'us/hawaii': 'pacific/honolulu'
+	};
+	function zoneKey(zone: string): string {
+		const id = zone.toLowerCase();
+		return commonAliases[id] ?? id;
+	}
+	function preferredZoneKey(zone: string): string {
+		try {
+			return zoneKey(new Intl.DateTimeFormat('en', { timeZone: zone }).resolvedOptions().timeZone);
+		} catch {
+			return zoneKey(zone);
+		}
+	}
+	const commonLabels = new Map(Object.entries(commonZones).map(([zone, label]) => [zoneKey(zone), label]));
 	const ianaZones = (() => {
 		try {
-			return Intl.supportedValuesOf('timeZone');
+			return [...new Set(['UTC', ...Intl.supportedValuesOf('timeZone')])];
 		} catch {
-			return [];
+			return ['UTC'];
 		}
 	})();
-	let browserZone = $state('');
+	let browserZone = $state<string>();
 	onMount(() => {
-		browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+		browserZone = browserTimeZone();
 	});
-	const preferredZones = $derived([...new Set([content.timezone, browserZone])].filter(Boolean));
-	const remainingCommonZones = $derived(Object.entries(commonZones).filter(([zone]) => !preferredZones.includes(zone)));
-	const remainingIanaZones = $derived(ianaZones.filter((zone) => !commonZones[zone] && !preferredZones.includes(zone)));
+	// Keep the option order stable while a host moves through the native select with arrow keys.
+	const preferredZones = $derived(
+		browserZone && preferredZoneKey(browserZone) !== preferredZoneKey(data.content.timezone)
+			? [data.content.timezone, browserZone]
+			: [data.content.timezone]
+	);
+	const preferredKeys = $derived(new Set(preferredZones.map(preferredZoneKey)));
+	const remainingCommonZones = $derived(Object.entries(commonZones).filter(([zone]) => !preferredKeys.has(zoneKey(zone))));
+	const remainingIanaZones = $derived(ianaZones.filter((zone) => !commonLabels.has(zoneKey(zone)) && !preferredKeys.has(zoneKey(zone))));
 
 	function toggleLang(l: Lang, on: boolean) {
 		const list = content.languages.available;
@@ -662,7 +691,7 @@
 			<label class="grid gap-1.5 sm:max-w-sm">
 				<span class="ed-label flex items-center gap-1.5"><GlobeHemisphereEastIcon size={16} /> Time zone for all functions</span>
 				<select class="ed-input" bind:value={content.timezone}>
-					{#each preferredZones as zone (zone)}<option value={zone}>{commonZones[zone] ?? zone}</option>{/each}
+					{#each preferredZones as zone (zone)}<option value={zone}>{commonLabels.get(preferredZoneKey(zone)) ?? zone}</option>{/each}
 					{#if remainingCommonZones.length}
 						<optgroup label="Common">
 							{#each remainingCommonZones as [zone, label] (zone)}<option value={zone}>{label}</option>{/each}

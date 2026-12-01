@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { invitationContentSchema } from './schema.ts';
-import { countdownTarget, eventEnd, eventPhase, eventStart, eventTimeLabels, formatEventDate, formatEventTime, mainEvent, wallTimeExists, zonedToUtc } from './time.ts';
+import { browserTimeZone, countdownTarget, eventEnd, eventPhase, eventStart, eventTimeLabels, formatEventDate, formatEventTime, mainEvent, wallTimeExists, zonedToUtc } from './time.ts';
 import { calendarEntry, googleCalendarUrl, icsFile } from './calendar.ts';
 import { splitDuration } from './countdown.svelte.ts';
 import { locale, tx, ui } from './i18n.ts';
@@ -118,6 +118,18 @@ describe('venue and guest times', () => {
 		expect(eventTimeLabels(event, 'America/Chicago', 'en-US', 'US/Central')).toEqual({ venueTime: '7:00 PM' });
 	});
 
+	it('ignores an unknown browser time zone', () => {
+		const options = Intl.DateTimeFormat().resolvedOptions();
+		const formatter = vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({
+			...options, timeZone: 'Etc/Unknown'
+		});
+		try {
+			expect(browserTimeZone()).toBeUndefined();
+		} finally {
+			formatter.mockRestore();
+		}
+	});
+
 	it.each([
 		['2027-01-13', 'CST'],
 		['2027-07-13', 'CDT']
@@ -135,6 +147,17 @@ describe('venue and guest times', () => {
 		expect(eventTimeLabels(event, 'America/Chicago', 'en-US', 'Asia/Tokyo')).toEqual({
 			venueTime: '7:00 PM CST', guestTime: 'Jan 14 · 10:00 AM'
 		});
+	});
+
+	it('shows both guest dates when only the end of the range crosses midnight', () => {
+		expect(eventTimeLabels({ ...event, start: '22:00', end: '23:30' }, 'America/Chicago', 'en-US', 'America/New_York'))
+			.toEqual({ venueTime: '10:00 PM – 11:30 PM CST', guestTime: 'Jan 13 · 11:00 PM – Jan 14 · 12:30 AM' });
+	});
+
+	it('disambiguates both guest times across a daylight saving fall-back', () => {
+		expect(eventTimeLabels(
+			{ ...event, date: '2027-11-07', start: '05:45', end: '06:15' }, 'UTC', 'en-US', 'America/New_York'
+		)).toEqual({ venueTime: '5:45 AM – 6:15 AM UTC', guestTime: '1:45 AM EDT – 1:15 AM EST' });
 	});
 
 	it('keeps UTC calendar exports correct on a US daylight saving transition day', () => {
