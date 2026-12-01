@@ -50,6 +50,42 @@ describe('starter content', () => {
 		expect(c.events[0]).toMatchObject({ kind: 'wedding', main: true, date: '2027-03-20' });
 	});
 
+	describe.each([
+		{ region: 'IN', timezone: 'Asia/Kolkata', start: '10:00', meals: ['Vegetarian', 'Non-vegetarian', 'Jain'] },
+		{ region: 'US', timezone: 'America/Chicago', start: '17:00', meals: ['Chicken', 'Fish', 'Vegetarian'] }
+	] as const)('$region starter defaults', ({ region, timezone, start, meals }) => {
+		it.each([
+			['wedding', 'wedding', 'Wedding', "We can't wait to celebrate with you."],
+			['engagement', 'engagement', 'Engagement', "We'd love for you to join us."],
+			['birthday', 'birthday', 'Birthday', 'Come celebrate with us.'],
+			['baby-shower', 'shower', 'Baby shower', "We'd love for you to join us."],
+			['bridal-shower', 'shower', 'Bridal shower', "We'd love for you to join us."],
+			['graduation', 'graduation', 'Graduation', 'Help us celebrate this milestone.'],
+			['celebration', 'party', 'Celebration', 'Come celebrate with us.']
+		] as const)('starts a valid %s draft', (occasion, kind, name, welcome) => {
+			const date = '2027-06-12';
+			const c = starterContent({ partner1: 'Avery Example', partner2: '', date, occasion, region, timezone });
+			expect(invitationContentSchema.parse(c)).toEqual(c);
+			expect(c).toMatchObject({ occasion, region, timezone });
+			expect(c.events).toEqual([{ id: occasion, kind, name, date, main: true, start }]);
+			expect(c.rsvp.mealOptions).toEqual(meals);
+			if (region === 'US') expect(c.welcome).toBe(welcome);
+		});
+	});
+
+	it('preserves the full prior Indian wedding draft', () => {
+		const c = starterContent({ partner1: 'Avery Example', partner2: 'Jordan Fiction', date: '2027-06-12' });
+		const legacy = invitationContentSchema.parse({
+			occasion: 'wedding',
+			timezone: 'Asia/Kolkata',
+			hosts: { partner1: { name: 'Avery Example' }, partner2: { name: 'Jordan Fiction' } },
+			welcome: 'Two families, one celebration. We would love for you to be there.',
+			events: [{ id: 'wedding', kind: 'wedding', main: true, name: 'Wedding', date: '2027-06-12', start: '10:00' }],
+			closing: { signoff: 'Avery Example & Jordan Fiction' }
+		});
+		expect(c).toEqual(legacy);
+	});
+
 	it('works with a single host', () => {
 		const c = starterContent({ partner1: 'Meera', partner2: '', date: '2027-03-20' });
 		expect(c.hosts.partner2).toBeUndefined();
