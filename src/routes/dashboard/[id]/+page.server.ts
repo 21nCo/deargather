@@ -40,6 +40,7 @@ export const load: PageServerLoad = async (event) => {
 		invitation: {
 			id: row.id,
 			title: row.title,
+			region: draft.success ? draft.data.region : live?.region ?? 'IN',
 			slug: row.slug,
 			template: TEMPLATES[row.design.template]?.name ?? row.design.template,
 			publishedAt: row.publishedAt?.toISOString() ?? null,

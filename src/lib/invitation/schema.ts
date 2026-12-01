@@ -127,6 +127,7 @@ export const OCCASIONS = ['wedding', 'engagement', 'celebration'] as const;
 export const invitationContentSchema = z
 	.object({
 		version: z.literal(1).default(1),
+		region: z.enum(['IN', 'US']).default('IN'),
 		occasion: z.enum(OCCASIONS).default('wedding'),
 		languages: z
 			.object({
@@ -252,6 +253,7 @@ export const invitationContentSchema = z
 	});
 
 export type InvitationContent = z.infer<typeof invitationContentSchema>;
+export type Region = InvitationContent['region'];
 export type InvitationContentInput = z.input<typeof invitationContentSchema>;
 
 export const TEMPLATE_IDS = ['cinematic', 'floral', 'traditional', 'minimal'] as const;

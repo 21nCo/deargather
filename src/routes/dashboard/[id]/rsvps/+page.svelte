@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { locale } from '#lib/invitation/i18n.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import ArrowLeftIcon from 'phosphor-svelte/lib/ArrowLeftIcon';
@@ -15,7 +16,7 @@
 	let { data, form }: PageProps = $props();
 	const inv = $derived(data.invitation);
 	const s = $derived(data.summary);
-	const fmt = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+	const fmt = $derived(new Intl.DateTimeFormat(locale('en', inv.region), { dateStyle: 'medium', timeStyle: 'short' }));
 	const people = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
 
 	// Filters for the guest list (client-side; one invitation has at most a few thousand replies).

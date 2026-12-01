@@ -3,10 +3,11 @@ import { expect, it } from 'vitest';
 import { designSchema, invitationContentSchema } from '#lib/invitation/schema.ts';
 import Editor from './+page.svelte';
 
-it('offers all occasions and selects the one stored on the draft', () => {
+it('selects the occasion and region stored on the draft', () => {
 	const id = 'test-invitation';
 	const content = invitationContentSchema.parse({
 		occasion: 'engagement',
+		region: 'US',
 		hosts: { partner1: { name: 'Test Host' } },
 		events: [{ id: 'engagement', kind: 'engagement', name: 'Engagement', date: '2027-03-26', start: '10:00' }]
 	});
@@ -29,4 +30,7 @@ it('offers all occasions and selects the one stored on the draft', () => {
 	expect(body).toContain('<option value="wedding">Wedding</option>');
 	expect(body).toContain('<option value="engagement" selected="">Engagement</option>');
 	expect(body).toContain('<option value="celebration">Other celebration</option>');
+	expect(body).toContain('<span class="ed-label">Region</span>');
+	expect(body).toContain('<option value="IN">India</option>');
+	expect(body).toContain('<option value="US" selected="">United States</option>');
 });

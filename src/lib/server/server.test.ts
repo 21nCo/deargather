@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { baseSlug, slugify, starterContent } from './invitations.ts';
+import { DEFAULT_DESIGN, baseSlug, draftBytes, slugify, starterContent } from './invitations.ts';
 import { safeNext } from './auth.ts';
 import { signInMessage } from './mail.ts';
 import { invitationContentSchema } from '../invitation/schema.ts';
@@ -35,6 +35,14 @@ describe('starter content', () => {
 	it('works with a single host', () => {
 		const c = starterContent({ partner1: 'Meera', partner2: '', date: '2027-03-20' });
 		expect(c.hosts.partner2).toBeUndefined();
+	});
+
+	it('keeps the legacy content allowance in both regions', () => {
+		const { region: _region, ...content } = starterContent({ partner1: 'Test Host', partner2: '', date: '2027-02-13' });
+		const draft = { title: 'Test invitation', content, design: DEFAULT_DESIGN };
+		const bytes = new TextEncoder().encode(JSON.stringify(draft)).byteLength;
+		expect(draftBytes({ ...draft, content: { ...content, region: 'US' } })).toBe(bytes);
+		expect(draftBytes({ ...draft, content: { ...content, region: 'IN' } })).toBe(bytes);
 	});
 });
 

@@ -9,6 +9,22 @@ const escape = (s: string) => s.replaceAll('&', '&amp;');
 
 const sample = SEED_INVITATIONS[0];
 
+it.each([
+	['IN', '13 · 02 · 2027'],
+	['US', '02 · 13 · 2027']
+] as const)('uses the %s date order for the Cinematic stamp', (region, stamp) => {
+	const { body } = render(templateComponent('cinematic'), {
+		props: {
+			content: { ...sample.content, region },
+			design: { template: 'cinematic', animations: 'none' },
+			lang: 'en',
+			slug: sample.slug,
+			hideLanguageSwitch: true
+		}
+	});
+	expect(body.match(/<p class="stamp seq-6[^"]*">([^<]*)/)?.[1]).toBe(stamp);
+});
+
 describe('every template renders the sample invitation', () => {
 	for (const id of TEMPLATE_IDS) {
 		const info = TEMPLATES[id];

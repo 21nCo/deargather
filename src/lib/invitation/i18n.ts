@@ -1,4 +1,4 @@
-import type { InvitationContent, Lang, LocalizedText } from './schema';
+import type { InvitationContent, Lang, LocalizedText, Region } from './schema';
 
 /** Resolve localized content: requested language → default language → any value. */
 export function tx(value: LocalizedText | undefined, lang: Lang, fallback: Lang = 'en'): string {
@@ -112,8 +112,14 @@ const UI = {
 
 export type UiKey = keyof typeof UI;
 
-export function ui(key: UiKey, lang: Lang): string {
+// The only regional copy overrides are in the RSVP form.
+const RSVP_EN_US: Partial<Record<UiKey, string>> = {
+	rsvpErrorAnswer: 'Please answer for each event.'
+};
+
+export function ui(key: UiKey, lang: Lang, region: Region = 'IN'): string {
 	const entry: Partial<Record<Lang, string>> & { en: string } = UI[key];
+	if (lang === 'en' && region === 'US') return RSVP_EN_US[key] ?? entry.en;
 	return entry[lang] ?? entry.en;
 }
 
@@ -127,7 +133,7 @@ export function occasionHeading(occasion: InvitationContent['occasion'], lang: L
 	return ui(occasionCopy[occasion], lang);
 }
 
-/** BCP 47 tag for Intl formatting, India-region variants. */
-export function locale(lang: Lang): string {
-	return `${lang}-IN`;
+/** BCP 47 tag for Intl formatting. Only English varies by region. */
+export function locale(lang: Lang, region: Region = 'IN'): string {
+	return `${lang}-${lang === 'en' ? region : 'IN'}`;
 }
