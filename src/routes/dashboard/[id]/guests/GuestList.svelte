@@ -45,8 +45,11 @@
 
 	const submit: SubmitFunction = ({ cancel, formData, formElement }) => {
 		if (submitting) return cancel();
-		const fields = formElement.querySelector('fieldset');
-		if (fields) fields.disabled = true;
+		const inputs = formElement.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+			'input:not([type="hidden"]):not([readonly]), textarea:not([readonly])'
+		);
+		// Read-only fields keep keyboard focus while their submitted values are in flight.
+		for (const input of inputs) input.readOnly = true;
 		submitting = true;
 		return async ({ result, update }) => {
 			try {
@@ -76,7 +79,7 @@
 						}
 				}
 			} finally {
-				if (fields) fields.disabled = false;
+				for (const input of inputs) input.readOnly = false;
 				submitting = false;
 			}
 		};
@@ -125,28 +128,26 @@
 
 {#snippet guestFields(region: Region, values: GuestValues = {})}
 	<input type="hidden" name="region" value={region} />
-	<fieldset class="contents">
-		<label class="grid gap-1.5">
-			<span class="ed-label">Guest name</span>
-			<input class="ed-input w-full" name="name" type="text" required maxlength="100" value={values.name ?? ''} />
-		</label>
-		<label class="grid gap-1.5">
-			<span class="ed-label">Email <span class="font-normal text-muted">(optional)</span></span>
-			<input class="ed-input w-full" name="email" type="email" maxlength="254" value={values.email ?? ''} />
-		</label>
-		<label class="grid gap-1.5">
-			<span class="ed-label">Phone <span class="font-normal text-muted">(optional)</span></span>
-			<input class="ed-input w-full" name="phone" type="tel" maxlength="32" placeholder={phoneExample(region)} value={values.phone ?? ''} />
-		</label>
-		<label class="grid gap-1.5">
-			<span class="ed-label">Party size</span>
-			<input class="ed-input w-full" required name="partySize" type="number" min="1" max="21" value={values.partySize ?? 1} />
-		</label>
-		<label class="grid gap-1.5 sm:col-span-2">
-			<span class="ed-label">Group <span class="font-normal text-muted">(optional)</span></span>
-			<input class="ed-input w-full" name="group" type="text" maxlength="80" value={values.group ?? ''} />
-		</label>
-	</fieldset>
+	<label class="grid gap-1.5">
+		<span class="ed-label">Guest name</span>
+		<input class="ed-input w-full" name="name" type="text" required maxlength="100" value={values.name ?? ''} />
+	</label>
+	<label class="grid gap-1.5">
+		<span class="ed-label">Email <span class="font-normal text-muted">(optional)</span></span>
+		<input class="ed-input w-full" name="email" type="email" maxlength="254" value={values.email ?? ''} />
+	</label>
+	<label class="grid gap-1.5">
+		<span class="ed-label">Phone <span class="font-normal text-muted">(optional)</span></span>
+		<input class="ed-input w-full" name="phone" type="tel" maxlength="32" placeholder={phoneExample(region)} value={values.phone ?? ''} />
+	</label>
+	<label class="grid gap-1.5">
+		<span class="ed-label">Party size</span>
+		<input class="ed-input w-full" required name="partySize" type="number" min="1" max="21" value={values.partySize ?? 1} />
+	</label>
+	<label class="grid gap-1.5 sm:col-span-2">
+		<span class="ed-label">Group <span class="font-normal text-muted">(optional)</span></span>
+		<input class="ed-input w-full" name="group" type="text" maxlength="80" value={values.group ?? ''} />
+	</label>
 {/snippet}
 
 <a href={overview} class="inline-flex items-center gap-1.5 text-sm text-muted no-underline hover:text-ink">
@@ -180,15 +181,13 @@
 		</summary>
 		<form method="POST" action={actionHref('import')} use:enhance={submit} oninput={() => keepRegion('import', importForm?.inputRegion)} class="grid gap-3 px-4 pb-4">
 			<input type="hidden" name="region" value={dialingRegion('import', importForm?.inputRegion)} />
-			<fieldset class="contents">
-				<label class="grid gap-1.5">
-					<span class="ed-label">Guests to import</span>
-					<span class="text-sm text-muted" id="paste-help">Put one guest on each line. Separate name, email and phone with commas or tabs. Quote names with commas and leave optional fields blank.</span>
-					<textarea class="ed-input w-full" name="paste" rows="5" required aria-describedby="paste-help"
-						placeholder={'Nyla\n"Vale, Orin",orin@example.com,' + phoneExample(dialingRegion('import', importForm?.inputRegion))}
-						bind:value={pasteDraft}></textarea>
-				</label>
-			</fieldset>
+			<label class="grid gap-1.5">
+				<span class="ed-label">Guests to import</span>
+				<span class="text-sm text-muted" id="paste-help">Put one guest on each line. Separate name, email and phone with commas or tabs. Quote names with commas and leave optional fields blank.</span>
+				<textarea class="ed-input w-full" name="paste" rows="5" required aria-describedby="paste-help"
+					placeholder={'Nyla\n"Vale, Orin",orin@example.com,' + phoneExample(dialingRegion('import', importForm?.inputRegion))}
+					bind:value={pasteDraft}></textarea>
+			</label>
 			{#if importForm?.error}<p role="alert" class="text-sm text-danger">{importForm.error}</p>{/if}
 			{#if importForm?.rejected}
 				<div class="rounded-xl border border-line px-3 py-2 text-sm">
