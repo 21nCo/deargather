@@ -543,6 +543,18 @@
 		text-transform: uppercase;
 		color: var(--tr-gold-2);
 	}
+	@media (max-width: 40rem) and (max-height: 42rem) {
+		:global(.opening.with-controls) > .hero {
+			padding-block: 3.5rem 2rem;
+		}
+		:global(.opening.with-controls) > .hero .arch {
+			width: clamp(5rem, 16svh, 9rem);
+			margin-bottom: 0.75rem;
+		}
+		:global(.opening.with-controls) > .hero .invocation {
+			margin-bottom: 0.75rem;
+		}
+	}
 	.armed:not(.opened) :is(.s1, .s2, .s3, .s4, .s5, .s6, .s7) {
 		opacity: 0;
 	}
