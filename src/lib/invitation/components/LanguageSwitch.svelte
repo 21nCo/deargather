@@ -31,9 +31,11 @@
 <style>
 	.langs {
 		display: inline-flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
 		gap: 2px;
 		padding: 3px;
-		border-radius: 999px;
+		border-radius: 1.125rem;
 		border: 1px solid var(--inv-line, currentColor);
 		background: var(--inv-chip-bg, rgb(0 0 0 / 0.5));
 		backdrop-filter: blur(8px);
@@ -45,6 +47,7 @@
 		color: var(--inv-muted, inherit);
 		text-decoration: none;
 		line-height: 1.2;
+		white-space: nowrap;
 	}
 	a[aria-current='true'] {
 		background: var(--inv-accent, currentColor);
