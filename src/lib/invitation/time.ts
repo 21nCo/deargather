@@ -1,5 +1,20 @@
 import type { InvitationContent, InvitationEvent } from './schema';
 
+export function isTimeZone(timeZone: string): boolean {
+	try {
+		new Intl.DateTimeFormat('en', { timeZone });
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/** Some browser configurations return an unknown zone that Intl cannot format. */
+export function browserTimeZone(): string | undefined {
+	const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+	return timeZone && isTimeZone(timeZone) ? timeZone : undefined;
+}
+
 /** Offset (ms) of `timeZone` from UTC at the given instant. */
 function tzOffsetMs(instant: Date, timeZone: string): number {
 	const parts = new Intl.DateTimeFormat('en-US', {
@@ -72,10 +87,62 @@ export function formatEventDate(e: InvitationEvent, tz: string, locale: string):
 	}).format(eventStart(e, tz));
 }
 
+function clock(locale: string, timeZone: string): Intl.DateTimeFormat {
+	return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone });
+}
+
+function timeRange(format: (instant: Date) => string, start: Date, end: Date | undefined): string {
+	return end ? `${format(start)} – ${format(end)}` : format(start);
+}
+
 export function formatEventTime(e: InvitationEvent, tz: string, locale: string): string {
-	const f = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone: tz });
-	const start = f.format(eventStart(e, tz));
-	return e.end ? `${start} – ${f.format(eventEnd(e, tz))}` : start;
+	return timeRange(clock(locale, tz).format, eventStart(e, tz), e.end ? eventEnd(e, tz) : undefined);
+}
+
+function shortZoneName(timeZone: string): (instant: Date) => string {
+	// Use conventional Indian and US abbreviations even when the invitation uses another label language.
+	const zoneLocale = ['asia/kolkata', 'asia/calcutta'].includes(timeZone.toLowerCase()) ? 'en-IN' : 'en-US';
+	const names = new Intl.DateTimeFormat(zoneLocale, { timeZone, timeZoneName: 'short' });
+	return (instant) => names.formatToParts(instant).find((part) => part.type === 'timeZoneName')?.value ?? timeZone;
+}
+
+function guestTimeRange(start: Date, end: Date | undefined, venueDate: string, guestZone: string, locale: string): string {
+	const localStartDate = dateIn(start, guestZone);
+	const spansDates = !!end && dateIn(end, guestZone) !== localStartDate;
+	const changesOffset = !!end && tzOffsetMs(start, guestZone) !== tzOffsetMs(end, guestZone);
+	const dateFormat = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', timeZone: guestZone });
+	const timeFormat = clock(locale, guestZone);
+	const zoneName = changesOffset ? shortZoneName(guestZone) : undefined;
+	const label = (instant: Date) => {
+		const time = timeFormat.format(instant);
+		const zonedTime = zoneName ? `${time} ${zoneName(instant)}` : time;
+		return spansDates ? `${dateFormat.format(instant)} · ${zonedTime}` : zonedTime;
+	};
+	const range = timeRange(label, start, end);
+	return !spansDates && localStartDate !== venueDate ? `${dateFormat.format(start)} · ${range}` : range;
+}
+
+export function eventTimeLabels(
+	event: InvitationEvent,
+	venueZone: string,
+	locale: string,
+	guestZone?: string
+): { venueTime: string; guestTime?: string } {
+	const start = eventStart(event, venueZone);
+	const end = event.end ? eventEnd(event, venueZone) : undefined;
+	const venueClock = clock(locale, venueZone);
+	const venueRange = timeRange(venueClock.format, start, end);
+	if (!guestZone || guestZone === venueZone || tzOffsetMs(start, guestZone) === tzOffsetMs(start, venueZone)) {
+		return { venueTime: venueRange };
+	}
+
+	const zoneAt = shortZoneName(venueZone);
+	const startZone = zoneAt(start);
+	const endZone = end ? zoneAt(end) : startZone;
+	const venueTime = end && startZone !== endZone
+		? `${venueClock.format(start)} ${startZone} – ${venueClock.format(end)} ${endZone}`
+		: `${venueRange} ${startZone}`;
+	return { venueTime, guestTime: guestTimeRange(start, end, event.date, guestZone, locale) };
 }
 
 export type EventPhase = 'before' | 'today' | 'after';

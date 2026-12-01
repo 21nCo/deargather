@@ -1,6 +1,8 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { locale } from '#lib/invitation/i18n.ts';
+	import { browserTimeZone } from '#lib/invitation/time.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import ArrowLeftIcon from 'phosphor-svelte/lib/ArrowLeftIcon';
@@ -16,7 +18,11 @@
 	let { data, form }: PageProps = $props();
 	const inv = $derived(data.invitation);
 	const s = $derived(data.summary);
-	const fmt = $derived(new Intl.DateTimeFormat(locale('en', inv.region), { dateStyle: 'medium', timeStyle: 'short' }));
+	let timeZone = $state('UTC');
+	onMount(() => {
+		timeZone = browserTimeZone() ?? 'UTC';
+	});
+	const fmt = $derived(new Intl.DateTimeFormat(locale('en', inv.region), { dateStyle: 'medium', timeStyle: 'short', timeZone }));
 	const people = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
 
 	// Filters for the guest list (client-side; one invitation has at most a few thousand replies).

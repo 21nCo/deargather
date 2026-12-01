@@ -37,6 +37,15 @@ describe('starter content', () => {
 		expect(c.hosts.partner2).toBeUndefined();
 	});
 
+	it.each([
+		['America/Chicago', 'America/Chicago'],
+		['not-a-time-zone', 'Asia/Kolkata'],
+		[undefined, 'Asia/Kolkata']
+	])('picks a valid time zone for %s', (timezone, expected) => {
+		const c = starterContent({ partner1: 'Test Host', partner2: '', date: '2027-02-13', timezone });
+		expect(c.timezone).toBe(expected);
+	});
+
 	it('keeps the legacy content allowance in both regions', () => {
 		const { region: _region, ...content } = starterContent({ partner1: 'Test Host', partner2: '', date: '2027-02-13' });
 		const draft = { title: 'Test invitation', content, design: DEFAULT_DESIGN };

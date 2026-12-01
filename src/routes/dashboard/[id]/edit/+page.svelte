@@ -37,10 +37,12 @@
 	import PaletteIcon from 'phosphor-svelte/lib/PaletteIcon';
 	import ArrowSquareOutIcon from 'phosphor-svelte/lib/ArrowSquareOutIcon';
 	import { MUSIC_MAX_BYTES, preparePhoto, uploadMedia, UploadTracker } from '#lib/editor/upload.ts';
+	import { timeZoneKey } from '#lib/editor/time-zone-links.ts';
 	import { issueLabel, move, newEvent, newVenue, removeVenue, toLocalizedObjects } from '#lib/invitation/edit.ts';
 	import { EVENT_KINDS, INVOCATIONS, LANGUAGES, OCCASIONS, type InvitationContent, type Lang, type TemplateId } from '#lib/invitation/schema.ts';
+	import { browserTimeZone } from '#lib/invitation/time.ts';
 	import { TEMPLATES, paletteOf } from '#lib/templates/registry.ts';
-	import { untrack } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import type { PageProps } from './$types';
 
@@ -354,13 +356,42 @@
 	let mobileTab = $state<'edit' | 'preview'>('edit');
 
 	// ---------- helpers ----------
-	const zones = (() => {
+	const commonZones: Record<string, string> = {
+		'America/New_York': 'Eastern Time - New York',
+		'America/Chicago': 'Central Time - Chicago',
+		'America/Denver': 'Mountain Time - Denver',
+		'America/Phoenix': 'Arizona - Phoenix',
+		'America/Los_Angeles': 'Pacific Time - Los Angeles',
+		'America/Anchorage': 'Alaska - Anchorage',
+		'Pacific/Honolulu': 'Hawaii - Honolulu',
+		'Asia/Kolkata': 'India - Kolkata'
+	};
+	const commonLabels = new Map(Object.entries(commonZones).map(([zone, label]) => [timeZoneKey(zone), label]));
+	const ianaZones = (() => {
 		try {
-			return ['Asia/Kolkata', ...Intl.supportedValuesOf('timeZone').filter((z) => z !== 'Asia/Kolkata')];
+			const byKey = new Map<string, string>();
+			for (const zone of ['UTC', ...Intl.supportedValuesOf('timeZone')]) {
+				const key = timeZoneKey(zone);
+				if (!byKey.has(key) || key === zone.toLowerCase()) byKey.set(key, zone);
+			}
+			return [...byKey.values()];
 		} catch {
-			return ['Asia/Kolkata'];
+			return ['UTC'];
 		}
 	})();
+	let browserZone = $state<string>();
+	onMount(() => {
+		browserZone = browserTimeZone();
+	});
+	// Keep the option order stable while a host moves through the native select with arrow keys.
+	const preferredZones = $derived(
+		browserZone && timeZoneKey(browserZone) !== timeZoneKey(data.content.timezone)
+			? [data.content.timezone, browserZone]
+			: [data.content.timezone]
+	);
+	const preferredKeys = $derived(new Set(preferredZones.map(timeZoneKey)));
+	const remainingCommonZones = $derived(Object.entries(commonZones).filter(([zone]) => !preferredKeys.has(timeZoneKey(zone))));
+	const remainingIanaZones = $derived(ianaZones.filter((zone) => !commonLabels.has(timeZoneKey(zone)) && !preferredKeys.has(timeZoneKey(zone))));
 
 	function toggleLang(l: Lang, on: boolean) {
 		const list = content.languages.available;
@@ -645,7 +676,17 @@
 			<label class="grid gap-1.5 sm:max-w-sm">
 				<span class="ed-label flex items-center gap-1.5"><GlobeHemisphereEastIcon size={16} /> Time zone for all functions</span>
 				<select class="ed-input" bind:value={content.timezone}>
-					{#each zones as z (z)}<option value={z}>{z}</option>{/each}
+					{#each preferredZones as zone (zone)}<option value={zone}>{commonLabels.get(timeZoneKey(zone)) ?? zone}</option>{/each}
+					{#if remainingCommonZones.length}
+						<optgroup label="Common">
+							{#each remainingCommonZones as [zone, label] (zone)}<option value={zone}>{label}</option>{/each}
+						</optgroup>
+					{/if}
+					{#if remainingIanaZones.length}
+						<optgroup label="All time zones">
+							{#each remainingIanaZones as zone (zone)}<option value={zone}>{zone}</option>{/each}
+						</optgroup>
+					{/if}
 				</select>
 			</label>
 			{#each content.events as ev, i (ev.id)}

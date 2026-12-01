@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { addDays, wallTimeExists } from './time.ts';
+import { addDays, isTimeZone, wallTimeExists } from './time.ts';
 import { contrastProblems, templateProblems, themeColorsSchema, themeSchema } from './theme.ts';
 
 /**
@@ -112,14 +112,8 @@ export const venueSchema = z.object({
 });
 export type Venue = z.infer<typeof venueSchema>;
 
-function isTimeZone(tz: string): boolean {
-	try {
-		new Intl.DateTimeFormat('en', { timeZone: tz });
-		return true;
-	} catch {
-		return false;
-	}
-}
+export const DEFAULT_TIME_ZONE = 'Asia/Kolkata';
+export const timeZoneSchema = z.string().max(64).refine(isTimeZone, 'Unknown time zone');
 
 export const INVOCATIONS = ['none', 'ganesha', 'om', 'bismillah', 'ik-onkar', 'cross', 'custom'] as const;
 export const OCCASIONS = ['wedding', 'engagement', 'celebration'] as const;
@@ -136,7 +130,7 @@ export const invitationContentSchema = z
 			})
 			.default({ default: 'en', available: ['en'] }),
 		/** IANA time zone for all event times. */
-		timezone: z.string().max(64).refine(isTimeZone, 'Unknown time zone').default('Asia/Kolkata'),
+		timezone: timeZoneSchema.default(DEFAULT_TIME_ZONE),
 		hosts: z.object({
 			partner1: personSchema,
 			partner2: personSchema.optional(),

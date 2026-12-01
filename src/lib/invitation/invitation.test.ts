@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { invitationContentSchema } from './schema.ts';
-import { countdownTarget, eventEnd, eventPhase, eventStart, formatEventDate, formatEventTime, mainEvent, wallTimeExists, zonedToUtc } from './time.ts';
-import { googleCalendarUrl, icsFile } from './calendar.ts';
+import { browserTimeZone, countdownTarget, eventEnd, eventPhase, eventStart, eventTimeLabels, formatEventDate, formatEventTime, mainEvent, wallTimeExists, zonedToUtc } from './time.ts';
+import { calendarEntry, googleCalendarUrl, icsFile } from './calendar.ts';
 import { splitDuration } from './countdown.svelte.ts';
 import { locale, tx, ui } from './i18n.ts';
 import { SEED_INVITATIONS } from '../server/seed.ts';
@@ -106,6 +106,66 @@ describe('time', () => {
 		});
 		expect(mainEvent(c).id).toBe('w');
 		expect(mainEvent({ ...c, events: c.events.filter((e) => e.kind !== 'wedding') }).id).toBe('a');
+	});
+});
+
+describe('venue and guest times', () => {
+	const event = { id: 'wedding', kind: 'wedding' as const, name: 'Wedding', date: '2027-01-13', start: '19:00' };
+
+	it('shows the existing time before mount and when the guest has the same offset', () => {
+		expect(eventTimeLabels(event, 'America/Chicago', 'en-US')).toEqual({ venueTime: '7:00 PM' });
+		expect(eventTimeLabels(event, 'America/Chicago', 'en-US', 'America/Chicago')).toEqual({ venueTime: '7:00 PM' });
+		expect(eventTimeLabels(event, 'America/Chicago', 'en-US', 'US/Central')).toEqual({ venueTime: '7:00 PM' });
+	});
+
+	it('ignores an unknown browser time zone', () => {
+		const options = Intl.DateTimeFormat().resolvedOptions();
+		const formatter = vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({
+			...options, timeZone: 'Etc/Unknown'
+		});
+		try {
+			expect(browserTimeZone()).toBeUndefined();
+		} finally {
+			formatter.mockRestore();
+		}
+	});
+
+	it.each([
+		['2027-01-13', 'CST'],
+		['2027-07-13', 'CDT']
+	])('uses the event date %s to choose the US offset and abbreviation', (date, abbreviation) => {
+		expect(eventTimeLabels({ ...event, date }, 'America/Chicago', 'en-US', 'America/New_York')).toEqual({
+			venueTime: `7:00 PM ${abbreviation}`,
+			guestTime: '8:00 PM'
+		});
+	});
+
+	it('labels IST for a guest in Los Angeles and includes a changed local date', () => {
+		expect(eventTimeLabels(event, 'Asia/Kolkata', 'en-US', 'America/Los_Angeles')).toEqual({
+			venueTime: '7:00 PM IST', guestTime: '5:30 AM'
+		});
+		expect(eventTimeLabels(event, 'America/Chicago', 'en-US', 'Asia/Tokyo')).toEqual({
+			venueTime: '7:00 PM CST', guestTime: 'Jan 14 · 10:00 AM'
+		});
+	});
+
+	it('shows both guest dates when only the end of the range crosses midnight', () => {
+		expect(eventTimeLabels({ ...event, start: '22:00', end: '23:30' }, 'America/Chicago', 'en-US', 'America/New_York'))
+			.toEqual({ venueTime: '10:00 PM – 11:30 PM CST', guestTime: 'Jan 13 · 11:00 PM – Jan 14 · 12:30 AM' });
+	});
+
+	it('disambiguates both guest times across a daylight saving fall-back', () => {
+		expect(eventTimeLabels(
+			{ ...event, date: '2027-11-07', start: '05:45', end: '06:15' }, 'UTC', 'en-US', 'America/New_York'
+		)).toEqual({ venueTime: '5:45 AM – 6:15 AM UTC', guestTime: '1:45 AM EDT – 1:15 AM EST' });
+	});
+
+	it('keeps UTC calendar exports correct on a US daylight saving transition day', () => {
+		const entry = calendarEntry({ ...event, date: '2027-03-14', start: '18:00' }, 'America/Los_Angeles', {
+			uidPrefix: 'test-invitation', title: 'Test wedding', description: '', location: ''
+		});
+		expect(new URL(googleCalendarUrl(entry)).searchParams.get('dates')).toBe('20270315T010000Z/20270315T040000Z');
+		expect(icsFile([entry])).toContain('DTSTART:20270315T010000Z');
 	});
 });
 
