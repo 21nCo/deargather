@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { InvitationContent, Region } from '../invitation/schema.ts';
 import { tx } from '../invitation/i18n.ts';
@@ -183,29 +183,24 @@ export async function saveRsvp(
 	}
 
 	const id = crypto.randomUUID();
-	const inserted = await db.all<{ id: string }>(sql`
-		INSERT INTO rsvps (id, invitation_id, phone, name, events, meal, message, edit_token_hash, created_at, updated_at)
-		SELECT ${id}, ${invitationId}, ${input.phone}, ${input.name}, ${JSON.stringify(input.events)}, ${input.meal},
-			${input.message}, ${editTokenHash}, ${now.getTime()}, ${now.getTime()}
-		WHERE (SELECT count(*) FROM rsvps WHERE invitation_id = ${invitationId}) < ${cap}
-		AND NOT EXISTS (SELECT 1 FROM rsvps WHERE invitation_id = ${invitationId} AND phone = ${alternatePhone ?? null})
-		ON CONFLICT (invitation_id, phone) DO NOTHING
-		RETURNING id`);
-	if (inserted.length) {
-		const row = await db.select().from(rsvps).where(eq(rsvps.id, id)).get();
-		if (row) return done(row);
-	}
-	const exists = await db
-		.select({ id: rsvps.id })
-		.from(rsvps)
-		.where(and(eq(rsvps.invitationId, invitationId), eq(rsvps.phone, input.phone)))
-		.get();
-	if (exists) return { ok: false, reason: 'taken' };
-	if (alternatePhone) {
-		const ambiguous = await db.select({ id: rsvps.id }).from(rsvps)
-			.where(and(eq(rsvps.invitationId, invitationId), eq(rsvps.phone, alternatePhone))).get();
-		if (ambiguous) return { ok: false, reason: 'phone_country' };
-	}
+	const invite = eq(rsvps.invitationId, invitationId);
+	const phones = alternatePhone ? [input.phone, alternatePhone] : [input.phone];
+	const insert = db.insert(rsvps)
+		.select(sql`
+			SELECT ${id}, ${invitationId}, ${input.phone}, ${input.name}, ${JSON.stringify(input.events)}, ${input.meal},
+				${input.message}, ${editTokenHash}, ${now.getTime()}, ${now.getTime()}
+			WHERE (SELECT count(*) FROM ${rsvps} WHERE ${invite}) < ${cap}
+			  AND NOT EXISTS (SELECT 1 FROM ${rsvps} WHERE ${invite} AND ${rsvps.phone} = ${alternatePhone ?? null})
+		`)
+		.onConflictDoNothing({ target: [rsvps.invitationId, rsvps.phone] })
+		.returning();
+	const matching = db.select({ phone: rsvps.phone }).from(rsvps)
+		.where(and(invite, inArray(rsvps.phone, phones)));
+	// D1 runs the batch in one transaction, so a concurrent delete can't change why the insert failed.
+	const [[row], matches] = await db.batch([insert, matching]);
+	if (row) return done(row);
+	if (matches.some(({ phone }) => phone === input.phone)) return { ok: false, reason: 'taken' };
+	if (matches.length) return { ok: false, reason: 'phone_country' };
 	return { ok: false, reason: 'full' };
 }
 

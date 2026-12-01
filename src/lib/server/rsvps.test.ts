@@ -219,7 +219,7 @@ describe('storing replies', () => {
 			.bind()
 			.run();
 		const inv = await createInvitation(db, 'u1', { partner1: 'Meera', partner2: 'Karthik', date: '2027-02-13' });
-		return { db, inv };
+		return { db, inv, d1 };
 	}
 	const input = (over = {}) => ({ name: 'Asha', phone: '+919876543210', events: { wedding: 2 }, meal: null, message: null, ...over });
 	const ok = <T extends { ok: boolean }>(r: T) => {
@@ -253,6 +253,24 @@ describe('storing replies', () => {
 		const moved = ok(await saveRsvp(db, inv.id, input({ phone: '+918888888888' }), own));
 		expect(moved.row).toMatchObject({ id: a.row.id, phone: '+918888888888' });
 		expect(await countRsvps(db, inv.id)).toBe(2);
+	});
+
+	it('keeps the alternate-number result if the host deletes the reply after the save attempt', async () => {
+		const { db, inv, d1 } = await setup();
+		const alternate = ok(await saveRsvp(db, inv.id, input({ name: 'Test Guest', phone: '+917185550123' })));
+		const batch = d1.batch.bind(d1);
+		d1.batch = async <T>(statements: D1PreparedStatement[]) => {
+			d1.batch = batch;
+			const result = await batch<T>(statements);
+			await deleteRsvp(db, inv.id, alternate.row.id, 'u1');
+			return result;
+		};
+
+		const local = input({ name: 'Test Guest', phone: '+17185550123' });
+		const reply = () => saveRsvp(db, inv.id, local, undefined, undefined, undefined, alternate.row.phone);
+		expect(await reply()).toEqual({ ok: false, reason: 'phone_country' });
+		expect(await countRsvps(db, inv.id)).toBe(0);
+		expect((await reply()).ok).toBe(true);
 	});
 
 	it('rejects bad cookies', async () => {
