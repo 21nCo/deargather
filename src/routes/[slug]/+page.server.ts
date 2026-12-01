@@ -20,8 +20,7 @@ export const load: PageServerLoad = async ({ params, url, setHeaders, locals }) 
 	// show an RSVP error when its fresh reply request gets a 404.
 	setHeaders({
 		'cache-control': invitation?.sample ? 'public, max-age=60, s-maxage=300' : 'private, no-store',
-		// Only the built-in samples may be indexed.
-		...(invitation && !invitation.sample ? { 'x-robots-tag': NOINDEX } : {})
+		...(invitation?.noindex ? { 'x-robots-tag': NOINDEX } : {})
 	});
 	if (!invitation) error(404, 'Invitation not found');
 
@@ -38,6 +37,6 @@ export const load: PageServerLoad = async ({ params, url, setHeaders, locals }) 
 		skipGate: url.searchParams.get('gate') === '0',
 		ogVersion: ogVersion(content, invitation.design),
 		turnstileSiteKey: env?.TURNSTILE_SITE_KEY,
-		noindex: !invitation.sample
+		noindex: invitation.noindex
 	};
 };

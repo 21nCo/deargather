@@ -17,6 +17,7 @@ describe('changing an invitation link', () => {
 		expect(await changeSlug(db, a.id, 'u2', 'stolen-link')).toBe('not_found');
 		expect(await changeSlug(db, b.id, 'u2', 'meera-and-karthik')).toBe('taken');
 		expect(await changeSlug(db, b.id, 'u2', 'sample-meera-weds-karthik')).toBe('taken'); // a sample invitation
+		expect(await changeSlug(db, b.id, 'u2', 'sample-avery-and-jordan')).toBe('taken');
 		expect(await changeSlug(db, b.id, 'u2', 'karthik-weds-meera')).toBe('taken'); // an earlier sample slug
 		for (const bad of ['dashboard', 'ab', 'Has-Caps', 'two--hyphens', '-edge', 'a'.repeat(65)]) {
 			expect(await changeSlug(db, b.id, 'u2', bad)).toBe('invalid');

@@ -185,9 +185,88 @@ const meeraKarthik: InvitationContentInput = {
 	]
 };
 
+const averyJordan: InvitationContentInput = {
+	occasion: 'wedding',
+	region: 'US',
+	languages: { default: 'en', available: ['en'] },
+	timezone: 'America/Chicago',
+	hosts: {
+		partner1: { name: 'Avery' },
+		partner2: { name: 'Jordan' }
+	},
+	gateLine: 'Please join us for our wedding weekend.',
+	welcome: "We can't wait to celebrate with you in Chicago. Join us for dinner on Friday and the wedding on Saturday.",
+	cover: {
+		src: '/seed/us-wedding-reception.jpg',
+		alt: 'White flowers and greenery above a reception table',
+		focal: { x: 58, y: 50 }
+	},
+	events: [
+		{
+			id: 'rehearsal-dinner',
+			kind: 'rehearsal-dinner',
+			name: 'Rehearsal dinner',
+			date: '2027-06-11',
+			start: '18:00',
+			end: '20:00',
+			description: 'Dinner and a toast to start the weekend.',
+			dressCode: 'Dressy casual',
+			venueId: 'loft'
+		},
+		{
+			id: 'ceremony',
+			kind: 'ceremony',
+			name: 'Ceremony',
+			main: true,
+			date: '2027-06-12',
+			start: '16:30',
+			end: '17:00',
+			dressCode: 'Cocktail attire',
+			venueId: 'glasshouse'
+		},
+		{
+			id: 'cocktail-hour',
+			kind: 'cocktail-hour',
+			name: 'Cocktail hour',
+			date: '2027-06-12',
+			start: '17:00',
+			end: '18:00',
+			description: 'Drinks and small bites while we take photos.',
+			venueId: 'glasshouse'
+		},
+		{
+			id: 'reception',
+			kind: 'reception',
+			name: 'Reception',
+			date: '2027-06-12',
+			start: '18:00',
+			end: '22:00',
+			description: 'Dinner, toasts and dancing.',
+			venueId: 'glasshouse'
+		}
+	],
+	venues: [
+		{ id: 'loft', name: 'Hearth Sample Loft', address: '101 Example Quay, Chicago, IL 60601', city: 'Chicago' },
+		{ id: 'glasshouse', name: 'Lantern Example Glasshouse', address: '202 Sample Lane, Chicago, IL 60601', city: 'Chicago' }
+	],
+	closing: { signoff: 'Avery & Jordan' },
+	rsvp: {
+		enabled: true,
+		deadline: '2027-05-28',
+		allowPlusOnes: true,
+		maxPlusOnes: 1,
+		mealOptions: ['Chicken', 'Fish', 'Vegetarian']
+	},
+	contacts: [
+		{ name: 'Avery', role: 'Weekend details', phone: '+1 (312) 555-0112' },
+		{ name: 'Jordan', role: 'RSVP questions', phone: '+1 (312) 555-0168' }
+	]
+};
+
 export interface StoredInvitation {
 	slug: string;
 	title: string;
+	noindex?: true;
 	design: Design;
 	content: ReturnType<typeof invitationContentSchema.parse>;
 }
@@ -216,6 +295,13 @@ export const SEED_INVITATIONS: StoredInvitation[] = [
 		title: 'Meera & Karthik',
 		design: { template: 'minimal', palette: 'paper', animations: 'full' },
 		content: invitationContentSchema.parse(meeraKarthik)
+	},
+	{
+		slug: 'sample-avery-and-jordan',
+		title: 'Avery & Jordan',
+		noindex: true,
+		design: { template: 'minimal', palette: 'paper', animations: 'full' },
+		content: invitationContentSchema.parse(averyJordan)
 	}
 ];
 

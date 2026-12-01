@@ -32,7 +32,7 @@ export const GET: RequestHandler = async ({ params, url, locals, fetch }) => {
 	const key = new Request(canonical);
 	const hit = await cache?.match(key);
 	if (hit) {
-		if (invitation.sample) return hit;
+		if (!invitation.noindex) return hit;
 		// Set on the way out too: images cached before the header existed were stored without it.
 		const response = new Response(hit.body, hit);
 		response.headers.set('x-robots-tag', NOINDEX);
@@ -45,7 +45,7 @@ export const GET: RequestHandler = async ({ params, url, locals, fetch }) => {
 			'content-type': 'image/png',
 			'cache-control': 'public, max-age=604800, immutable',
 			'x-content-type-options': 'nosniff',
-			...(invitation.sample ? {} : { 'x-robots-tag': NOINDEX })
+			...(invitation.noindex ? { 'x-robots-tag': NOINDEX } : {})
 		}
 	});
 	if (cache) waitUntil(cache.put(key, response.clone()).catch(() => {}));
