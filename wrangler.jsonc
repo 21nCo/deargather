@@ -1,0 +1,149 @@
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "deargather",
+	// Pinned to 21n-dev so a bare `wrangler` command can never reach another account.
+	// env.dev and env.production describe the hosted deargather.co; to self-host, see "Self-hosting" in the README.
+	"account_id": "c801efc2879825babdb9b2534199c4dd",
+	"workers_dev": false,
+	"preview_urls": false,
+	"compatibility_date": "2026-11-16",
+	"compatibility_flags": ["nodejs_compat"],
+	"main": ".svelte-kit/cloudflare/_worker.js",
+	"assets": {
+		"binding": "ASSETS",
+		"directory": ".svelte-kit/cloudflare"
+	},
+	"observability": {
+		"enabled": true
+	},
+	// Top level = local development (`pnpm dev`, `pnpm preview`): bindings are simulated locally.
+	"vars": {
+		"PUBLIC_ORIGIN": "http://localhost:5173",
+		// Local development prints sign-in codes to the terminal instead of emailing them.
+		"EMAIL_DELIVERY": "log",
+		"MAIL_FROM": "DearGather <no-reply@21n.dev>",
+		// Comma-separated hosts that redirect to PUBLIC_ORIGIN (old or extra domains).
+		"ALIAS_HOSTS": "",
+		// Turnstile on the RSVP form. Locally Cloudflare's always-pass test key (no secret needed);
+		// deployed environments use a real widget plus the TURNSTILE_SECRET Worker secret.
+		"TURNSTILE_SITE_KEY": "1x00000000000000000000AA",
+		// "1" turns away every request that could change data (see src/lib/server/read-only.ts), for moving
+		// the database. Off unless a deploy sets it: `wrangler deploy --var READ_ONLY:1`.
+		"READ_ONLY": ""
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "deargather-dev",
+			"database_id": "b65f764d-d234-41d2-b339-5c704b7311a4",
+			"migrations_dir": "migrations"
+		}
+	],
+	"r2_buckets": [
+		{
+			"binding": "MEDIA",
+			"bucket_name": "deargather-dev-assets"
+		}
+	],
+	// CACHE: reserved for caching published invitation pages (publishing step); unused until then.
+	"kv_namespaces": [
+		{
+			"binding": "CACHE",
+			"id": "3ee20f73ae2e4c0fa21744b9edeca1b6"
+		}
+	],
+	"env": {
+		// Long-lived dev environment on the 21n-dev account.
+		"dev": {
+			"name": "deargather-dev",
+			"account_id": "c801efc2879825babdb9b2534199c4dd",
+			"workers_dev": false,
+			"preview_urls": true,
+			"routes": [
+				{ "pattern": "deargather.co", "custom_domain": true },
+				{ "pattern": "www.deargather.co", "custom_domain": true },
+				// The first dev domain; now redirects to deargather.co.
+				{ "pattern": "deargather.21n.dev", "custom_domain": true }
+			],
+			"vars": {
+				"PUBLIC_ORIGIN": "https://deargather.co",
+				"EMAIL_DELIVERY": "email",
+				"MAIL_FROM": "DearGather <no-reply@21n.dev>",
+				"ALIAS_HOSTS": "www.deargather.co,deargather.21n.dev",
+				"TURNSTILE_SITE_KEY": "0x4AAAAAAGFX2K61nB2O6EMD",
+				"READ_ONLY": ""
+			},
+			"send_email": [
+				{
+					"name": "EMAIL",
+					"allowed_sender_addresses": ["no-reply@21n.dev"]
+				}
+			],
+			"d1_databases": [
+				{
+					"binding": "DB",
+					"database_name": "deargather-dev",
+					"database_id": "b65f764d-d234-41d2-b339-5c704b7311a4",
+					"migrations_dir": "migrations"
+				}
+			],
+			"r2_buckets": [
+				{
+					"binding": "MEDIA",
+					"bucket_name": "deargather-dev-assets"
+				}
+			],
+			"kv_namespaces": [
+				{
+					"binding": "CACHE",
+					"id": "3ee20f73ae2e4c0fa21744b9edeca1b6"
+				}
+			]
+		},
+		// Production on the 21n account (`pnpm deploy:prod`).
+		"production": {
+			"name": "deargather",
+			"account_id": "1befb9044360e6ea040ea5038f8ddb5a",
+			"workers_dev": false,
+			"preview_urls": false,
+			"routes": [
+				{ "pattern": "deargather.co", "custom_domain": true },
+				{ "pattern": "www.deargather.co", "custom_domain": true }
+			],
+			"vars": {
+				"PUBLIC_ORIGIN": "https://deargather.co",
+				"EMAIL_DELIVERY": "email",
+				"MAIL_FROM": "DearGather <no-reply@deargather.co>",
+				"ALIAS_HOSTS": "www.deargather.co",
+				"TURNSTILE_SITE_KEY": "0x4AAAAAAGYmTkWlOMslKj3G",
+				"READ_ONLY": ""
+			},
+			"send_email": [
+				{
+					"name": "EMAIL",
+					"allowed_sender_addresses": ["no-reply@deargather.co"]
+				}
+			],
+			"d1_databases": [
+				{
+					"binding": "DB",
+					"database_name": "deargather",
+					"database_id": "02383f87-200b-4861-ae92-483371650973",
+					"migrations_dir": "migrations"
+				}
+			],
+			"r2_buckets": [
+				{
+					"binding": "MEDIA",
+					"bucket_name": "deargather-assets"
+				}
+			],
+			"kv_namespaces": [
+				{
+					"binding": "CACHE",
+					"id": "b7e9ace2881f47538c4afa1bb880f677"
+				}
+			]
+		}
+	}
+}

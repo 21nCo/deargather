@@ -1,0 +1,826 @@
+<script lang="ts">
+	import LText from '#lib/editor/LText.svelte';
+	import Section from '#lib/editor/Section.svelte';
+	import PhotoField from '#lib/editor/PhotoField.svelte';
+	import ThemeFields from '#lib/editor/ThemeFields.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import IconButton from '#lib/ui/IconButton.svelte';
+	import ArrowLeftIcon from 'phosphor-svelte/lib/ArrowLeftIcon';
+	import ArrowRightIcon from 'phosphor-svelte/lib/ArrowRightIcon';
+	import ArrowUpIcon from 'phosphor-svelte/lib/ArrowUpIcon';
+	import ArrowDownIcon from 'phosphor-svelte/lib/ArrowDownIcon';
+	import TrashIcon from 'phosphor-svelte/lib/TrashIcon';
+	import PlusIcon from 'phosphor-svelte/lib/PlusIcon';
+	import CircleNotchIcon from 'phosphor-svelte/lib/CircleNotchIcon';
+	import CheckCircleIcon from 'phosphor-svelte/lib/CheckCircleIcon';
+	import WarningCircleIcon from 'phosphor-svelte/lib/WarningCircleIcon';
+	import ArrowClockwiseIcon from 'phosphor-svelte/lib/ArrowClockwiseIcon';
+	import CheckIcon from 'phosphor-svelte/lib/CheckIcon';
+	import PencilSimpleIcon from 'phosphor-svelte/lib/PencilSimpleIcon';
+	import DeviceMobileIcon from 'phosphor-svelte/lib/DeviceMobileIcon';
+	import TranslateIcon from 'phosphor-svelte/lib/TranslateIcon';
+	import HeartIcon from 'phosphor-svelte/lib/HeartIcon';
+	import UserIcon from 'phosphor-svelte/lib/UserIcon';
+	import UserMinusIcon from 'phosphor-svelte/lib/UserMinusIcon';
+	import UserPlusIcon from 'phosphor-svelte/lib/UserPlusIcon';
+	import ImagesIcon from 'phosphor-svelte/lib/ImagesIcon';
+	import MusicNotesIcon from 'phosphor-svelte/lib/MusicNotesIcon';
+	import UploadSimpleIcon from 'phosphor-svelte/lib/UploadSimpleIcon';
+	import HandsPrayingIcon from 'phosphor-svelte/lib/HandsPrayingIcon';
+	import CalendarDotsIcon from 'phosphor-svelte/lib/CalendarDotsIcon';
+	import GlobeHemisphereEastIcon from 'phosphor-svelte/lib/GlobeHemisphereEastIcon';
+	import MapPinIcon from 'phosphor-svelte/lib/MapPinIcon';
+	import StarIcon from 'phosphor-svelte/lib/StarIcon';
+	import BookOpenTextIcon from 'phosphor-svelte/lib/BookOpenTextIcon';
+	import PhoneIcon from 'phosphor-svelte/lib/PhoneIcon';
+	import EnvelopeSimpleOpenIcon from 'phosphor-svelte/lib/EnvelopeSimpleOpenIcon';
+	import PaletteIcon from 'phosphor-svelte/lib/PaletteIcon';
+	import ArrowSquareOutIcon from 'phosphor-svelte/lib/ArrowSquareOutIcon';
+	import { MUSIC_MAX_BYTES, preparePhoto, uploadMedia, UploadTracker } from '#lib/editor/upload.ts';
+	import { issueLabel, move, newEvent, newVenue, removeVenue, toLocalizedObjects } from '#lib/invitation/edit.ts';
+	import { EVENT_KINDS, INVOCATIONS, LANGUAGES, type InvitationContent, type Lang, type TemplateId } from '#lib/invitation/schema.ts';
+	import { TEMPLATES, paletteOf } from '#lib/templates/registry.ts';
+	import { untrack } from 'svelte';
+	import { beforeNavigate, goto } from '$app/navigation';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+
+	// ---------- editable state ----------
+	// The page's `data` is only the starting point; edits live here and autosave.
+	// svelte-ignore state_referenced_locally
+	let content = $state<InvitationContent>(toLocalizedObjects(structuredClone(data.content)));
+	// svelte-ignore state_referenced_locally
+	let design = $state(structuredClone(data.design));
+
+	/** Palettes belong to a template: switching templates drops a palette the new one doesn't have. */
+	function chooseTemplate(id: TemplateId) {
+		design.template = id;
+		if (!TEMPLATES[id].palettes.some((p) => p.id === design.palette)) design.palette = undefined;
+	}
+	// svelte-ignore state_referenced_locally
+	let title = $state(data.title);
+	// svelte-ignore state_referenced_locally
+	let baseUpdatedAt = $state(data.updatedAt);
+	// svelte-ignore state_referenced_locally
+	let editLang = $state<Lang>(data.content.languages.default);
+
+	const def = $derived(content.languages.default);
+	const langs = $derived(content.languages.available);
+	$effect(() => {
+		if (!langs.includes(editLang)) editLang = def;
+	});
+
+	// ---------- autosave ----------
+	// saved: server matches the editor. pending: a save is scheduled. saving: request in flight.
+	// invalid: server rejected the content (issues shown). conflict: newer draft saved elsewhere.
+	// error: network/5xx, retried automatically. failed: needs the host (signed out, deleted, too large).
+	type Status = 'saved' | 'pending' | 'saving' | 'invalid' | 'conflict' | 'error' | 'failed';
+	type Issue = { path: (string | number)[]; message: string };
+	let status = $state<Status>('saved');
+	let issues = $state<Issue[]>([]);
+	let failure = $state('');
+	// Only a deleted invitation is final; signed-out or too-large saves resume after a fix.
+	let finalFailure = $state(false);
+	// Saves whose outcome is unknown (network error, 5xx, unreadable reply) may have been applied.
+	// Until a save is confirmed again, the editor is not "saved".
+	let unconfirmed = false;
+	// Every save from this tab carries this id, so a later 409 can tell whether the newer
+	// version on the server was written by this tab (then this tab simply saves again).
+	const tabId = crypto.randomUUID();
+	let saveSeq = 0;
+	// svelte-ignore state_referenced_locally
+	let lastSaved = JSON.stringify({ title: data.title, content: $state.snapshot(content), design: data.design });
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	let inFlight: Promise<void> | null = null;
+	let destroyed = false;
+
+	const snapshot = () => JSON.stringify({ title, content: $state.snapshot(content), design: $state.snapshot(design) });
+	const dirty = () => snapshot() !== lastSaved || unconfirmed;
+	const blocked = () => status === 'conflict' || (status === 'failed' && finalFailure);
+
+	function schedule(ms = 900) {
+		clearTimeout(timer);
+		if (!destroyed) timer = setTimeout(() => void save(), ms);
+	}
+
+	async function send(body: string): Promise<void> {
+		status = 'saving';
+		const saveId = `${tabId}.${++saveSeq}`;
+		type Reply = { updatedAt?: string; issues?: Issue[]; lastSaveId?: string | null };
+		let res: Response;
+		let json: Reply | null;
+		try {
+			res = await fetch(`/api/invitations/${data.id}`, {
+				method: 'PUT',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ ...JSON.parse(body), baseUpdatedAt, saveId })
+			});
+			json = (await res.json().catch(() => null)) as Reply | null;
+		} catch {
+			unconfirmed = true;
+			issues = [];
+			status = 'error';
+			return;
+		}
+		if (res.status !== 422) issues = [];
+		if (res.ok && json?.updatedAt) {
+			baseUpdatedAt = json.updatedAt;
+			lastSaved = body;
+			unconfirmed = false;
+			status = 'saved';
+		} else if (res.status === 422 && json) {
+			issues = json.issues ?? [];
+			status = 'invalid';
+		} else if (res.status === 409 && json?.updatedAt) {
+			if (json.lastSaveId?.startsWith(`${tabId}.`)) {
+				// The newer version is one of this tab's own saves (its reply was lost):
+				// build on it and send what is on screen now.
+				baseUpdatedAt = json.updatedAt;
+				unconfirmed = true;
+				status = 'pending';
+			} else status = 'conflict';
+		} else if (res.ok || res.status >= 500 || !json) {
+			// Unknown outcome: success without a version, server error, or unreadable reply.
+			unconfirmed = true;
+			status = 'error';
+		} else {
+			status = 'failed';
+			finalFailure = res.status === 404 || res.status === 403;
+			failure =
+				res.status === 401
+					? 'You were signed out. Sign in again in another tab, then choose Try again. Your edits here are kept.'
+					: res.status === 404
+						? 'This invitation no longer exists.'
+						: res.status === 413
+							? 'The invitation is too large to save. Shorten some text and it will save again.'
+							: `Saving failed (${res.status}). Reload the page to continue.`;
+		}
+	}
+
+	function retryNow() {
+		if (status === 'failed' && !finalFailure) status = 'pending';
+		void save();
+	}
+
+	/** Save now if there is anything unsaved; waits for a save already in flight. */
+	async function save(): Promise<void> {
+		clearTimeout(timer);
+		if (inFlight) return inFlight;
+		if (blocked()) return;
+		// Signed-out or too-large: an edit or Try again starts a fresh attempt.
+		if (status === 'failed') status = 'pending';
+		const body = snapshot();
+		if (body === lastSaved && !unconfirmed) {
+			status = 'saved';
+			issues = [];
+			return;
+		}
+		inFlight = send(body);
+		await inFlight;
+		inFlight = null;
+		if (destroyed || blocked()) return;
+		// Edits made while the request was in flight (or after a stale 422), or a resend after
+		// recovering from a lost reply, are saved next.
+		if (status === 'pending' || (dirty() && snapshot() !== body)) {
+			if (status !== 'error') status = 'pending';
+			schedule();
+		} else if (status === 'error') schedule(5000);
+	}
+
+	// Re-run only when the edited data changes (status is read untracked).
+	$effect(() => {
+		const body = snapshot();
+		untrack(() => {
+			if (blocked()) return;
+			if (body === lastSaved && !unconfirmed) {
+				// e.g. an invalid edit was undone: nothing left to save.
+				if (!inFlight) {
+					status = 'saved';
+					issues = [];
+				}
+				return;
+			}
+			if (!inFlight) status = 'pending';
+			schedule();
+		});
+	});
+
+	// Stop timers when leaving the page.
+	$effect(() => () => {
+		destroyed = true;
+		clearTimeout(timer);
+		uploads.abort();
+	});
+
+	const unsafeToLeave = () => dirty() || status === 'saving' || status === 'conflict' || uploads.count > 0;
+
+	$effect(() => {
+		const warn = (e: BeforeUnloadEvent) => {
+			// `leaving` is set once the host has already confirmed (e.g. Reload latest).
+			if (!leaving && unsafeToLeave()) e.preventDefault();
+		};
+		window.addEventListener('beforeunload', warn);
+		return () => window.removeEventListener('beforeunload', warn);
+	});
+
+	// In-app navigation (Done, Back, header links): save first; ask before dropping anything.
+	let leaving = false;
+	// Only one leave attempt at a time; the header says it's finishing so the page doesn't look stuck.
+	let leaveInProgress = $state(false);
+	beforeNavigate((nav) => {
+		if (leaving || nav.willUnload) return;
+		if (leaveInProgress) {
+			nav.cancel();
+			return;
+		}
+		if (!unsafeToLeave()) return;
+		nav.cancel();
+		const target = nav.to?.url;
+		leaveInProgress = true;
+		void (async () => {
+			// Finish photo and music uploads first: their results become part of the draft.
+			// A stalled upload can't hold the host here: after 20 s they are asked instead.
+			await Promise.race([uploads.settled(), new Promise((r) => setTimeout(r, 20_000))]);
+			// Keep saving until nothing is left to send (a save may already be running, and a
+			// recovered lost reply schedules a resend). Bounded so a flapping network can't trap the host.
+			for (let i = 0; i < 5 && !blocked() && unsafeToLeave(); i++) {
+				if (status === 'invalid' || (status === 'failed' && !dirty())) break;
+				await save();
+				// A network error or a failure that needs the host won't be fixed by trying again now.
+				if (status === 'error' || status === 'failed') break;
+			}
+			const ok = !unsafeToLeave() || confirm(uploads.count > 0 ? 'Photos or music are still uploading. Leave anyway?' : 'Some changes are not saved. Leave anyway?');
+			leaveInProgress = false;
+			if (ok && target) {
+				leaving = true;
+				await goto(target);
+			}
+		})();
+	});
+
+	function reloadLatest() {
+		if (!dirty() || confirm('Reloading replaces your unsaved changes in this tab with the latest saved version. Continue?')) {
+			leaving = true;
+			location.reload();
+		}
+	}
+
+
+	// ---------- photos and music ----------
+	const uploads = new UploadTracker();
+	let uploading = $state(0);
+	uploads.onchange = (n) => (uploading = n);
+	let galleryInput = $state<HTMLInputElement>();
+	let galleryBusy = $state(0);
+	let galleryErrors = $state<string[]>([]);
+	let musicInput = $state<HTMLInputElement>();
+	let musicBusy = $state(false);
+	let musicError = $state('');
+
+	async function addGalleryPhotos(e: Event & { currentTarget: HTMLInputElement }) {
+		const files = [...(e.currentTarget.files ?? [])].slice(0, Math.max(0, 40 - content.gallery.length));
+		e.currentTarget.value = '';
+		galleryErrors = [];
+		galleryBusy = files.length;
+		// One at a time keeps memory low on phones and keeps the chosen order.
+		for (const file of files) {
+			if (destroyed) return;
+			try {
+				const { src } = await uploads.track(
+					(async () => uploadMedia(data.id, await preparePhoto(file), 'image', uploads.signal))()
+				);
+				if (!destroyed && content.gallery.length < 40) content.gallery.push({ src });
+			} catch (err) {
+				if ((err as Error).name === 'AbortError') return;
+				galleryErrors = [...galleryErrors, `${file.name}: ${(err as Error).message}`];
+			} finally {
+				galleryBusy--;
+			}
+		}
+	}
+
+	async function uploadMusic(e: Event & { currentTarget: HTMLInputElement }) {
+		const file = e.currentTarget.files?.[0];
+		e.currentTarget.value = '';
+		if (!file) return;
+		musicError = '';
+		if (file.size > MUSIC_MAX_BYTES) {
+			musicError = 'Music must be under 12 MB.';
+			return;
+		}
+		musicBusy = true;
+		try {
+			const { src } = await uploads.track(uploadMedia(data.id, file, 'audio', uploads.signal));
+			// A new song needs its own title and credit (never show the previous artist's).
+			if (!destroyed) content.music = { src };
+		} catch (err) {
+			if ((err as Error).name !== 'AbortError') musicError = (err as Error).message;
+		} finally {
+			musicBusy = false;
+		}
+	}
+
+	// ---------- live preview ----------
+	let frame = $state<HTMLIFrameElement>();
+	// Bumped on every ready message so a reloaded preview gets the current draft again.
+	let frameReady = $state(0);
+
+	$effect(() => {
+		const onMessage = (e: MessageEvent) => {
+			if (e.origin === location.origin && e.source === frame?.contentWindow && e.data?.type === 'dg-preview-ready') {
+				frameReady++;
+			}
+		};
+		window.addEventListener('message', onMessage);
+		return () => window.removeEventListener('message', onMessage);
+	});
+
+	$effect(() => {
+		const message = {
+			type: 'dg-preview',
+			content: $state.snapshot(content),
+			design: $state.snapshot(design),
+			lang: editLang
+		};
+		if (frameReady > 0) frame?.contentWindow?.postMessage(message, location.origin);
+	});
+
+	let mobileTab = $state<'edit' | 'preview'>('edit');
+
+	// ---------- helpers ----------
+	const zones = (() => {
+		try {
+			return ['Asia/Kolkata', ...Intl.supportedValuesOf('timeZone').filter((z) => z !== 'Asia/Kolkata')];
+		} catch {
+			return ['Asia/Kolkata'];
+		}
+	})();
+
+	function toggleLang(l: Lang, on: boolean) {
+		const list = content.languages.available;
+		if (on && !list.includes(l)) list.push(l);
+		if (!on && l !== content.languages.default) content.languages.available = list.filter((x) => x !== l);
+	}
+
+	function setMain(index: number) {
+		content.events.forEach((e, i) => (e.main = i === index ? true : undefined));
+	}
+
+	function ensurePartner2() {
+		content.hosts.partner2 ??= { name: {} };
+	}
+
+	const statusText: Record<Status, string> = {
+		saved: 'All changes saved',
+		pending: 'Saving soon…',
+		saving: 'Saving…',
+		invalid: 'Not saved: fix the items below',
+		conflict: 'Changed in another tab',
+		error: 'Not saved: retrying…',
+		failed: 'Not saved'
+	};
+	const kindLabel: Record<string, string> = {
+		engagement: 'Engagement',
+		haldi: 'Haldi',
+		mehendi: 'Mehendi',
+		sangeet: 'Sangeet',
+		wedding: 'Wedding',
+		reception: 'Reception',
+		ceremony: 'Ceremony',
+		party: 'Party',
+		other: 'Other'
+	};
+	const invocationLabel: Record<string, string> = {
+		none: 'None',
+		ganesha: 'Ganesha',
+		om: 'Om',
+		bismillah: 'Bismillah',
+		'ik-onkar': 'Ik Onkar',
+		cross: 'Cross',
+		custom: 'Custom'
+	};
+	// An example line for each invocation, so the hint matches the faith the host picked.
+	const invocationPlaceholder: Record<string, string> = {
+		none: '',
+		ganesha: '|| Sri Ganeshaya Namaha ||',
+		om: 'ॐ',
+		bismillah: 'Bismillahir Rahmanir Rahim',
+		'ik-onkar': 'ੴ Ik Onkar',
+		cross: 'With God’s grace',
+		custom: 'A line of blessing in your own words'
+	};
+</script>
+
+<svelte:head>
+	<title>Edit · {title} · DearGather</title>
+</svelte:head>
+
+{#snippet itemTools(list: unknown[], i: number, noun: string, canRemove = true, onRemove?: () => void)}
+	<div class="flex items-center gap-0.5">
+		<IconButton icon={ArrowUpIcon} size="sm" label="Move {noun} {i + 1} up" disabled={i === 0} onclick={() => move(list, i, -1)} />
+		<IconButton icon={ArrowDownIcon} size="sm" label="Move {noun} {i + 1} down" disabled={i === list.length - 1} onclick={() => move(list, i, 1)} />
+		<IconButton icon={TrashIcon} size="sm" tone="danger" label="Remove {noun} {i + 1}" disabled={!canRemove} onclick={() => (onRemove ? onRemove() : list.splice(i, 1))} />
+	</div>
+{/snippet}
+
+{#snippet addButton(label: string, disabled: boolean, onclick: () => void)}
+	<button
+		type="button"
+		class="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-line py-3 text-sm font-medium text-muted transition hover:border-accent hover:text-ink disabled:opacity-40"
+		{disabled}
+		{onclick}><PlusIcon size={16} /> {label}</button
+	>
+{/snippet}
+
+<!-- Editor toolbar -->
+<div class="sticky top-0 z-30 -mx-4 mb-5 border-b border-line bg-paper/95 px-4 backdrop-blur">
+	<div class="flex h-14 items-center gap-2">
+		<a href="/dashboard/{data.id}" class="inline-grid size-9 shrink-0 place-items-center rounded-full text-muted hover:bg-line/50 hover:text-ink" aria-label="Back to invitation" title="Back to invitation"><ArrowLeftIcon size={18} /></a>
+		<span class="min-w-0 flex-1 truncate font-serif text-xl">{title}</span>
+		<span class="flex shrink-0 items-center gap-1.5 text-sm {status === 'saved' ? 'text-ok' : status === 'pending' || status === 'saving' ? 'text-muted' : 'text-danger'}" role="status" aria-live="polite">
+			{#if leaveInProgress || uploading > 0 || status === 'saving' || status === 'pending'}
+				<CircleNotchIcon size={16} class="animate-spin" />
+			{:else if status === 'saved'}
+				<CheckCircleIcon size={16} />
+			{:else}
+				<WarningCircleIcon size={16} />
+			{/if}
+			<span class="max-sm:sr-only">
+				{leaveInProgress ? 'Finishing before you leave…' : uploading > 0 ? `Uploading ${uploading}…` : statusText[status]}
+			</span>
+		</span>
+		{#if status === 'conflict'}
+			<Button size="sm" icon={ArrowClockwiseIcon} onclick={reloadLatest}>Reload</Button>
+		{/if}
+		<Button href="/dashboard/{data.id}" size="sm" variant="primary" icon={CheckIcon}>Done</Button>
+	</div>
+</div>
+
+{#if status === 'failed'}
+	<div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-danger/40 bg-danger/5 p-4 text-sm" role="alert">
+		<span class="flex items-center gap-2 text-danger"><WarningCircleIcon size={18} /> {failure}</span>
+		{#if !finalFailure}<Button size="sm" icon={ArrowClockwiseIcon} onclick={retryNow}>Try again</Button>{/if}
+	</div>
+{/if}
+{#if status === 'conflict'}
+	<div class="mb-4 flex gap-2 rounded-2xl border border-danger/40 bg-danger/5 p-4 text-sm" role="alert">
+		<WarningCircleIcon size={18} class="shrink-0 text-danger" />
+		<span>This invitation was changed in another tab or device after you opened it. Copy anything you want to keep from this tab, then choose <strong>Reload</strong>.</span>
+	</div>
+{/if}
+{#if issues.length}
+	<div class="mb-4 rounded-2xl border border-danger/40 bg-danger/5 p-4 text-sm" role="alert">
+		<p class="flex items-center gap-2 font-medium text-danger"><WarningCircleIcon size={18} /> Fix these to save your changes</p>
+		<ul class="mt-2 list-disc pl-6">
+			{#each issues as issue, i (i)}
+				<li>{issue.path.length ? `${issueLabel(issue.path)}: ` : ''}{issue.message}</li>
+			{/each}
+		</ul>
+	</div>
+{/if}
+
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+	<!-- Phones: switch between the form and the preview -->
+	<div class="inline-flex rounded-full border border-line bg-card p-1 lg:hidden" role="group" aria-label="Editor view">
+		<button type="button" aria-pressed={mobileTab === 'edit'} class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium {mobileTab === 'edit' ? 'bg-accent text-accent-ink' : 'text-muted'}" onclick={() => (mobileTab = 'edit')}><PencilSimpleIcon size={16} /> Edit</button>
+		<button type="button" aria-pressed={mobileTab === 'preview'} class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium {mobileTab === 'preview' ? 'bg-accent text-accent-ink' : 'text-muted'}" onclick={() => (mobileTab = 'preview')}><DeviceMobileIcon size={16} /> Preview</button>
+	</div>
+	{#if langs.length > 1}
+		<div class="flex min-w-0 flex-wrap items-center gap-1 rounded-2xl border border-line bg-card p-1 {mobileTab === 'preview' ? 'max-lg:hidden' : ''}" role="group" aria-label="Language you are editing">
+			<TranslateIcon size={16} class="mx-1.5 text-muted" />
+			{#each langs as l (l)}
+				<button type="button" class="rounded-full px-3 py-1.5 text-sm font-medium {editLang === l ? 'bg-accent text-accent-ink' : 'text-muted hover:text-ink'}" aria-pressed={editLang === l} onclick={() => (editLang = l)} lang={l}>{LANGUAGES[l].native}</button>
+			{/each}
+		</div>
+	{/if}
+</div>
+
+<div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+	<div class="grid content-start gap-3 {mobileTab === 'preview' ? 'max-lg:hidden' : ''}">
+		<Section title="The couple" description="Names, parents and portraits" icon={HeartIcon} open>
+			<label class="grid gap-1.5">
+				<span class="ed-label">Invitation title <span class="font-normal text-muted">(for your dashboard)</span></span>
+				<input class="ed-input" bind:value={title} maxlength="120" required />
+			</label>
+			<div class="grid gap-4 md:grid-cols-2">
+				<fieldset class="grid content-start gap-4 rounded-xl border border-line p-4">
+					<legend class="flex items-center gap-1.5 px-1 text-sm font-medium text-muted"><UserIcon size={16} /> First person</legend>
+					<LText bind:value={content.hosts.partner1.name} lang={editLang} defaultLang={def} label="Name" required placeholder="Meera" />
+					<LText bind:value={content.hosts.partner1.fullName} lang={editLang} defaultLang={def} label="Full name" placeholder="As it should appear on the invitation" />
+					<LText bind:value={content.hosts.partner1.parents} lang={editLang} defaultLang={def} label="Parents" placeholder="Daughter of Sujatha & Venkat" />
+					<LText bind:value={content.hosts.partner1.bio} lang={editLang} defaultLang={def} label="A few words" multiline />
+					<PhotoField bind:value={content.hosts.partner1.photo} invitationId={data.id} tracker={uploads} label="Portrait of the first person" />
+				</fieldset>
+				{#if content.hosts.partner2}
+					<fieldset class="grid content-start gap-4 rounded-xl border border-line p-4">
+						<legend class="flex items-center gap-1.5 px-1 text-sm font-medium text-muted"><UserIcon size={16} /> Second person</legend>
+						<LText bind:value={content.hosts.partner2.name} lang={editLang} defaultLang={def} label="Name" required placeholder="Karthik" />
+						<LText bind:value={content.hosts.partner2.fullName} lang={editLang} defaultLang={def} label="Full name" />
+						<LText bind:value={content.hosts.partner2.parents} lang={editLang} defaultLang={def} label="Parents" />
+						<LText bind:value={content.hosts.partner2.bio} lang={editLang} defaultLang={def} label="A few words" multiline />
+						<PhotoField bind:value={content.hosts.partner2.photo} invitationId={data.id} tracker={uploads} label="Portrait of the second person" />
+						<Button size="sm" variant="ghost" icon={UserMinusIcon} class="justify-self-start" onclick={() => (content.hosts.partner2 = undefined)}>Remove second person</Button>
+					</fieldset>
+				{:else}
+					<div class="grid place-items-center rounded-xl border border-dashed border-line p-6">
+						<Button icon={UserPlusIcon} onclick={ensurePartner2}>Add second person</Button>
+					</div>
+				{/if}
+			</div>
+			<label class="grid gap-1.5 sm:max-w-xs">
+				<span class="ed-label">Monogram on the opening doors</span>
+				<input class="ed-input" maxlength="12" placeholder="M & K" value={content.hosts.monogram ?? ''} oninput={(e) => (content.hosts.monogram = e.currentTarget.value.trim() || undefined)} />
+				<span class="ed-hint">Leave empty to use the initials.</span>
+			</label>
+		</Section>
+
+		<Section title="Photos and music" description="Cover, gallery and background music" icon={ImagesIcon} count={content.gallery.length + (content.cover ? 1 : 0)}>
+			<PhotoField bind:value={content.cover} invitationId={data.id} tracker={uploads} label="Cover photo" hint="Shown full screen after the doors open. A tall photo of the two of you works best." />
+
+			<div class="grid gap-3 border-t border-line pt-5">
+				<div class="flex items-baseline justify-between gap-2">
+					<span class="ed-label">Gallery</span>
+					<span class="ed-hint">{content.gallery.length} / 40 photos</span>
+				</div>
+				{#if content.gallery.length}
+					<ul class="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-3">
+						{#each content.gallery as g, i (g)}
+							<li class="grid min-w-0 content-start gap-2 rounded-xl border border-line bg-paper p-2">
+								<img src={g.src} alt="" class="aspect-square w-full rounded-lg object-cover" />
+								<input class="ed-input min-w-0 text-sm" placeholder="Description" aria-label="Gallery photo {i + 1} description" maxlength="300" value={g.alt ?? ''} oninput={(e) => (g.alt = e.currentTarget.value || undefined)} />
+								<div class="flex items-center justify-between">
+									<div class="flex">
+										<IconButton icon={ArrowLeftIcon} size="sm" label="Move photo {i + 1} earlier" disabled={i === 0} onclick={() => move(content.gallery, i, -1)} />
+										<IconButton icon={ArrowRightIcon} size="sm" label="Move photo {i + 1} later" disabled={i === content.gallery.length - 1} onclick={() => move(content.gallery, i, 1)} />
+									</div>
+									<IconButton icon={TrashIcon} size="sm" tone="danger" label="Remove photo {i + 1}" onclick={() => content.gallery.splice(i, 1)} />
+								</div>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+				<input bind:this={galleryInput} id="ed-gallery-file" type="file" accept="image/*" multiple class="sr-only" tabindex="-1" aria-hidden="true" onchange={addGalleryPhotos} />
+				<button
+					type="button"
+					class="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-line py-3 text-sm font-medium text-muted transition hover:border-accent hover:text-ink disabled:opacity-40"
+					aria-label={galleryBusy > 0 ? `Uploading ${galleryBusy} photos to the gallery` : 'Add photos to the gallery'}
+					disabled={galleryBusy > 0 || content.gallery.length >= 40}
+					onclick={() => galleryInput?.click()}
+				>
+					{#if galleryBusy > 0}<CircleNotchIcon size={16} class="animate-spin" /> Uploading {galleryBusy}…{:else}<ImagesIcon size={16} /> Add photos{/if}
+				</button>
+				{#if galleryErrors.length}
+					<div class="text-sm text-danger" role="alert">
+						<p>{galleryErrors.length === 1 ? 'One photo could not be added:' : `${galleryErrors.length} photos could not be added:`}</p>
+						<ul class="list-disc pl-5">{#each galleryErrors as msg, i (i)}<li>{msg}</li>{/each}</ul>
+					</div>
+				{/if}
+			</div>
+
+			<div class="grid gap-3 border-t border-line pt-5">
+				<span class="ed-label flex items-center gap-1.5" id="ed-music-label"><MusicNotesIcon size={16} /> Background music</span>
+				{#if content.music}
+					<audio controls preload="none" src={content.music.src} class="w-full max-w-md"></audio>
+					<div class="grid gap-3 sm:grid-cols-2">
+						<label class="grid gap-1.5"><span class="ed-label">Song title</span><input class="ed-input" maxlength="200" value={content.music.title ?? ''} oninput={(e) => content.music && (content.music.title = e.currentTarget.value || undefined)} /></label>
+						<label class="grid gap-1.5"><span class="ed-label">Credit <span class="font-normal text-muted">(artist, licence)</span></span><input class="ed-input" maxlength="300" value={content.music.credit ?? ''} oninput={(e) => content.music && (content.music.credit = e.currentTarget.value || undefined)} /></label>
+					</div>
+				{/if}
+				<div class="flex flex-wrap items-center gap-2">
+					<input bind:this={musicInput} type="file" accept="audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,.mp3,.m4a" class="sr-only" tabindex="-1" aria-hidden="true" onchange={uploadMusic} />
+					<Button size="sm" icon={musicBusy ? CircleNotchIcon : UploadSimpleIcon} aria-label={musicBusy ? 'Uploading background music' : `${content.music ? 'Replace' : 'Upload'} background music`} disabled={musicBusy} onclick={() => musicInput?.click()}>
+						{musicBusy ? 'Uploading…' : content.music ? 'Replace' : 'Upload music'}
+					</Button>
+					{#if content.music}<Button size="sm" variant="ghost" icon={TrashIcon} disabled={musicBusy} onclick={() => (content.music = undefined)}>Remove</Button>{/if}
+				</div>
+				<span class="ed-hint">MP3 or M4A, under 12 MB. Use music you have the rights to share.</span>
+				{#if musicError}<p class="text-sm text-danger" role="alert">{musicError}</p>{/if}
+			</div>
+		</Section>
+
+		<Section title="Welcome and families" description="Invocation, opening line and blessings" icon={HandsPrayingIcon}>
+			<div class="grid gap-4 sm:grid-cols-[minmax(0,12rem)_1fr]">
+				<div class="grid content-start gap-1.5">
+					<label for="ed-invocation" class="ed-label">Invocation</label>
+					<select id="ed-invocation" class="ed-input" bind:value={content.invocation.kind}>
+						{#each INVOCATIONS as k (k)}<option value={k}>{invocationLabel[k]}</option>{/each}
+					</select>
+				</div>
+				{#if content.invocation.kind !== 'none'}
+					<LText bind:value={content.invocation.text} lang={editLang} defaultLang={def} label="Invocation line" placeholder={invocationPlaceholder[content.invocation.kind]} />
+				{/if}
+			</div>
+			<LText bind:value={content.gateLine} lang={editLang} defaultLang={def} label="Line on the opening doors" placeholder="Our families request the pleasure of your company" />
+			<LText bind:value={content.welcome} lang={editLang} defaultLang={def} label="Welcome message" multiline />
+			{#if !content.families}
+				{@render addButton('Add family blessings', false, () => (content.families = {}))}
+			{:else}
+				<LText bind:value={content.families.blessings} lang={editLang} defaultLang={def} label="With the blessings of" multiline />
+				<LText bind:value={content.families.invitedBy} lang={editLang} defaultLang={def} label="Invited by" placeholder="With love from both our families" />
+			{/if}
+		</Section>
+
+		<Section title="Functions" description="Each ceremony with its date, time and venue" icon={CalendarDotsIcon} count={content.events.length} open>
+			<label class="grid gap-1.5 sm:max-w-sm">
+				<span class="ed-label flex items-center gap-1.5"><GlobeHemisphereEastIcon size={16} /> Time zone for all functions</span>
+				<select class="ed-input" bind:value={content.timezone}>
+					{#each zones as z (z)}<option value={z}>{z}</option>{/each}
+				</select>
+			</label>
+			{#each content.events as ev, i (ev.id)}
+				<fieldset class="grid gap-4 rounded-xl border border-line bg-paper/40 p-4">
+					<legend class="sr-only">Function {i + 1}</legend>
+					<div class="flex items-center justify-between gap-2">
+						<span class="text-sm font-medium text-muted">Function {i + 1}</span>
+						{@render itemTools(content.events, i, 'function', content.events.length > 1)}
+					</div>
+					<div class="grid gap-4 sm:grid-cols-[1fr_minmax(0,11rem)]">
+						<LText bind:value={ev.name} lang={editLang} defaultLang={def} label="Name" required placeholder="Sangeet" />
+						<label class="grid gap-1.5">
+							<span class="ed-label">Type</span>
+							<select class="ed-input" bind:value={ev.kind}>
+								{#each EVENT_KINDS as k (k)}<option value={k}>{kindLabel[k]}</option>{/each}
+							</select>
+						</label>
+					</div>
+					<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-[1.3fr_1fr_1fr]">
+						<label class="grid gap-1.5 sm:col-span-2 xl:col-span-1"><span class="ed-label">Date</span><input class="ed-input" type="date" required bind:value={ev.date} /></label>
+						<label class="grid gap-1.5"><span class="ed-label">Starts</span><input class="ed-input" type="time" required bind:value={ev.start} /></label>
+						<label class="grid gap-1.5">
+							<span class="ed-label">Ends <span class="font-normal text-muted">(optional)</span></span>
+							<input class="ed-input" type="time" value={ev.end ?? ''} oninput={(e) => (ev.end = e.currentTarget.value || undefined)} />
+						</label>
+					</div>
+					<label class="grid gap-1.5">
+						<span class="ed-label flex items-center gap-1.5"><MapPinIcon size={16} /> Venue</span>
+						<select class="ed-input" value={ev.venueId ?? ''} onchange={(e) => (ev.venueId = e.currentTarget.value || undefined)}>
+							<option value="">No venue</option>
+							{#each content.venues as v (v.id)}
+								<option value={v.id}>{(v.name && typeof v.name === 'object' ? v.name[def] : v.name) || v.id}</option>
+							{/each}
+						</select>
+						{#if !content.venues.length}<span class="ed-hint">Add venues in the Venues section below.</span>{/if}
+					</label>
+					<LText bind:value={ev.description} lang={editLang} defaultLang={def} label="Description" multiline />
+					<LText bind:value={ev.dressCode} lang={editLang} defaultLang={def} label="Dress code" />
+					<label class="flex items-center gap-2 text-sm">
+						<input type="radio" name="main-event" class="accent-[var(--color-accent)]" checked={!!ev.main} onchange={() => setMain(i)} />
+						<StarIcon size={16} class="text-accent" /> Main function <span class="text-muted">(the countdown counts to this one)</span>
+					</label>
+				</fieldset>
+			{/each}
+			{@render addButton('Add function', content.events.length >= 20, () => content.events.push(newEvent(content)))}
+		</Section>
+
+		<Section title="Venues" description="Where each function happens" icon={MapPinIcon} count={content.venues.length}>
+			{#each content.venues as v, i (v.id)}
+				<fieldset class="grid gap-4 rounded-xl border border-line bg-paper/40 p-4">
+					<legend class="sr-only">Venue {i + 1}</legend>
+					<div class="flex items-center justify-between gap-2">
+						<span class="text-sm font-medium text-muted">Venue {i + 1}</span>
+						<IconButton icon={TrashIcon} size="sm" tone="danger" label="Remove venue {i + 1}" onclick={() => removeVenue(content, v.id)} />
+					</div>
+					<LText bind:value={v.name} lang={editLang} defaultLang={def} label="Name" required placeholder="Lakeview Convention Hall" />
+					<LText bind:value={v.address} lang={editLang} defaultLang={def} label="Address" required placeholder="Kondapur, Hyderabad" />
+					<label class="grid gap-1.5">
+						<span class="ed-label">Google Maps link</span>
+						<input class="ed-input" type="url" inputmode="url" placeholder="https://maps.app.goo.gl/…" value={v.mapsUrl ?? ''} oninput={(e) => (v.mapsUrl = e.currentTarget.value.trim() || undefined)} />
+					</label>
+					<LText bind:value={v.notes} lang={editLang} defaultLang={def} label="Notes" placeholder="Parking at the venue" />
+				</fieldset>
+			{/each}
+			{@render addButton('Add venue', content.venues.length >= 20, () => content.venues.push(newVenue(content)))}
+		</Section>
+
+		<Section title="Your story" description="Short chapters guests can swipe through" icon={BookOpenTextIcon} count={content.story.length}>
+			{#each content.story as chapter, i (i)}
+				<fieldset class="grid gap-4 rounded-xl border border-line bg-paper/40 p-4">
+					<legend class="sr-only">Chapter {i + 1}</legend>
+					<div class="flex items-center justify-between gap-2">
+						<span class="text-sm font-medium text-muted">Chapter {i + 1}</span>
+						{@render itemTools(content.story, i, 'chapter')}
+					</div>
+					<div class="grid gap-4 sm:grid-cols-[minmax(0,12rem)_1fr]">
+						<LText bind:value={chapter.when} lang={editLang} defaultLang={def} label="When" placeholder="Monsoon 2021" />
+						<LText bind:value={chapter.title} lang={editLang} defaultLang={def} label="Title" required />
+					</div>
+					<LText bind:value={chapter.body} lang={editLang} defaultLang={def} label="Story" multiline />
+				</fieldset>
+			{/each}
+			{@render addButton('Add chapter', content.story.length >= 12, () => content.story.push({ title: {} }))}
+		</Section>
+
+		<Section title="Closing and contacts" description="A last line and who to call" icon={PhoneIcon}>
+			{#if !content.closing}
+				{@render addButton('Add a closing message', false, () => (content.closing = {}))}
+			{:else}
+				<LText bind:value={content.closing.quote} lang={editLang} defaultLang={def} label="Closing line" multiline />
+				<LText bind:value={content.closing.signoff} lang={editLang} defaultLang={def} label="Signed" placeholder="Meera & Karthik" />
+			{/if}
+			<div class="grid gap-3 border-t border-line pt-5">
+				<span class="ed-label">People guests can call</span>
+				{#each content.contacts as ct, i (i)}
+					<div class="grid gap-2 rounded-xl border border-line bg-paper/40 p-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-center sm:border-0 sm:bg-transparent sm:p-0">
+						<input class="ed-input" aria-label="Contact {i + 1} name" placeholder="Name" maxlength="100" bind:value={ct.name} />
+						<input class="ed-input" aria-label="Contact {i + 1} role" placeholder="Meera's mother" maxlength="100" value={ct.role ?? ''} oninput={(e) => (ct.role = e.currentTarget.value || undefined)} />
+						<input class="ed-input" aria-label="Contact {i + 1} phone" type="tel" placeholder="+91 …" maxlength="30" bind:value={ct.phone} />
+						<IconButton icon={TrashIcon} size="sm" tone="danger" label="Remove contact {i + 1}" class="justify-self-end" onclick={() => content.contacts.splice(i, 1)} />
+					</div>
+				{/each}
+				{@render addButton('Add contact', content.contacts.length >= 6, () => content.contacts.push({ name: '', phone: '' }))}
+			</div>
+		</Section>
+
+		<Section title="Languages" description="The languages guests can switch between" icon={TranslateIcon}>
+			<p class="text-sm text-muted">Turn on each language you'll write the invitation in. Use the language switch at the top to type in each one.</p>
+			<div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+				{#each Object.entries(LANGUAGES) as [code, info] (code)}
+					<label class="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm {langs.includes(code as Lang) ? 'border-accent/60 bg-accent/5' : 'border-line'}" lang={code}>
+						<input type="checkbox" class="accent-[var(--color-accent)]" checked={langs.includes(code as Lang)} disabled={code === def} onchange={(e) => toggleLang(code as Lang, e.currentTarget.checked)} />
+						<span>{info.native}</span>
+						{#if code !== 'en'}<span class="text-xs text-muted">{info.label}</span>{/if}
+					</label>
+				{/each}
+			</div>
+			<label class="grid gap-1.5 sm:max-w-xs">
+				<span class="ed-label">Language guests see first</span>
+				<select class="ed-input" bind:value={content.languages.default}>
+					{#each langs as l (l)}<option value={l}>{LANGUAGES[l].native}</option>{/each}
+				</select>
+			</label>
+		</Section>
+
+		<Section title="RSVP settings" description="What guests are asked when they reply" icon={EnvelopeSimpleOpenIcon}>
+			<p class="text-sm text-muted">Guests will reply on the invitation itself. The reply form arrives in a later update; your settings are saved now.</p>
+			<label class="flex items-center gap-2 text-sm"><input type="checkbox" class="accent-[var(--color-accent)]" bind:checked={content.rsvp.enabled} /> Ask guests to RSVP</label>
+			<div class="grid gap-4 sm:grid-cols-2">
+				<label class="grid gap-1.5">
+					<span class="ed-label">Reply by</span>
+					<input class="ed-input" type="date" value={content.rsvp.deadline ?? ''} oninput={(e) => (content.rsvp.deadline = e.currentTarget.value || undefined)} />
+				</label>
+				<label class="grid gap-1.5">
+					<span class="ed-label">Most extra guests per reply</span>
+					<input class="ed-input" type="number" min="0" max="20" bind:value={content.rsvp.maxPlusOnes} disabled={!content.rsvp.allowPlusOnes} />
+				</label>
+			</div>
+			<label class="flex items-center gap-2 text-sm"><input type="checkbox" class="accent-[var(--color-accent)]" bind:checked={content.rsvp.allowPlusOnes} /> Guests can bring others</label>
+			<label class="grid gap-1.5">
+				<span class="ed-label">Meal choices <span class="font-normal text-muted">(comma separated)</span></span>
+				<input
+					class="ed-input"
+					value={content.rsvp.mealOptions.join(', ')}
+					onchange={(e) =>
+						(content.rsvp.mealOptions = e.currentTarget.value
+							.split(',')
+							.map((s) => s.trim())
+							.filter(Boolean)
+							.slice(0, 10))}
+				/>
+			</label>
+		</Section>
+
+		<Section title="Design" description="Template, colours, fonts and animation" icon={PaletteIcon} open>
+			<div class="grid gap-3 sm:grid-cols-2">
+				{#each Object.values(TEMPLATES) as tpl (tpl.id)}
+					<label class="flex gap-3 rounded-xl border p-3 transition {design.template === tpl.id ? 'border-accent bg-accent/5' : 'border-line'} {tpl.component ? 'cursor-pointer hover:border-accent/60' : 'opacity-50'}">
+						<input type="radio" name="template" class="mt-1 accent-[var(--color-accent)]" value={tpl.id} checked={design.template === tpl.id} onchange={() => chooseTemplate(tpl.id)} disabled={!tpl.component} />
+						<span class="grid gap-0.5">
+							<span class="font-serif text-lg">{tpl.name}</span>
+							<span class="text-xs text-muted">{tpl.component ? tpl.tagline : 'Coming soon'}</span>
+						</span>
+					</label>
+				{/each}
+			</div>
+			{#if TEMPLATES[design.template]?.palettes.length}
+				<fieldset class="grid gap-2">
+					<legend class="ed-label">Colours</legend>
+					<div class="flex flex-wrap gap-2">
+						{#each TEMPLATES[design.template].palettes as p (p.id)}
+							{@const selected = paletteOf(design) === p.id}
+							<label class="flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm {selected ? 'border-accent bg-accent/5' : 'border-line hover:border-accent/60'}">
+								<input type="radio" name="palette" class="accent-[var(--color-accent)]" value={p.id} checked={selected} onchange={() => (design.palette = p.id)} />
+								{p.label}
+							</label>
+						{/each}
+					</div>
+				</fieldset>
+			{/if}
+			<label class="flex items-start gap-2 text-sm">
+				<input type="checkbox" class="mt-0.5 accent-[var(--color-accent)]" checked={design.animations !== 'none'} onchange={(e) => (design.animations = e.currentTarget.checked ? 'full' : 'none')} />
+				<span>Animations <span class="text-muted">(doors opening, gentle fades). Guests who turn off motion on their phone never see them.</span></span>
+			</label>
+			<ThemeFields bind:design />
+		</Section>
+	</div>
+
+	<aside class="lg:sticky lg:top-20 lg:self-start {mobileTab === 'edit' ? 'max-lg:hidden' : ''}" aria-label="Live preview">
+		<div class="mx-auto w-[min(100%,390px)] overflow-hidden rounded-[2.4rem] border-[10px] border-neutral-900 bg-black shadow-2xl ring-1 ring-line">
+			<iframe bind:this={frame} title="Live preview" src="/preview/{data.id}?embed=1&gate=0" class="block h-[min(76vh,780px)] w-full"></iframe>
+		</div>
+		<p class="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted">
+			<DeviceMobileIcon size={14} /> Live preview ·
+			<a href="/preview/{data.id}" target="_blank" rel="noopener" class="inline-flex items-center gap-1">open full screen <ArrowSquareOutIcon size={12} /></a>
+		</p>
+	</aside>
+</div>

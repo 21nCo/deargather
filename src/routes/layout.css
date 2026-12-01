@@ -1,0 +1,107 @@
+@import 'tailwindcss';
+
+/* Host-facing pages (landing, sign-in, dashboard). Invitation templates carry their own styles.
+   Colours come from the pinned DearGather brand version: scripts/brand.mjs writes ../lib/brand/host.css
+   (--deargather-host-*, light on :root, dark on .host) from its tokens. Don't hard-code them here. */
+@import '../lib/brand/host.css';
+
+@theme {
+	--color-paper: var(--deargather-host-paper);
+	--color-card: var(--deargather-host-card);
+	--color-ink: var(--deargather-host-ink);
+	--color-muted: var(--deargather-host-muted);
+	--color-line: var(--deargather-host-line);
+	--color-accent: var(--deargather-host-accent);
+	--color-accent-ink: var(--deargather-host-accent-ink);
+	--color-marigold: var(--deargather-host-marigold);
+	--color-ok: var(--deargather-host-ok);
+	--color-danger: var(--deargather-host-danger);
+	--font-serif: 'Cormorant Garamond', Georgia, serif;
+	--font-sans: 'Inter Variable', 'Noto Sans Telugu', 'Noto Sans Devanagari', system-ui, -apple-system, 'Segoe UI', sans-serif;
+	--font-display: 'Cinzel', Georgia, serif;
+}
+
+@layer base {
+	html {
+		-webkit-text-size-adjust: 100%;
+		-webkit-tap-highlight-color: transparent;
+	}
+	body {
+		margin: 0;
+		background: #0c0a09;
+	}
+	/* The dark scheme sets --deargather-host-* on .host, so the colour names are resolved there too. */
+	.host {
+		color-scheme: light;
+		--color-paper: var(--deargather-host-paper);
+		--color-card: var(--deargather-host-card);
+		--color-ink: var(--deargather-host-ink);
+		--color-muted: var(--deargather-host-muted);
+		--color-line: var(--deargather-host-line);
+		--color-accent: var(--deargather-host-accent);
+		--color-accent-ink: var(--deargather-host-accent-ink);
+		--color-marigold: var(--deargather-host-marigold);
+		--color-ok: var(--deargather-host-ok);
+		--color-danger: var(--deargather-host-danger);
+	}
+	@media (prefers-color-scheme: dark) {
+		.host {
+			color-scheme: dark;
+		}
+	}
+}
+
+@layer components {
+	/* Form controls in the host app */
+	.ed-input {
+		width: 100%;
+		border-radius: 0.6rem;
+		border: 1px solid var(--color-line);
+		background: var(--color-paper);
+		padding: 0.55rem 0.75rem;
+		font-size: 0.95rem;
+		line-height: 1.4;
+		color: var(--color-ink);
+		outline: none;
+		transition:
+			border-color 0.15s,
+			box-shadow 0.15s;
+	}
+	.ed-input:focus {
+		border-color: var(--color-accent);
+		box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-accent) 18%, transparent);
+	}
+	.ed-input::placeholder {
+		color: color-mix(in oklab, var(--color-muted) 70%, transparent);
+	}
+	.ed-label {
+		font-size: 0.85rem;
+		font-weight: 500;
+		color: var(--color-ink);
+	}
+	.ed-hint {
+		font-size: 0.8rem;
+		color: var(--color-muted);
+	}
+	/* Small legacy pill button, still used in a few places */
+	.ed-btn {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		border-radius: 999px;
+		border: 1px solid var(--color-line);
+		padding: 0.35rem 0.85rem;
+		font-size: 0.875rem;
+		font-weight: 500;
+	}
+	.ed-btn:hover {
+		border-color: var(--color-accent);
+	}
+	.ed-btn:disabled {
+		opacity: 0.4;
+	}
+	:where(.host) :focus-visible {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 2px;
+	}
+}

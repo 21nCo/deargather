@@ -1,0 +1,66 @@
+<script lang="ts">
+	import { textIn, withText } from '../invitation/edit.ts';
+	import { LANGUAGES, type Lang, type LocalizedText } from '../invitation/schema.ts';
+
+	let {
+		value = $bindable(),
+		lang,
+		defaultLang,
+		label,
+		multiline = false,
+		required = false,
+		placeholder = '',
+		hint = '',
+		maxlength = 600
+	}: {
+		value: LocalizedText | undefined;
+		lang: Lang;
+		defaultLang: Lang;
+		label: string;
+		multiline?: boolean;
+		required?: boolean;
+		placeholder?: string;
+		hint?: string;
+		maxlength?: number;
+	} = $props();
+
+	const id = $props.id();
+	const current = $derived(textIn(value, lang, defaultLang));
+	// When editing another language, show the default-language text as a guide.
+	const reference = $derived(lang !== defaultLang ? textIn(value, defaultLang, defaultLang) : '');
+	const set = (text: string) => (value = withText(value, lang, text, defaultLang, required));
+</script>
+
+<div class="grid gap-1.5">
+	<label for={id} class="ed-label">
+		{label}
+		{#if lang !== defaultLang}<span class="ml-1 rounded bg-line/60 px-1.5 py-0.5 text-[0.7rem] font-normal text-muted">{LANGUAGES[lang].native}</span>{/if}
+	</label>
+	{#if multiline}
+		<textarea
+			{id}
+			rows="3"
+			{maxlength}
+			lang={lang}
+			class="ed-input min-h-24"
+			value={current}
+			placeholder={reference || placeholder}
+			oninput={(e) => set(e.currentTarget.value)}
+		></textarea>
+	{:else}
+		<input
+			{id}
+			{maxlength}
+			lang={lang}
+			class="ed-input"
+			value={current}
+			placeholder={reference || placeholder}
+			oninput={(e) => set(e.currentTarget.value)}
+		/>
+	{/if}
+	{#if reference}
+		<span class="ed-hint">{LANGUAGES[defaultLang].label}: {reference}</span>
+	{:else if hint}
+		<span class="ed-hint">{hint}</span>
+	{/if}
+</div>

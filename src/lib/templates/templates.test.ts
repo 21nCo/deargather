@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import { render } from 'svelte/server';
+import { TEMPLATES, paletteOf, templateComponent } from './registry.ts';
+import { SEED_INVITATIONS } from '#lib/server/seed.ts';
+import { TEMPLATE_IDS } from '#lib/invitation/schema.ts';
+import { tx } from '#lib/invitation/i18n.ts';
+
+const escape = (s: string) => s.replaceAll('&', '&amp;');
+
+const sample = SEED_INVITATIONS[0];
+
+describe('every template renders the sample invitation', () => {
+	for (const id of TEMPLATE_IDS) {
+		const info = TEMPLATES[id];
+		const palettes = info.palettes.length ? info.palettes.map((p) => p.id) : [undefined];
+		for (const palette of palettes) {
+			it(`${id} (${palette ?? 'default'})`, () => {
+				const { body } = render(templateComponent(id), {
+					props: {
+						content: sample.content,
+						design: { template: id, palette, animations: 'full' },
+						lang: 'en',
+						slug: sample.slug,
+						// The language switch reads SvelteKit's page state, which only exists inside a request.
+						hideLanguageSwitch: true
+					}
+				});
+				expect(body).toContain('Karthik');
+				expect(body).toContain('Meera');
+				// Every function is on the page.
+				for (const e of sample.content.events) expect(body).toContain(escape(tx(e.name, 'en')));
+				if (palette) expect(body).toContain(`data-palette="${palette}"`);
+			});
+		}
+
+		it(`${id} renders in the invitation's other language`, () => {
+			const { body } = render(templateComponent(id), {
+				props: { content: sample.content, design: { template: id, animations: 'none' }, lang: 'te', slug: sample.slug, skipGate: true, hideLanguageSwitch: true }
+			});
+			expect(body).toContain('lang="te"');
+			expect(body).toContain('కార్తీక్');
+		});
+	}
+
+	it('each template is built and has palettes to choose from', () => {
+		for (const id of TEMPLATE_IDS) {
+			expect(TEMPLATES[id].component).not.toBeNull();
+			expect(TEMPLATES[id].palettes.length).toBeGreaterThan(0);
+		}
+	});
+
+	it('each template has a sample invitation', () => {
+		const used = new Set(SEED_INVITATIONS.map((s) => s.design.template));
+		for (const id of TEMPLATE_IDS) expect(used.has(id)).toBe(true);
+	});
+
+	it("a palette saved for another template falls back to the template's first palette", () => {
+		expect(paletteOf({ template: 'floral', palette: 'maroon' })).toBe('blush');
+		expect(paletteOf({ template: 'floral' })).toBe('blush');
+		expect(paletteOf({ template: 'floral', palette: 'jasmine' })).toBe('jasmine');
+		expect(paletteOf({ template: 'cinematic', palette: 'maroon' })).toBe('maroon');
+	});
+});

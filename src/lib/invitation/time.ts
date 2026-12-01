@@ -1,0 +1,131 @@
+import type { InvitationContent, InvitationEvent } from './schema';
+
+/** Offset (ms) of `timeZone` from UTC at the given instant. */
+function tzOffsetMs(instant: Date, timeZone: string): number {
+	const parts = new Intl.DateTimeFormat('en-US', {
+		timeZone,
+		hourCycle: 'h23',
+		year: 'numeric',
+		month: '2-digit',
+		day: '2-digit',
+		hour: '2-digit',
+		minute: '2-digit',
+		second: '2-digit'
+	}).formatToParts(instant);
+	const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+	const asUtc = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second'));
+	return asUtc - Math.floor(instant.getTime() / 1000) * 1000;
+}
+
+/** Convert a wall-clock date + time in `timeZone` to a UTC Date. */
+export function zonedToUtc(date: string, time: string, timeZone: string): Date {
+	const [y, m, d] = date.split('-').map(Number);
+	const [hh, mm] = time.split(':').map(Number);
+	const guess = Date.UTC(y, m - 1, d, hh, mm);
+	// Two passes handle DST transitions; India has none but other celebrations might.
+	let utc = guess - tzOffsetMs(new Date(guess), timeZone);
+	utc = guess - tzOffsetMs(new Date(utc), timeZone);
+	return new Date(utc);
+}
+
+export function addDays(isoDate: string, days: number): string {
+	const [y, m, d] = isoDate.split('-').map(Number);
+	return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+
+/** Calendar date (YYYY-MM-DD) of an instant in `timeZone`. */
+export function dateIn(instant: Date, timeZone: string): string {
+	return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(instant);
+}
+
+export function eventStart(e: InvitationEvent, tz: string): Date {
+	return zonedToUtc(e.date, e.start, tz);
+}
+
+/** End time; defaults to start + 3h, and rolls past midnight when end < start. */
+export function eventEnd(e: InvitationEvent, tz: string): Date {
+	const start = eventStart(e, tz);
+	if (!e.end) return new Date(start.getTime() + 3 * 3600_000);
+	// An end time at or before the start means the event runs past midnight: move the
+	// wall-clock date forward (not +24h of elapsed time) so DST changes stay correct.
+	const endDate = e.end <= e.start ? addDays(e.date, 1) : e.date;
+	return zonedToUtc(endDate, e.end, tz);
+}
+
+export function sortedEvents(c: InvitationContent): InvitationEvent[] {
+	return [...c.events].sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+}
+
+/** The event the countdown targets: the one marked `main`, else the wedding, else the first. */
+export function mainEvent(c: InvitationContent): InvitationEvent {
+	const events = sortedEvents(c);
+	return events.find((e) => e.main) ?? events.find((e) => e.kind === 'wedding') ?? events[0];
+}
+
+export function formatEventDate(e: InvitationEvent, tz: string, locale: string): string {
+	return new Intl.DateTimeFormat(locale, {
+		weekday: 'long',
+		day: 'numeric',
+		month: 'long',
+		year: 'numeric',
+		timeZone: tz
+	}).format(eventStart(e, tz));
+}
+
+export function formatEventTime(e: InvitationEvent, tz: string, locale: string): string {
+	const f = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone: tz });
+	const start = f.format(eventStart(e, tz));
+	return e.end ? `${start} – ${f.format(eventEnd(e, tz))}` : start;
+}
+
+export type EventPhase = 'before' | 'today' | 'after';
+
+/** Before the start, during the event or the rest of its calendar day, or after. */
+export function eventPhase(e: InvitationEvent, tz: string, now: Date): EventPhase {
+	if (now < eventStart(e, tz)) return 'before';
+	if (now < eventEnd(e, tz) || dateIn(now, tz) === e.date) return 'today';
+	return 'after';
+}
+
+/** False when the wall-clock time does not exist in `timeZone` (skipped by a DST change). */
+export function wallTimeExists(date: string, time: string, timeZone: string): boolean {
+	const utc = zonedToUtc(date, time, timeZone);
+	const f = new Intl.DateTimeFormat('en-CA', {
+		timeZone,
+		hourCycle: 'h23',
+		year: 'numeric',
+		month: '2-digit',
+		day: '2-digit',
+		hour: '2-digit',
+		minute: '2-digit'
+	}).formatToParts(utc);
+	const get = (t: string) => f.find((p) => p.type === t)?.value;
+	return `${get('year')}-${get('month')}-${get('day')}` === date && `${get('hour')}:${get('minute')}` === time;
+}
+
+export interface CountdownTarget {
+	phase: EventPhase;
+	/** The event the countdown section is about. */
+	event: InvitationEvent;
+}
+
+/**
+ * What the countdown shows: the main event until it starts; "today" while any event's day
+ * is running; then the next event still to come; "after" only once the last event has ended.
+ */
+export function countdownTarget(c: InvitationContent, now: Date): CountdownTarget {
+	const tz = c.timezone;
+	const main = mainEvent(c);
+	if (now < eventStart(main, tz)) return { phase: 'before', event: main };
+	const events = sortedEvents(c);
+	// Prefer a function in progress, then the main one if it is today, then the latest that started today.
+	const today = events.filter((e) => eventPhase(e, tz, now) === 'today');
+	const current =
+		today.find((e) => now >= eventStart(e, tz) && now < eventEnd(e, tz)) ??
+		today.find((e) => e === main) ??
+		today.at(-1);
+	if (current) return { phase: 'today', event: current };
+	const next = events.find((e) => now < eventStart(e, tz));
+	if (next) return { phase: 'before', event: next };
+	return { phase: 'after', event: main };
+}

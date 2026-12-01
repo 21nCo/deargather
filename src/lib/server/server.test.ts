@@ -1,0 +1,188 @@
+import { describe, expect, it } from 'vitest';
+import { baseSlug, slugify, starterContent } from './invitations.ts';
+import { safeNext } from './auth.ts';
+import { signInMessage } from './mail.ts';
+import { invitationContentSchema } from '../invitation/schema.ts';
+import { isValidSlug } from './slugs.ts';
+
+describe('slugs for new invitations', () => {
+	it('builds readable ASCII slugs', () => {
+		expect(baseSlug({ partner1: 'Meera', partner2: 'Arjun' })).toBe('meera-weds-arjun');
+		expect(baseSlug({ partner1: 'Zoë Ann', partner2: "D'Souza" })).toBe('zoe-ann-weds-d-souza');
+		expect(baseSlug({ partner1: 'Meera', partner2: '' })).toBe('meera');
+	});
+
+	it('falls back when names have no Latin letters', () => {
+		expect(slugify('మీరా')).toBe('');
+		expect(baseSlug({ partner1: 'మీరా', partner2: 'కార్తీక్' })).toBe('invitation');
+		expect(isValidSlug('invitation')).toBe(true);
+	});
+
+	it('keeps slugs within limits', () => {
+		const s = slugify('A'.repeat(100));
+		expect(s.length).toBeLessThanOrEqual(40);
+	});
+});
+
+describe('starter content', () => {
+	it('is valid and has one main wedding function on the chosen date', () => {
+		const c = starterContent({ partner1: 'Meera', partner2: 'Arjun', date: '2027-03-20' });
+		expect(invitationContentSchema.safeParse(c).success).toBe(true);
+		expect(c.events).toHaveLength(1);
+		expect(c.events[0]).toMatchObject({ kind: 'wedding', main: true, date: '2027-03-20' });
+	});
+
+	it('works with a single host', () => {
+		const c = starterContent({ partner1: 'Meera', partner2: '', date: '2027-03-20' });
+		expect(c.hosts.partner2).toBeUndefined();
+	});
+});
+
+describe('post-sign-in redirects', () => {
+	it('allows only same-site paths', () => {
+		expect(safeNext('/dashboard/abc')).toBe('/dashboard/abc');
+		for (const bad of ['https://evil.example', '//evil.example', '/\\evil.example', 'javascript:alert(1)', '']) {
+			expect(safeNext(bad, '/dashboard')).toBe('/dashboard');
+		}
+	});
+});
+
+describe('sign-in email', () => {
+	it('includes the code and link, escaped in HTML', () => {
+		const m = signInMessage({ to: 'a@b.c', code: '123456', link: 'https://x.test/login/verify#email=a&code=1"><script>' });
+		expect(m.subject).toContain('123456');
+		expect(m.text).toContain('https://x.test/login/verify#');
+		expect(m.html).not.toContain('"><script>');
+		expect(m.html).toContain('&quot;&gt;&lt;script&gt;');
+	});
+});
+
+describe('redirects and long-name slugs', () => {
+	it('rejects redirects that browsers would turn into another origin', async () => {
+		const { safeNext: shared } = await import('../redirect.ts');
+		for (const bad of ['/\t/evil.example', '/\n/evil.example', '/\r/evil.example', '/%09/evil.example'.replace('%09', '\t'), '/\\/evil.example', '/x\\y']) {
+			expect(shared(bad, '/dashboard')).toBe('/dashboard');
+		}
+		expect(shared('/dashboard/abc?x=1#y')).toBe('/dashboard/abc?x=1#y');
+		expect(safeNext).toBe(shared);
+	});
+
+	it('keeps slugs for long names within the public route limit', async () => {
+		const { randomSlug } = await import('./invitations.ts');
+		const base = baseSlug({ partner1: 'Venkata Sai Lakshmi Narasimha', partner2: 'Mohammed Abdul Rahman Yusuf Ali' });
+		expect(base.length).toBeLessThanOrEqual(56);
+		expect(isValidSlug(base)).toBe(true);
+		expect(isValidSlug(randomSlug(base))).toBe(true);
+		expect(isValidSlug(randomSlug('x'.repeat(80)))).toBe(true);
+	});
+});
+
+describe('redirect normalisation, wrapped errors and atomic counters', () => {
+	it('rejects dot-segment paths that normalise to another origin', async () => {
+		const { safeNext: s } = await import('../redirect.ts');
+		for (const bad of ['/.//evil.example', '/a/..//evil.example', '/%2e//evil.example', '/./../..//evil.example']) {
+			expect(s(bad, '/dashboard')).toBe('/dashboard');
+		}
+		expect(s('/a/./b/../c')).toBe('/a/c');
+	});
+
+	it('finds unique violations wrapped by drizzle', async () => {
+		const { isUniqueViolation } = await import('./invitations.ts');
+		const d1 = new Error('D1_ERROR: UNIQUE constraint failed: invitations.slug: SQLITE_CONSTRAINT');
+		const wrapped = Object.assign(new Error('Failed query: insert into "invitations" …'), { cause: d1 });
+		expect(isUniqueViolation(wrapped)).toBe(true);
+		expect(isUniqueViolation(new Error('Failed query', { cause: new Error('no such table') }))).toBe(false);
+	});
+
+	it('counts sign-in attempts atomically per window in SQLite', async () => {
+		const { hit } = await import('./limits.ts');
+		// node:sqlite (Node 22+) stands in for D1; typed loosely since the app builds without Node types.
+		const sqliteModule: string = 'node:sqlite';
+		const { DatabaseSync } = (await import(/* @vite-ignore */ sqliteModule)) as {
+			DatabaseSync: new (path: string) => { exec(sql: string): void; prepare(sql: string): { get(...v: (string | number)[]): unknown } };
+		};
+		const sqlite = new DatabaseSync(':memory:');
+		sqlite.exec('CREATE TABLE rate_limits (key text PRIMARY KEY NOT NULL, window_start integer NOT NULL, count integer NOT NULL)');
+		// Minimal D1-shaped adapter over node:sqlite.
+		const db = {
+			prepare: (sql: string) => ({
+				bind: (...values: unknown[]) => ({
+					first: async <T>() => (sqlite.prepare(sql).get(...(values as (string | number)[])) ?? null) as T | null
+				})
+			})
+		};
+		const t0 = 1_800_000_000_000;
+		const results = await Promise.all(Array.from({ length: 12 }, () => hit(db, 'otp-verify:a@b.c', 10, 600, t0)));
+		expect(results.map((r) => r.count).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+		expect(results.filter((r) => r.allowed)).toHaveLength(10);
+		// Other keys are independent; the window resets after it ends.
+		expect((await hit(db, 'otp-verify:x@y.z', 10, 600, t0)).count).toBe(1);
+		expect(await hit(db, 'otp-verify:a@b.c', 10, 600, t0 + 600_000)).toEqual({ allowed: true, count: 1 });
+		expect((await hit(db, 'otp-verify:a@b.c', 10, 600, t0 + 600_001)).count).toBe(2);
+	});
+});
+
+describe('limit key hashing and expiry sweep', () => {
+	it('hashes limit keys and sweeps expired windows', async () => {
+		const { limitKey, hit, sweep } = await import('./limits.ts');
+		const key = await limitKey('otp-send', 'a@b.c');
+		expect(key).toMatch(/^otp-send:[0-9a-f]{64}$/);
+		expect(key).not.toContain('a@b.c');
+		expect(await limitKey('otp-send', 'a@b.c')).toBe(key);
+		expect(await limitKey('otp-verify', 'a@b.c')).not.toBe(key);
+
+		const sqliteModule: string = 'node:sqlite';
+		const { DatabaseSync } = (await import(/* @vite-ignore */ sqliteModule)) as {
+			DatabaseSync: new (path: string) => {
+				exec(sql: string): void;
+				prepare(sql: string): { get(...v: (string | number)[]): unknown };
+			};
+		};
+		const sqlite = new DatabaseSync(':memory:');
+		sqlite.exec('CREATE TABLE rate_limits (key text PRIMARY KEY NOT NULL, window_start integer NOT NULL, count integer NOT NULL)');
+		const db = {
+			prepare: (sql: string) => ({
+				bind: (...values: unknown[]) => ({
+					first: async <T>() => (sqlite.prepare(sql).get(...(values as (string | number)[])) ?? null) as T | null
+				})
+			})
+		};
+		const t0 = 1_800_000_000_000;
+		await hit(db, 'old', 5, 600, t0);
+		await hit(db, 'fresh', 5, 600, t0 + 3_000_000);
+		await sweep(db, 3600, t0 + 3_700_000);
+		const rows = sqlite.prepare('SELECT group_concat(key) AS k FROM rate_limits').get() as { k: string };
+		expect(rows.k).toBe('fresh');
+	});
+});
+
+describe('IPv6 rate-limit buckets', () => {
+	it('buckets IPv6 clients by /64 and IPv4 by address', async () => {
+		const { ipBucket } = await import('./limits.ts');
+		expect(ipBucket('2001:db8:1:2:aaaa:bbbb:cccc:dddd')).toBe('2001:db8:1:2::/64');
+		expect(ipBucket('2001:0db8:0001:0002::1')).toBe('2001:db8:1:2::/64');
+		expect(ipBucket('2001:db8:1:2::ffff')).toBe(ipBucket('2001:db8:1:2:1:2:3:4'));
+		expect(ipBucket('2001:db8::1')).toBe('2001:db8:0:0::/64');
+		expect(ipBucket('::1')).toBe('0:0:0:0::/64');
+		expect(ipBucket('::ffff:203.0.113.9')).toBe('203.0.113.9');
+		expect(ipBucket('203.0.113.9')).toBe('203.0.113.9');
+		expect(ipBucket(null)).toBe('unknown');
+		expect(ipBucket('2001:DB8:1:2::1')).toBe('2001:db8:1:2::/64');
+	});
+});
+
+describe('public title and unpublished changes', () => {
+	it('builds the public title from published content', async () => {
+		const { publicTitle, hasUnpublishedChanges } = await import('./invitations.ts');
+		const c = starterContent({ partner1: 'Meera', partner2: 'Arjun', date: '2027-03-20' });
+		expect(publicTitle(c)).toBe('Meera & Arjun');
+		// A stale headline never overrides the current names.
+		const renamed = { ...c, headline: { en: 'Meera & Arjun' }, hosts: { ...c.hosts, partner2: { name: { en: 'Karthik' } } } };
+		expect(publicTitle(renamed)).toBe('Meera & Karthik');
+		expect(publicTitle({ ...c, hosts: { partner1: c.hosts.partner1 } })).toBe('Meera');
+		const t = new Date('2027-01-01T00:00:00Z');
+		expect(hasUnpublishedChanges({ updatedAt: t, publishedVersion: t, publishedAt: t })).toBe(false);
+		expect(hasUnpublishedChanges({ updatedAt: new Date(t.getTime() + 1), publishedVersion: t, publishedAt: t })).toBe(true);
+		expect(hasUnpublishedChanges({ updatedAt: t, publishedVersion: null, publishedAt: null })).toBe(false);
+	});
+});

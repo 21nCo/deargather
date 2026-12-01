@@ -1,0 +1,136 @@
+# DearGather
+
+Beautiful, interactive invitation websites for weddings, engagements and other family celebrations, starting with Indian weddings. A host (or an AI agent through MCP) picks a template, fills in names, functions, venues, photos and music, previews it live, publishes one link for WhatsApp, and collects RSVPs per function.
+
+Live at **[deargather.co](https://deargather.co)**. See a [sample invitation](https://deargather.co/sample-meera-weds-karthik) (a fictional couple).
+
+- Four templates (Cinematic, Floral, Traditional, Minimal) on one content schema, with palettes, custom colours and fonts, and animation that respects reduced motion
+- Invitation text (names, functions, venues, story, welcome and closing) in several languages (English and nine Indian languages); guests switch with a tap
+- Per-function RSVPs with plus-ones and meal choices, a host dashboard and CSV export
+- Link-preview images, QR codes and a WhatsApp share message
+- An MCP server, so an AI agent can build an invitation; publishing always needs the host
+
+## Stack
+
+- SvelteKit 3 (Svelte 5 runes) + Tailwind 4, `@sveltejs/adapter-cloudflare`, running as a Cloudflare Worker
+- D1 (data), R2 (photos and music), KV (published-page cache)
+- zod schema for invitation content, shared by templates, the editor and the MCP server
+- Drizzle ORM on D1 (`src/lib/server/db/`); migrations in `migrations/`
+- Host sign-in with `authfn` + `@authfn/email-otp` (6-digit code or one-tap link by email), sessions in D1, emails via Cloudflare Email Service
+- MCP server on `@mcpfn/core`, OAuth sign-in for MCP clients with `@mcpfn/auth`, agent and OAuth tokens as authfn API keys (`@authfn/api-keys`)
+
+## Layout
+
+```
+src/lib/invitation/   content schema, i18n, time zones, calendar (.ics/Google), countdown, shared UI
+src/lib/templates/    one folder per template + registry; shared/ holds the data view, music and opening-gate helpers every template uses
+src/lib/server/       auth, database, invitations, mail, sample invitations, slug rules
+src/routes/[slug]/    public invitation page (?lang=te, ?gate=0 to skip the opening gate); samples at /sample-meera-weds-karthik(-floral|-traditional|-minimal)
+src/routes/login/     email sign-in (code entry + one-tap link at /login/verify)
+src/routes/dashboard/ host dashboard: create, publish/unpublish, delete; /dashboard/[id]/edit is the editor
+src/routes/api/       JSON endpoints (PUT /api/invitations/[id] autosaves the draft, version-checked; POST …/media uploads a photo or music file to R2)
+src/routes/media/     serves uploaded files from R2 (immutable, byte ranges)
+src/lib/editor/       editor form components (localized fields, sections)
+src/routes/preview/   owner-only preview of the working draft (?embed=1 receives live edits from the editor)
+src/routes/auth/      authfn routes (/auth/otp/send, /auth/otp/verify, /auth/sign-out, …)
+static/seed/          sample media (credits in static/seed/CREDITS.md)
+```
+
+## Develop
+
+Needs Node.js 22 (22.17 or later; CI uses 22) and pnpm 12 (`npm install -g pnpm@12.18.0`, the version in `package.json`; Corepack works only from version 0.34.5). Local development needs no Cloudflare account: Wrangler simulates D1, R2, KV and the Worker.
+
+```sh
+pnpm install
+pnpm db:migrate:local   # apply D1 migrations to the local database
+pnpm dev            # vite dev server
+pnpm check          # wrangler types --check + svelte-check
+pnpm test           # vitest
+pnpm build && pnpm preview   # production build on local workerd at :4173
+```
+
+Sample invitation: `/sample-meera-weds-karthik` (fictional couple).
+
+Locally, sign-in codes are printed to the terminal (`[dev mail] … code=…`) instead of being emailed (`EMAIL_DELIVERY=log`), and the RSVP form uses Cloudflare's always-pass Turnstile test key.
+
+### Brand files
+
+The logo, favicons, the home page's link-preview card and the host pages' colours come from a pinned version of the DearGather brand kit ([deargather/brand](https://cdn.21n.org/deargather/brand/)), not from files in this repository. `scripts/brand.mjs` (run by `pnpm dev`, `pnpm check`, `pnpm test` and `pnpm build`, or alone as `pnpm brand`) downloads them, checks each against the SHA-256 the pinned `files.json` lists, and writes `static/brand/`, `static/favicon.ico`, `src/lib/brand/host.css` (the host pages' colours) and `src/lib/brand/colors.ts` (the same colours as values, for HTML email), all git-ignored. Downloads are cached in `node_modules/.cache`, so it needs the network once per version. `DEARGATHER_BRAND_DIR=<folder>` reads the files from a local folder instead; the checksums still have to match. To move to a new version, change `VERSION` and `FILES_JSON_SHA256` in `scripts/brand.mjs`.
+
+`pnpm check:brand` (also in CI) fails if a brand file is committed or host-facing code (host pages, `src/lib/ui/`, `src/app.html`, host emails) hard-codes a brand colour; use the `--color-*` names from `src/routes/layout.css`, or `HOST_COLOURS` in email. Guest-facing code (invitation templates and pages, preview cards, the editor's design controls) chooses its own palettes and isn't checked.
+
+### Database changes
+
+- App tables: edit `src/lib/server/db/app-schema.ts`, then `pnpm db:generate` and commit the new file in `migrations/`.
+- Auth tables come from `src/lib/server/auth-app.ts`; after adding an authfn plugin run `pnpm auth:schema`, then `pnpm db:generate`.
+- `drizzle-orm` and `drizzle-kit` are pinned to exact versions that work together; upgrade them together.
+
+## Publishing and sharing
+
+- A published invitation lives at `/<slug>`. Hosts can change the slug on the invitation's dashboard page; the old link stops working at once (no redirect) and becomes free.
+- `/<slug>/og.png` is the link-preview image (1200×630 PNG): names, date and city in the template's colours and fonts, drawn with satori and resvg (WebAssembly) in the Worker. It needs the Workers Paid plan's CPU time. The page links it with `?v=<fingerprint>`, a request for the current fingerprint is kept in the edge cache, and a changed invitation gets a new URL so chat apps fetch the new card. Satori can't shape Indic scripts, so the card uses English names and leaves out text that exists only in another script.
+- The dashboard's "Send to guests" panel has the share message (editable, with WhatsApp and system share), the QR code (PNG/SVG download) and the preview card.
+
+## RSVPs
+
+- Guests reply on the invitation page (every template has the form when RSVP is on): coming or not per function, how many people (up to 1 + the host's plus-one limit), meal and a message. `POST /<slug>/rsvp` checks a Turnstile token, a per-network rate limit (60/hour per invitation, generous because guests share mobile-carrier IPs), the published invitation's functions and meal options, and the deadline (end of that day in the invitation's time zone). Sample invitations show the form but don't save.
+- Replies are keyed by phone number (normalised to E.164; 10-digit numbers are Indian): answering again with the same number replaces that household's reply. The answering device gets an httpOnly cookie (`dg_rsvp_<invitation id>`, only a hash is stored) so it can see and change its reply; `GET /<slug>/rsvp` returns nothing else, so the page itself stays cacheable.
+- Hosts see headcounts per function, meal totals and the guest list at `/dashboard/<id>/rsvps`, can remove a reply, and download a CSV (formula-safe, UTF-8 with BOM). Replies are deleted with the invitation (foreign key cascade). An invitation takes at most 3,000 replies.
+- Turnstile: `TURNSTILE_SITE_KEY` var (Cloudflare's always-pass test key locally) and the `TURNSTILE_SECRET` Worker secret in deployed environments.
+
+## AI agents (MCP)
+
+- The server is `@mcpfn/core` at `/mcp` (MCP Streamable HTTP, stateless JSON responses), behind `@mcpfn/auth`'s resource-server check. Requests from other sites' pages are refused (Origin check); 600 calls per token (or connected app) per hour, each message of a batch counted.
+- **Sign-in (OAuth 2.1, recommended):** clients find `/.well-known/oauth-protected-resource/mcp` and `/.well-known/oauth-authorization-server`, register themselves (`/oauth/register`, public clients with PKCE), and send the host to `/oauth/authorize`, which forwards to the consent page `/oauth/consent` (signed-in host, re-validated, can't be framed). Allowing issues a one-minute single-use code; `/oauth/token` exchanges it for a one-hour access token and a 30-day rotating refresh token. Each connection is a grant (`oauth_grants`, up to 20 per host) listed on `/dashboard/agents`, where the host can disconnect it. Code (`src/lib/server/oauth.ts`): `@mcpfn/auth` handles metadata, registration checks, request validation and the token endpoint; DearGather supplies the client registry, consent, codes and tokens.
+- **Personal tokens:** for clients that can't sign in, hosts create tokens on `/dashboard/agents` (shown once; up to 20 per host; revocable) and send `Authorization: Bearer dg_…`.
+- All credentials (personal tokens, OAuth access and refresh tokens) are authfn API keys (`authfn_api_keys`: hashed, with expiry and revocation; scope `deargather:mcp`), told apart by `metadata.kind` (`src/lib/server/agent-tokens.ts`). Refresh tokens don't work at `/mcp`.
+- SvelteKit's built-in cross-site form check can't exempt single routes, so it's off and `src/hooks.server.ts` applies the same rule (`src/lib/server/csrf.ts`), exempting only `/oauth/token` and `/oauth/revoke`, which apps post to from their own servers.
+- Tools (`src/lib/server/mcp/tools.ts`): `list_templates`, `get_content_schema`, `list_invitations`, `get_invitation`, `create_invitation`, `update_invitation` (JSON Merge Patch on content/design, checked against the schema, version-checked against the editor), `list_theme_options` / `set_theme` (custom colours and fonts, contrast-checked; corners, decorations and opening), `upsert_event` / `remove_event`, `upload_asset` (https URL or base64, same checks and quota as the editor), `get_preview` (summary plus the link-preview card as an image), `get_rsvp_summary` (never includes phone numbers), `request_publish`.
+- Agents can't publish, unpublish or delete. `request_publish` emails the host and shows a banner on the invitation (and a badge in the list); publishing or dismissing clears it.
+
+## Self-hosting
+
+DearGather runs on one Cloudflare Worker. To run your own copy:
+
+1. Create a D1 database, an R2 bucket and a KV namespace in your Cloudflare account, a Turnstile widget for your hostname, and an Email Service sending domain for sign-in mail.
+2. In `wrangler.jsonc`, copy the `env.production` block (it and `env.dev` describe the hosted deargather.co) to a new environment, keep every binding and var, and replace the values with yours: `name`, `account_id`, `routes`, the D1 `database_name` and `database_id`, the R2 `bucket_name`, the KV `id`, the `send_email` sender, and the vars (`PUBLIC_ORIGIN`, `MAIL_FROM`, `ALIAS_HOSTS`, `TURNSTILE_SITE_KEY`; keep `EMAIL_DELIVERY` as `email` and `READ_ONLY` empty). Set the top-level `account_id`, which only stops a bare `wrangler` command from reaching another account, to yours. `src/lib/server/environments.test.ts` checks the hosted deployment's layout, so change it to match yours.
+3. Run `pnpm gen` to refresh `worker-configuration.d.ts`, then apply the migrations and deploy:
+
+   ```sh
+   npx wrangler d1 migrations apply DB --remote --env <env>
+   pnpm build && npx wrangler deploy --env <env>
+   npx wrangler secret put TURNSTILE_SECRET --env <env>   # after the first deploy creates the Worker
+   ```
+
+The link-preview image (`/<slug>/og.png`) needs the Workers Paid plan's CPU time. Sign-in codes go out through Cloudflare Email Service: check its current [plan limits](https://developers.cloudflare.com/email-service/), since on the free plan it may deliver only to verified addresses, which is enough for private testing but not for other hosts. `TURNSTILE_SECRET` is the only secret.
+
+## Deploying deargather.co
+
+The maintainers deploy deargather.co by hand from the `dev` and `production` environments in `wrangler.jsonc`; each environment's `routes` say which hostnames it serves. CI only runs the checks.
+
+```sh
+pnpm db:migrate:dev # apply migrations to the dev D1 database
+pnpm deploy:dev     # build + wrangler deploy --env dev
+pnpm db:migrate:prod
+pnpm deploy:prod    # build + wrangler deploy --env production
+```
+
+`READ_ONLY=1` (`wrangler deploy --env <env> --var READ_ONLY:1`) turns away every request that could change data, with a 503, for example while the database is being moved.
+
+Uploaded photos and music live in the `MEDIA` R2 bucket under `inv/<invitation id>/<random>.<ext>`. Photos are resized in the browser (max 2000px, JPEG) before upload; the server accepts only JPEG, PNG, WebP, MP3 and M4A, identified by their bytes. Each invitation may hold up to 300 files / 250 MB: every stored file has a row in `media_files`, and a file is recorded within the quota (one atomic statement) before it is stored. When an upload would go over, files uploaded over a week ago that neither the draft nor the published version uses are deleted first. Deleting an invitation deletes its files.
+
+Extra hosts listed in the `ALIAS_HOSTS` var redirect (308, same path) to `PUBLIC_ORIGIN`.
+
+Sign-in emails are sent from the `MAIL_FROM` address through the `EMAIL` (`send_email`) binding; the sending domain must be onboarded in Email Service on the account.
+
+After changing `wrangler.jsonc`, run `pnpm gen` to refresh `worker-configuration.d.ts`.
+
+## Contributing and security
+
+Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Please report security problems privately as [SECURITY.md](SECURITY.md) describes, not in a public issue.
+
+## License
+
+DearGather is free software under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). If you run a modified version as a network service, you must offer its users the source of your version.
+
+Sample photos are from Unsplash and the sample music is CC0; see [static/seed/CREDITS.md](static/seed/CREDITS.md).

@@ -1,0 +1,1 @@
+ALTER TABLE `invitations` ADD `last_save_id` text;
