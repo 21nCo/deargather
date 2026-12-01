@@ -2,7 +2,10 @@
 	export function openingHeadingNeedsScroll(heading?: HTMLElement) {
 		if (!heading || !window.matchMedia('(max-width: 40rem)').matches) return false;
 		const { top, bottom } = heading.getBoundingClientRect();
-		return top < -1 || bottom > window.innerHeight + 1;
+		// Cinematic translates the heading until its entrance animation finishes.
+		const transform = getComputedStyle(heading).transform;
+		const entranceOffset = transform === 'none' ? 0 : new DOMMatrixReadOnly(transform).m42;
+		return top - entranceOffset < -1 || bottom - entranceOffset > window.innerHeight + 1;
 	}
 
 	export function focusOpeningHeading(heading: HTMLElement | undefined, scroll: boolean) {
