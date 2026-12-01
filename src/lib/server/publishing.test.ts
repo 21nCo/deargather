@@ -32,6 +32,14 @@ describe('share message', () => {
 		expect(msg.endsWith('Open the invitation: https://deargather.co/meera-weds-karthik')).toBe(true);
 	});
 
+	it('names the engagement in the message', () => {
+		const c = content();
+		c.occasion = 'engagement';
+		expect(shareMessage(c, 'https://example.com/test-engagement')).toContain(
+			"You're invited to the engagement of Meera & Karthik"
+		);
+	});
+
 	it('adds the city of the main venue', () => {
 		const c = invitationContentSchema.parse({
 			...content(),
@@ -49,6 +57,20 @@ describe('share message', () => {
 });
 
 describe('link preview card', () => {
+	it('names the engagement on the card', () => {
+		const c = content();
+		c.occasion = 'engagement';
+		expect(ogText(c).label).toBe('You are invited to the engagement of');
+	});
+
+	it('uses a standalone engagement label when the names cannot be rendered', () => {
+		const c = content();
+		c.occasion = 'engagement';
+		c.hosts.partner1.name = { te: 'మీరా' };
+		c.hosts.partner2 = { name: { te: 'కార్తీక్' } };
+		expect(ogText(c)).toMatchObject({ label: 'Engagement invitation', names: "You're invited" });
+	});
+
 	it('uses English text and leaves out text only in another script', () => {
 		const c = content();
 		c.hosts.partner1.name = { te: 'మీరా', en: 'Meera' };

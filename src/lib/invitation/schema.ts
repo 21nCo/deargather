@@ -122,11 +122,12 @@ function isTimeZone(tz: string): boolean {
 }
 
 export const INVOCATIONS = ['none', 'ganesha', 'om', 'bismillah', 'ik-onkar', 'cross', 'custom'] as const;
+export const OCCASIONS = ['wedding', 'engagement', 'celebration'] as const;
 
 export const invitationContentSchema = z
 	.object({
 		version: z.literal(1).default(1),
-		occasion: z.enum(['wedding', 'engagement', 'celebration']).default('wedding'),
+		occasion: z.enum(OCCASIONS).default('wedding'),
 		languages: z
 			.object({
 				default: langSchema.default('en'),
