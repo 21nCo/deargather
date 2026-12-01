@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import type { Lang } from '../schema.ts';
 	import LanguageSwitch from './LanguageSwitch.svelte';
 	import MusicToggle from './MusicToggle.svelte';
@@ -7,31 +8,39 @@
 		lang,
 		languages,
 		music,
-		locked
+		locked,
+		children
 	}: {
 		lang: Lang;
 		languages: Lang[];
 		music?: { playing: boolean; toggle: () => void };
 		locked: boolean;
+		children: Snippet;
 	} = $props();
+
+	const hasControls = $derived(languages.length > 1 || music !== undefined);
 </script>
 
-{#if languages.length > 1 || music}
-	<div class="controls" inert={locked}>
-		{#if languages.length > 1}
-			<div class="language">
-				<LanguageSwitch {lang} available={languages} />
-			</div>
-		{/if}
-		{#if music}
-			<div class="playback">
-				<MusicToggle playing={music.playing} {lang} ontoggle={music.toggle} />
-			</div>
-		{/if}
-	</div>
-{/if}
+<div class="opening" class:with-controls={hasControls}>
+	{#if hasControls}
+		<div class="controls" inert={locked}>
+			{#if languages.length > 1}
+				<div class="language">
+					<LanguageSwitch {lang} available={languages} />
+				</div>
+			{/if}
+			{#if music}
+				<div class="playback">
+					<MusicToggle playing={music.playing} {lang} ontoggle={music.toggle} />
+				</div>
+			{/if}
+		</div>
+	{/if}
+	{@render children()}
+</div>
 
 <style>
+	.opening,
 	.controls {
 		display: contents;
 	}
@@ -50,6 +59,15 @@
 		right: 1rem;
 	}
 	@media (max-width: 40rem) {
+		.opening.with-controls {
+			display: grid;
+			grid-template-rows: auto minmax(min-content, 1fr);
+			min-block-size: var(--guest-opening-min-height, 100svh);
+			--guest-hero-height: auto;
+			--guest-hero-min-height: min-content;
+			--guest-hero-top-padding: 2rem;
+			--guest-hero-copy-bottom: clamp(2rem, 10svh, 5rem);
+		}
 		.controls {
 			display: flex;
 			align-items: flex-start;

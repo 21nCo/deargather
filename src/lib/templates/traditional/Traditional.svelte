@@ -14,7 +14,7 @@
 	import Toran from './Toran.svelte';
 	import Kolam from './Kolam.svelte';
 	import Lamp from './Lamp.svelte';
-	import GuestControls from '#lib/invitation/components/GuestControls.svelte';
+	import GuestOpening from '#lib/invitation/components/GuestOpening.svelte';
 	import CalendarMenu from '#lib/invitation/components/CalendarMenu.svelte';
 	import Rsvp from '#lib/invitation/components/Rsvp.svelte';
 	import Lightbox from '#lib/invitation/components/Lightbox.svelte';
@@ -90,31 +90,32 @@
 		<audio bind:this={music.audio} src={c.music.src} loop preload="none" onpause={() => (music.playing = false)} onplay={() => (music.playing = true)}></audio>
 	{/if}
 
-	<GuestControls {lang} languages={props.hideLanguageSwitch ? [] : c.languages.available} music={c.music ? music : undefined} {locked} />
+	<GuestOpening {lang} languages={props.hideLanguageSwitch ? [] : c.languages.available} music={c.music ? music : undefined} {locked}>
 
-	<!-- HERO -->
-	<header class="hero" inert={locked}>
-		<Toran class="hero-toran" />
-		<div class="hero-inner">
-			{#if view.invocation}<p class="invocation s1">{view.invocation}</p>{/if}
-			{#if c.cover}
-				<div class="arch s2">
-					<img src={c.cover.src} alt={c.cover.alt ?? ''} style:object-position={focal(c.cover)} fetchpriority="high" />
-				</div>
-			{/if}
-			<p class="kicker s3">{view.occasionLine}</p>
-			<h1 class="names" tabindex="-1" bind:this={namesEl}>
-				<span class="name s4">{view.name1}</span>
-				{#if view.name2}
-					<span class="amp s5" aria-label="and">&amp;</span>
-					<span class="name s6">{view.name2}</span>
+		<!-- HERO -->
+		<header class="hero" inert={locked}>
+			<Toran class="hero-toran" />
+			<div class="hero-inner">
+				{#if view.invocation}<p class="invocation s1">{view.invocation}</p>{/if}
+				{#if c.cover}
+					<div class="arch s2">
+						<img src={c.cover.src} alt={c.cover.alt ?? ''} style:object-position={focal(c.cover)} fetchpriority="high" />
+					</div>
 				{/if}
-			</h1>
-			<p class="date s7">{longDate}</p>
-			{#if view.city}<p class="city s7">{view.city}</p>{/if}
-		</div>
-		<Kolam class="hero-kolam" />
-	</header>
+				<p class="kicker s3">{view.occasionLine}</p>
+				<h1 class="names" tabindex="-1" bind:this={namesEl}>
+					<span class="name s4">{view.name1}</span>
+					{#if view.name2}
+						<span class="amp s5" aria-label="and">&amp;</span>
+						<span class="name s6">{view.name2}</span>
+					{/if}
+				</h1>
+				<p class="date s7">{longDate}</p>
+				{#if view.city}<p class="city s7">{view.city}</p>{/if}
+			</div>
+			<Kolam class="hero-kolam" />
+		</header>
+	</GuestOpening>
 
 	<main inert={locked}>
 		<!-- WELCOME -->
@@ -452,7 +453,7 @@
 	/* ---------- hero ---------- */
 	.hero {
 		position: relative;
-		min-height: 100svh;
+		min-height: var(--guest-hero-min-height, 100svh);
 		display: grid;
 		place-items: center;
 		padding: 6.5rem 1.5rem 4.5rem;
