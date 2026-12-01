@@ -6,7 +6,7 @@
 //                                               (`pnpm deploy:dev`), so the deploy uses exactly the config that was
 //                                               checked. Any other argument is refused, so no flag can change the
 //                                               routes after the check.
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { copyFileSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { devPatterns, productionHostsInDev, readEnv } from "./dev-hosts.mjs";
@@ -31,14 +31,28 @@ function check(path) {
 }
 
 // Runs a program without a shell, so no platform's command shims or quoting are involved: a JavaScript entry point
-// with this Node, anything else (such as pnpm's native binary) directly.
+// with this Node, anything else (such as pnpm's native binary) directly. Ctrl-C or SIGTERM is passed on to it, and
+// this script exits non-zero once it has stopped, so the exit handler below still runs.
 function run(program, programArgs) {
   const js = /\.[cm]?js$/.test(program);
-  const result = spawnSync(js ? process.execPath : program, js ? [program, ...programArgs] : programArgs, {
-    stdio: "inherit",
+  return new Promise((resolve) => {
+    const child = spawn(js ? process.execPath : program, js ? [program, ...programArgs] : programArgs, {
+      stdio: "inherit",
+    });
+    const forward = (signal) => child.kill(signal);
+    process.on("SIGINT", forward);
+    process.on("SIGTERM", forward);
+    child.on("error", (error) => {
+      console.error(`Could not run ${program}: ${error.message}`);
+      process.exit(1);
+    });
+    child.on("exit", (code) => {
+      process.off("SIGINT", forward);
+      process.off("SIGTERM", forward);
+      if (code !== 0) process.exit(code ?? 1);
+      resolve();
+    });
   });
-  if (result.error) console.error(`Could not run ${program}: ${result.error.message}`);
-  if (result.status !== 0) process.exit(result.status ?? 1);
 }
 
 check(configPath);
@@ -49,13 +63,13 @@ if (deploy) {
     console.error("Run this through pnpm (`pnpm deploy:dev`), which provides the build command.");
     process.exit(1);
   }
-  run(pnpm, ["run", "build"]);
+  await run(pnpm, ["run", "build"]);
   // Beside wrangler.jsonc, so the paths in it resolve the same way. Removed on any exit.
   const snapshot = fileURLToPath(new URL(`../.wrangler-deploy-dev-${process.pid}.jsonc`, import.meta.url));
   process.on("exit", () => rmSync(snapshot, { force: true }));
   copyFileSync(configPath, snapshot);
   check(snapshot);
-  run(fileURLToPath(new URL("../node_modules/wrangler/bin/wrangler.js", import.meta.url)), [
+  await run(fileURLToPath(new URL("../node_modules/wrangler/bin/wrangler.js", import.meta.url)), [
     "deploy",
     "--env",
     "dev",
