@@ -23,4 +23,10 @@ describe('venue directions', () => {
 		const { body } = render(DirectionsMenu, { props: { ...venue, address: ' ' } });
 		expect(body).not.toContain('Directions');
 	});
+
+	it('keeps Apple Maps available when the address exceeds the Google Maps URL limit', () => {
+		const { body } = render(DirectionsMenu, { props: { ...venue, address: 'తెలుగు'.repeat(50) } });
+		expect(body).toContain('Apple Maps');
+		expect(body).not.toContain('Google Maps');
+	});
 });

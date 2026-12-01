@@ -34,11 +34,19 @@ describe('venue search links', () => {
 		const address = '123 Sparrow Ln #4, Larkswell, TX 78701';
 		const query = `${name}, ${address}`;
 		const links = venueMapLinks(name, address);
-		const google = new URL(links.google);
+		const google = new URL(links.google ?? '');
 		const apple = new URL(links.apple);
 		expect(`${google.origin}${google.pathname}`).toBe('https://www.google.com/maps/search/');
 		expect([...google.searchParams]).toEqual([['api', '1'], ['query', query]]);
 		expect(`${apple.origin}${apple.pathname}`).toBe('https://maps.apple.com/');
 		expect([...apple.searchParams]).toEqual([['q', query]]);
+	});
+
+	it('searches for the address alone when the full Google URL is too long', () => {
+		const name = 'తెలుగు'.repeat(50);
+		const address = '123 Sparrow Ln, Larkswell, TX 78701';
+		const links = venueMapLinks(name, address);
+		expect(new URL(links.google ?? '').searchParams.get('query')).toBe(address);
+		expect(new URL(links.apple).searchParams.get('q')).toBe(`${name}, ${address}`);
 	});
 });

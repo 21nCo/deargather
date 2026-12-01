@@ -20,7 +20,9 @@
 	<details>
 		<summary class={cls}><MapPinIcon size={15} />{ui('directions', lang)}</summary>
 		<ul>
-			<li><a href={maps.google} target="_blank" rel="noopener noreferrer">Google Maps</a></li>
+			{#if maps.google}
+				<li><a href={maps.google} target="_blank" rel="noopener noreferrer">Google Maps</a></li>
+			{/if}
 			<li><a href={maps.apple} target="_blank" rel="noopener noreferrer">Apple Maps</a></li>
 		</ul>
 	</details>

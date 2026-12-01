@@ -18,11 +18,16 @@ export function venueCity(city: string, address: string): string {
 	return part?.replace(/(?:\s*-\s*|\s+)\d{6}$/, '') ?? '';
 }
 
+// https://developers.google.com/maps/documentation/urls/get-started#constructing-valid-urls
+const GOOGLE_MAPS_MAX_URL_LENGTH = 2048;
+
 export function venueMapLinks(name: string, address: string) {
-	const query = [name.trim(), address.trim()].filter(Boolean).join(', ');
+	const addressText = address.trim();
+	const query = [name.trim(), addressText].filter(Boolean).join(', ');
 	const google = new URL('https://www.google.com/maps/search/?api=1');
 	google.searchParams.set('query', query);
+	if (google.href.length > GOOGLE_MAPS_MAX_URL_LENGTH) google.searchParams.set('query', addressText);
 	const apple = new URL('https://maps.apple.com/');
 	apple.searchParams.set('q', query);
-	return { google: google.href, apple: apple.href };
+	return { google: google.href.length <= GOOGLE_MAPS_MAX_URL_LENGTH ? google.href : undefined, apple: apple.href };
 }
