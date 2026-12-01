@@ -678,6 +678,9 @@
 	}
 
 	@media (max-width: 40rem) {
+		.foot {
+			align-items: center;
+		}
 		.made {
 			display: inline-flex;
 			align-items: center;
