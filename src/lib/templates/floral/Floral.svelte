@@ -11,8 +11,7 @@
 	import Envelope from './Envelope.svelte';
 	import Blossom from './Blossom.svelte';
 	import Spray from './Spray.svelte';
-	import MusicToggle from '#lib/invitation/components/MusicToggle.svelte';
-	import LanguageSwitch from '#lib/invitation/components/LanguageSwitch.svelte';
+	import GuestOpening, { focusOpeningHeading, openingHeadingNeedsScroll } from '#lib/invitation/components/GuestOpening.svelte';
 	import CalendarMenu from '#lib/invitation/components/CalendarMenu.svelte';
 	import Rsvp from '#lib/invitation/components/Rsvp.svelte';
 	import Lightbox from '#lib/invitation/components/Lightbox.svelte';
@@ -46,10 +45,11 @@
 	let rootEl = $state<HTMLElement>();
 
 	async function onOpen() {
+		const scroll = openingHeadingNeedsScroll(namesEl);
 		opened = true;
-		if (c.music) music.play(0.5);
+		if (c.music && !scroll) music.play(0.5);
 		await tick();
-		namesEl?.focus({ preventScroll: true });
+		focusOpeningHeading(namesEl, scroll);
 	}
 	$effect(() => {
 		if (skipGate) opened = true;
@@ -96,45 +96,37 @@
 		<audio bind:this={music.audio} src={c.music.src} loop preload="none" onpause={() => (music.playing = false)} onplay={() => (music.playing = true)}></audio>
 	{/if}
 
-	{#if !props.hideLanguageSwitch}
-		<div class="chrome" inert={locked}>
-			<LanguageSwitch {lang} available={c.languages.available} />
-		</div>
-	{/if}
-	{#if c.music}
-		<div class="chrome-bottom" inert={locked}>
-			<MusicToggle playing={music.playing} {lang} ontoggle={music.toggle} />
-		</div>
-	{/if}
+	<GuestOpening {lang} languages={props.hideLanguageSwitch ? [] : c.languages.available} music={c.music ? music : undefined} {locked}>
 
-	<!-- HERO -->
-	<header class="hero" inert={locked}>
-		<Spray class="corner tl" />
-		<Spray class="corner br" flip="xy" />
-		<div class="hero-inner">
-			{#if view.invocation}<p class="invocation s1">{view.invocation}</p>{/if}
-			{#if c.cover}
-				<div class="wreath s2">
-					<div class="portrait">
-						<img src={c.cover.src} alt={c.cover.alt ?? ''} style:object-position={focal(c.cover)} fetchpriority="high" />
+		<!-- HERO -->
+		<header class="hero" inert={locked}>
+			<Spray class="corner tl" />
+			<Spray class="corner br" flip="xy" />
+			<div class="hero-inner">
+				{#if view.invocation}<p class="invocation s1">{view.invocation}</p>{/if}
+				{#if c.cover}
+					<div class="wreath s2">
+						<div class="portrait">
+							<img src={c.cover.src} alt={c.cover.alt ?? ''} style:object-position={focal(c.cover)} fetchpriority="high" />
+						</div>
+						<Blossom class="wreath-bloom a" />
+						<Blossom class="wreath-bloom b" tone={2} petals={6} />
+						<Blossom class="wreath-bloom c" />
 					</div>
-					<Blossom class="wreath-bloom a" />
-					<Blossom class="wreath-bloom b" tone={2} petals={6} />
-					<Blossom class="wreath-bloom c" />
-				</div>
-			{/if}
-			<p class="kicker s3">{view.occasionLine}</p>
-			<h1 class="names" tabindex="-1" bind:this={namesEl}>
-				<span class="name s4">{view.name1}</span>
-				{#if view.name2}
-					<span class="amp s5" aria-label="and">&amp;</span>
-					<span class="name s6">{view.name2}</span>
 				{/if}
-			</h1>
-			<p class="date s7">{longDate}</p>
-			{#if view.city}<p class="city s7">{view.city}</p>{/if}
-		</div>
-	</header>
+				<p class="kicker s3">{view.occasionLine}</p>
+				<h1 class="names" tabindex="-1" bind:this={namesEl}>
+					<span class="name s4">{view.name1}</span>
+					{#if view.name2}
+						<span class="amp s5" aria-label="and">&amp;</span>
+						<span class="name s6">{view.name2}</span>
+					{/if}
+				</h1>
+				<p class="date s7">{longDate}</p>
+				{#if view.city}<p class="city s7">{view.city}</p>{/if}
+			</div>
+		</header>
+	</GuestOpening>
 
 	<main inert={locked}>
 		<!-- WELCOME -->
@@ -442,19 +434,6 @@
 			transform 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) var(--reveal-delay, 0ms);
 	}
 
-	.chrome {
-		position: fixed;
-		top: max(0.9rem, env(safe-area-inset-top));
-		right: 0.9rem;
-		max-inline-size: calc(100% - 1.8rem);
-		z-index: 45;
-	}
-	.chrome-bottom {
-		position: fixed;
-		bottom: max(1rem, env(safe-area-inset-bottom));
-		right: 1rem;
-		z-index: 45;
-	}
 
 	.label {
 		margin: 0 0 0.4rem;
@@ -476,10 +455,10 @@
 	/* ---------- hero ---------- */
 	.hero {
 		position: relative;
-		min-height: 100svh;
+		min-height: var(--guest-hero-min-height, 100svh);
 		display: grid;
 		place-items: center;
-		padding: 5rem 1.5rem 4rem;
+		padding: var(--guest-hero-top-padding, 5rem) 1.5rem 4rem;
 		overflow: hidden;
 		background: radial-gradient(90% 70% at 50% 40%, var(--fl-paper) 0%, var(--fl-bg) 70%);
 	}
@@ -510,9 +489,9 @@
 	}
 	.wreath {
 		position: relative;
-		width: clamp(190px, 52vw, 260px);
+		width: min(clamp(190px, 52vw, 260px), var(--guest-hero-portrait-width, 260px));
 		aspect-ratio: 1;
-		margin: 0 auto 1.8rem;
+		margin: 0 auto var(--guest-hero-detail-gap, 1.8rem);
 	}
 	.portrait {
 		position: absolute;

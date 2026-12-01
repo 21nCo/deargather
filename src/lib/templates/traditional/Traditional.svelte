@@ -15,8 +15,7 @@
 	import Toran from './Toran.svelte';
 	import Kolam from './Kolam.svelte';
 	import Lamp from './Lamp.svelte';
-	import MusicToggle from '#lib/invitation/components/MusicToggle.svelte';
-	import LanguageSwitch from '#lib/invitation/components/LanguageSwitch.svelte';
+	import GuestOpening, { focusOpeningHeading, openingHeadingNeedsScroll } from '#lib/invitation/components/GuestOpening.svelte';
 	import CalendarMenu from '#lib/invitation/components/CalendarMenu.svelte';
 	import Rsvp from '#lib/invitation/components/Rsvp.svelte';
 	import Lightbox from '#lib/invitation/components/Lightbox.svelte';
@@ -50,10 +49,11 @@
 	let rootEl = $state<HTMLElement>();
 
 	async function onOpen() {
+		const scroll = openingHeadingNeedsScroll(namesEl);
 		opened = true;
-		if (c.music) music.play(0.5);
+		if (c.music && !scroll) music.play(0.5);
 		await tick();
-		namesEl?.focus({ preventScroll: true });
+		focusOpeningHeading(namesEl, scroll);
 	}
 	$effect(() => {
 		if (skipGate) opened = true;
@@ -93,40 +93,32 @@
 		<audio bind:this={music.audio} src={c.music.src} loop preload="none" onpause={() => (music.playing = false)} onplay={() => (music.playing = true)}></audio>
 	{/if}
 
-	{#if !props.hideLanguageSwitch}
-		<div class="chrome" inert={locked}>
-			<LanguageSwitch {lang} available={c.languages.available} />
-		</div>
-	{/if}
-	{#if c.music}
-		<div class="chrome-bottom" inert={locked}>
-			<MusicToggle playing={music.playing} {lang} ontoggle={music.toggle} />
-		</div>
-	{/if}
+	<GuestOpening {lang} languages={props.hideLanguageSwitch ? [] : c.languages.available} music={c.music ? music : undefined} {locked}>
 
-	<!-- HERO -->
-	<header class="hero" inert={locked}>
-		<Toran class="hero-toran" />
-		<div class="hero-inner">
-			{#if view.invocation}<p class="invocation s1">{view.invocation}</p>{/if}
-			{#if c.cover}
-				<div class="arch s2">
-					<img src={c.cover.src} alt={c.cover.alt ?? ''} style:object-position={focal(c.cover)} fetchpriority="high" />
-				</div>
-			{/if}
-			<p class="kicker s3">{view.occasionLine}</p>
-			<h1 class="names" tabindex="-1" bind:this={namesEl}>
-				<span class="name s4">{view.name1}</span>
-				{#if view.name2}
-					<span class="amp s5" aria-label="and">&amp;</span>
-					<span class="name s6">{view.name2}</span>
+		<!-- HERO -->
+		<header class="hero" inert={locked}>
+			<Toran class="hero-toran" />
+			<div class="hero-inner">
+				{#if view.invocation}<p class="invocation s1">{view.invocation}</p>{/if}
+				{#if c.cover}
+					<div class="arch s2">
+						<img src={c.cover.src} alt={c.cover.alt ?? ''} style:object-position={focal(c.cover)} fetchpriority="high" />
+					</div>
 				{/if}
-			</h1>
-			<p class="date s7">{longDate}</p>
-			{#if view.city}<p class="city s7">{view.city}</p>{/if}
-		</div>
-		<Kolam class="hero-kolam" />
-	</header>
+				<p class="kicker s3">{view.occasionLine}</p>
+				<h1 class="names" tabindex="-1" bind:this={namesEl}>
+					<span class="name s4">{view.name1}</span>
+					{#if view.name2}
+						<span class="amp s5" aria-label="and">&amp;</span>
+						<span class="name s6">{view.name2}</span>
+					{/if}
+				</h1>
+				<p class="date s7">{longDate}</p>
+				{#if view.city}<p class="city s7">{view.city}</p>{/if}
+			</div>
+			<Kolam class="hero-kolam" />
+		</header>
+	</GuestOpening>
 
 	<main inert={locked}>
 		<!-- WELCOME -->
@@ -422,19 +414,6 @@
 			transform 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) var(--reveal-delay, 0ms);
 	}
 
-	.chrome {
-		position: fixed;
-		top: max(0.9rem, env(safe-area-inset-top));
-		right: 0.9rem;
-		max-inline-size: calc(100% - 1.8rem);
-		z-index: 45;
-	}
-	.chrome-bottom {
-		position: fixed;
-		bottom: max(1rem, env(safe-area-inset-bottom));
-		right: 1rem;
-		z-index: 45;
-	}
 
 	.label {
 		margin: 0 0 0.4rem;
@@ -477,10 +456,10 @@
 	/* ---------- hero ---------- */
 	.hero {
 		position: relative;
-		min-height: 100svh;
+		min-height: var(--guest-hero-min-height, 100svh);
 		display: grid;
 		place-items: center;
-		padding: 6.5rem 1.5rem 4.5rem;
+		padding: var(--guest-hero-traditional-top, 6.5rem) 1.5rem var(--guest-hero-traditional-bottom, 4.5rem);
 		background:
 			radial-gradient(80% 60% at 50% 35%, color-mix(in srgb, var(--tr-silk) 70%, #000) 0%, var(--tr-deep) 100%);
 		color: var(--tr-on-silk);
@@ -505,16 +484,16 @@
 		text-align: center;
 	}
 	.invocation {
-		margin: 0 0 1.4rem;
+		margin: 0 0 min(1.4rem, var(--guest-hero-detail-gap, 1.4rem));
 		font-family: var(--tr-display);
 		font-size: 1.05rem;
 		letter-spacing: 0.14em;
 		color: var(--tr-gold-2);
 	}
 	.arch {
-		width: clamp(200px, 56vw, 280px);
+		width: min(clamp(200px, 56vw, 280px), var(--guest-hero-portrait-width, 280px));
 		aspect-ratio: 4 / 5;
-		margin: 0 auto 1.8rem;
+		margin: 0 auto var(--guest-hero-detail-gap, 1.8rem);
 		border-radius: 50% 50% 0.6rem 0.6rem / 36% 36% 0.6rem 0.6rem;
 		overflow: hidden;
 		border: 3px solid var(--tr-gold);

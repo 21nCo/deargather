@@ -53,4 +53,17 @@
 		background: var(--inv-accent, currentColor);
 		color: var(--inv-on-accent, #000);
 	}
+	@media (max-width: 40rem) {
+		.langs {
+			max-inline-size: 100%;
+			border-radius: 1.75rem;
+		}
+		a {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			min-inline-size: 44px;
+			min-block-size: 44px;
+		}
+	}
 </style>

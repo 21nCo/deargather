@@ -8,8 +8,7 @@
 	import '@fontsource/noto-serif-devanagari/400.css';
 
 	import Cover from './Cover.svelte';
-	import MusicToggle from '#lib/invitation/components/MusicToggle.svelte';
-	import LanguageSwitch from '#lib/invitation/components/LanguageSwitch.svelte';
+	import GuestOpening, { focusOpeningHeading, openingHeadingNeedsScroll } from '#lib/invitation/components/GuestOpening.svelte';
 	import CalendarMenu from '#lib/invitation/components/CalendarMenu.svelte';
 	import Rsvp from '#lib/invitation/components/Rsvp.svelte';
 	import Lightbox from '#lib/invitation/components/Lightbox.svelte';
@@ -42,10 +41,11 @@
 	let rootEl = $state<HTMLElement>();
 
 	async function onOpen() {
+		const scroll = openingHeadingNeedsScroll(namesEl);
 		opened = true;
-		if (c.music) music.play(0.45);
+		if (c.music && !scroll) music.play(0.45);
 		await tick();
-		namesEl?.focus({ preventScroll: true });
+		focusOpeningHeading(namesEl, scroll);
 	}
 	$effect(() => {
 		if (skipGate) opened = true;
@@ -84,36 +84,28 @@
 		<audio bind:this={music.audio} src={c.music.src} loop preload="none" onpause={() => (music.playing = false)} onplay={() => (music.playing = true)}></audio>
 	{/if}
 
-	{#if !props.hideLanguageSwitch}
-		<div class="chrome" inert={locked}>
-			<LanguageSwitch {lang} available={c.languages.available} />
-		</div>
-	{/if}
-	{#if c.music}
-		<div class="chrome-bottom" inert={locked}>
-			<MusicToggle playing={music.playing} {lang} ontoggle={music.toggle} />
-		</div>
-	{/if}
+	<GuestOpening {lang} languages={props.hideLanguageSwitch ? [] : c.languages.available} music={c.music ? music : undefined} {locked}>
 
-	<!-- HERO -->
-	<header class="hero" inert={locked}>
-		<div class="hero-copy">
-			{#if view.invocation}<p class="invocation s1">{view.invocation}</p>{/if}
-			<p class="kicker s1">{view.occasionLine}</p>
-			<h1 class="names s2" tabindex="-1" bind:this={namesEl}>
-				{view.name1}{#if view.name2}{' '}<span class="amp" aria-label="and">&amp;</span>{' '}{view.name2}{/if}
-			</h1>
-			<p class="meta s3">
-				<span>{longDate}</span>
-				{#if view.city}<span class="sep" aria-hidden="true">/</span><span>{view.city}</span>{/if}
-			</p>
-		</div>
-		{#if c.cover}
-			<div class="hero-media s4">
-				<img src={c.cover.src} alt={c.cover.alt ?? ''} style:object-position={focal(c.cover)} fetchpriority="high" />
+		<!-- HERO -->
+		<header class="hero" inert={locked}>
+			<div class="hero-copy">
+				{#if view.invocation}<p class="invocation s1">{view.invocation}</p>{/if}
+				<p class="kicker s1">{view.occasionLine}</p>
+				<h1 class="names s2" tabindex="-1" bind:this={namesEl}>
+					{view.name1}{#if view.name2}{' '}<span class="amp" aria-label="and">&amp;</span>{' '}{view.name2}{/if}
+				</h1>
+				<p class="meta s3">
+					<span>{longDate}</span>
+					{#if view.city}<span class="sep" aria-hidden="true">/</span><span>{view.city}</span>{/if}
+				</p>
 			</div>
-		{/if}
-	</header>
+			{#if c.cover}
+				<div class="hero-media s4">
+					<img src={c.cover.src} alt={c.cover.alt ?? ''} style:object-position={focal(c.cover)} fetchpriority="high" />
+				</div>
+			{/if}
+		</header>
+	</GuestOpening>
 
 	<main inert={locked}>
 		{#if t(c.welcome) || blessings}
@@ -272,6 +264,7 @@
 
 <style>
 	.mn {
+		--guest-opening-min-height: 0px;
 		/* paper (default) */
 		--mn-bg: #fafaf7;
 		--mn-ink: #151515;
@@ -338,19 +331,6 @@
 			transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) var(--reveal-delay, 0ms);
 	}
 
-	.chrome {
-		position: fixed;
-		top: max(0.9rem, env(safe-area-inset-top));
-		right: 0.9rem;
-		max-inline-size: calc(100% - 1.8rem);
-		z-index: 45;
-	}
-	.chrome-bottom {
-		position: fixed;
-		bottom: max(1rem, env(safe-area-inset-bottom));
-		right: 1rem;
-		z-index: 45;
-	}
 
 	.muted {
 		color: var(--mn-muted);
@@ -371,9 +351,10 @@
 
 	/* hero */
 	.hero {
+		inline-size: 100%;
 		max-width: 72rem;
 		margin: 0 auto;
-		padding: 6rem 1.5rem 3rem;
+		padding: var(--guest-hero-top-padding, 6rem) 1.5rem 3rem;
 		display: grid;
 		gap: 2.5rem;
 	}

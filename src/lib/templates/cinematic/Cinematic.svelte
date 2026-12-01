@@ -13,8 +13,7 @@
 	import '@fontsource/noto-serif-devanagari/600.css';
 
 	import Gate from './Gate.svelte';
-	import MusicToggle from '#lib/invitation/components/MusicToggle.svelte';
-	import LanguageSwitch from '#lib/invitation/components/LanguageSwitch.svelte';
+	import GuestOpening, { focusOpeningHeading, openingHeadingNeedsScroll } from '#lib/invitation/components/GuestOpening.svelte';
 	import CalendarMenu from '#lib/invitation/components/CalendarMenu.svelte';
 	import Rsvp from '#lib/invitation/components/Rsvp.svelte';
 	import Lightbox from '#lib/invitation/components/Lightbox.svelte';
@@ -73,10 +72,11 @@
 	let namesEl = $state<HTMLElement>();
 
 	async function onOpen() {
+		const scroll = openingHeadingNeedsScroll(namesEl);
 		opened = true;
-		if (c.music) music.play();
+		if (c.music && !scroll) music.play();
 		await tick();
-		namesEl?.focus({ preventScroll: true });
+		focusOpeningHeading(namesEl, scroll);
 	}
 	$effect(() => {
 		if (skipGate) opened = true;
@@ -127,44 +127,36 @@
 
 	<div class="grain" aria-hidden="true"></div>
 
-	{#if !hideLanguageSwitch}
-		<div class="chrome" inert={locked}>
-			<LanguageSwitch {lang} available={c.languages.available} />
-		</div>
-	{/if}
-	{#if c.music}
-		<div class="chrome-bottom" inert={locked}>
-			<MusicToggle playing={music.playing} {lang} ontoggle={music.toggle} />
-		</div>
-	{/if}
+	<GuestOpening {lang} languages={hideLanguageSwitch ? [] : c.languages.available} music={c.music ? music : undefined} {locked}>
 
-	<!-- HERO -->
-	<header class="hero" inert={locked}>
-		{#if c.cover}
-			<div class="hero-media">
-				<img src={c.cover.src} alt={c.cover.alt ?? ''} style:object-position={focal(c.cover)} fetchpriority="high" />
+		<!-- HERO -->
+		<header class="hero" inert={locked}>
+			{#if c.cover}
+				<div class="hero-media">
+					<img src={c.cover.src} alt={c.cover.alt ?? ''} style:object-position={focal(c.cover)} fetchpriority="high" />
+				</div>
+			{/if}
+			<div class="hero-shade" aria-hidden="true"></div>
+			<div class="bar top" aria-hidden="true">
+				<span>{t(c.families?.invitedBy) || t(c.gateLine)}</span>
 			</div>
-		{/if}
-		<div class="hero-shade" aria-hidden="true"></div>
-		<div class="bar top" aria-hidden="true">
-			<span>{t(c.families?.invitedBy) || t(c.gateLine)}</span>
-		</div>
-		<div class="hero-copy">
-			{#if invocation}<p class="invocation seq-1">{invocation}</p>{/if}
-			<p class="kicker seq-2">{occasionLine}</p>
-			<h1 class="names" tabindex="-1" bind:this={namesEl}>
-				<span class="name seq-3">{name1}</span>
-				{#if name2}
-					<span class="amp seq-4" aria-label="and">&amp;</span>
-					<span class="name seq-5">{name2}</span>
-				{/if}
-			</h1>
-			<p class="stamp seq-6">{dateStamp}{#if city}<span class="dot">·</span>{city}{/if}</p>
-		</div>
-		<div class="bar bottom" aria-hidden="true">
-			<span class="scroll">{ui('scroll', lang)}</span>
-		</div>
-	</header>
+			<div class="hero-copy">
+				{#if invocation}<p class="invocation seq-1">{invocation}</p>{/if}
+				<p class="kicker seq-2">{occasionLine}</p>
+				<h1 class="names" tabindex="-1" bind:this={namesEl}>
+					<span class="name seq-3">{name1}</span>
+					{#if name2}
+						<span class="amp seq-4" aria-label="and">&amp;</span>
+						<span class="name seq-5">{name2}</span>
+					{/if}
+				</h1>
+				<p class="stamp seq-6">{dateStamp}{#if city}<span class="dot">·</span>{city}{/if}</p>
+			</div>
+			<div class="bar bottom" aria-hidden="true">
+				<span class="scroll">{ui('scroll', lang)}</span>
+			</div>
+		</header>
+	</GuestOpening>
 
 	<main inert={locked}>
 		<!-- WELCOME + FAMILIES -->
@@ -445,25 +437,12 @@
 		100% { transform: translate(0, 0); }
 	}
 
-	.chrome {
-		position: fixed;
-		top: max(0.9rem, env(safe-area-inset-top));
-		right: 0.9rem;
-		max-inline-size: calc(100% - 1.8rem);
-		z-index: 45;
-	}
-	.chrome-bottom {
-		position: fixed;
-		bottom: max(1rem, env(safe-area-inset-bottom));
-		right: 1rem;
-		z-index: 45;
-	}
 
 	/* ---------- hero ---------- */
 	.hero {
 		position: relative;
-		height: 100svh;
-		min-height: 560px;
+		height: var(--guest-hero-height, 100svh);
+		min-height: var(--guest-hero-min-height, 560px);
 		display: grid;
 		place-items: end center;
 		overflow: hidden;
@@ -542,7 +521,7 @@
 		text-align: center;
 		text-wrap: balance;
 		text-shadow: 0 1px 2px rgb(0 0 0 / 0.6), 0 2px 18px rgb(0 0 0 / 0.75);
-		padding: 0 1.25rem 15svh;
+		padding: 0 1.25rem var(--guest-hero-copy-bottom, 15svh);
 		max-width: 46rem;
 	}
 	.armed .hero-copy > * {
