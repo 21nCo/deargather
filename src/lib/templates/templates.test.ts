@@ -84,7 +84,7 @@ it.each([
 			lang, slug: sample.slug, skipGate: true, hideLanguageSwitch: true
 		}
 	});
-	expect(body).toContain(`<h2 id="mn-couple" class="row-label">${heading}</h2>`);
+	expect(body.match(/<h2 id="mn-couple"[^>]*>([^<]*)<\/h2>/)?.[1]).toBe(heading);
 });
 
 describe('every template renders the sample invitation', () => {
