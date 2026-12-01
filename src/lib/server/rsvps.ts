@@ -1,22 +1,26 @@
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import type { InvitationContent } from '../invitation/schema.ts';
+import type { InvitationContent, Region } from '../invitation/schema.ts';
 import { tx } from '../invitation/i18n.ts';
 import { dateIn, sortedEvents } from '../invitation/time.ts';
 import { isUniqueViolation } from './invitations.ts';
 import type { Db } from './db/client.ts';
 import { invitations, rsvps, type RsvpRow } from './db/app-schema.ts';
 
-/**
- * Phone numbers as E.164 (`+919876543210`). Ten digits, or eleven starting with 0, are Indian
- * numbers; anything else needs its country code (with + or 00). Undefined when it can't be a number.
- */
-export function normalizePhone(input: string): string | undefined {
+const nanpNumber = /^([2-9]\d{2})([2-9]\d{2})(\d{4})$/;
+
+/** Normalize regional local forms and explicit country codes to E.164. */
+export function normalizePhone(input: string, region: Region = 'IN'): string | undefined {
 	const trimmed = input.trim();
 	if (!/^[+\d\s().-]{6,32}$/.test(trimmed)) return undefined;
 	let digits = trimmed.replace(/\D/g, '');
 	const plus = /^\(?\+/.test(trimmed);
 	if (!plus && digits.startsWith('00')) digits = digits.slice(2);
+	else if (!plus && region === 'US') {
+		const local = digits.length === 11 && digits.startsWith('1') ? digits.slice(1) : digits;
+		if (trimmed.includes('+') || !nanpNumber.test(local)) return undefined;
+		digits = `1${local}`;
+	}
 	else if (!plus && digits.length === 11 && digits.startsWith('0')) digits = `91${digits.slice(1)}`;
 	else if (!plus && digits.length === 10) digits = `91${digits}`;
 	else if (!plus && digits.length === 12 && /^91[6-9]/.test(digits)) {
@@ -29,8 +33,12 @@ export function normalizePhone(input: string): string | undefined {
 	return `+${digits}`;
 }
 
-/** `+91 98765 43210` for Indian mobiles (spreadsheets keep it as text); other numbers as stored. */
+/** Format Indian and NANP phone numbers for hosts. */
 export function displayPhone(e164: string): string {
+	if (e164.startsWith('+1')) {
+		const m = nanpNumber.exec(e164.slice(2));
+		return m ? `+1 (${m[1]}) ${m[2]}-${m[3]}` : e164;
+	}
 	const m = /^\+91(\d{5})(\d{5})$/.exec(e164);
 	return m ? `+91 ${m[1]} ${m[2]}` : e164;
 }
@@ -81,7 +89,7 @@ export type RsvpError = 'name' | 'phone' | 'events' | 'meal';
 export function validateRsvp(c: InvitationContent, body: RsvpBody): { ok: true; input: RsvpInput } | { ok: false; error: RsvpError } {
 	const name = body.name.replace(/\s+/g, ' ').trim();
 	if (!name) return { ok: false, error: 'name' };
-	const phone = normalizePhone(body.phone);
+	const phone = normalizePhone(body.phone, c.region);
 	if (!phone) return { ok: false, error: 'phone' };
 	const max = maxPartySize(c);
 	const ids = c.events.map((e) => e.id);
@@ -285,9 +293,8 @@ export function rsvpCsv(c: InvitationContent, rows: RsvpRow[]): string {
 		r.message ?? '',
 		r.updatedAt.toISOString().replace('T', ' ').slice(0, 16)
 	]);
-	// The phone (column 1) is written as ="+91 …" so spreadsheets keep it as text (a bare +91… turns
-	// into a number or formula). Stored numbers are validated digits, so nothing else reaches that formula.
-	const phoneCell = (v: string) => (/^\+[\d ]+$/.test(v) ? `"=""${v}"""` : csvCell(v));
+	// Keep the leading plus in spreadsheets. Only digits and phone-format punctuation may enter the string literal.
+	const phoneCell = (v: string) => (/^\+[\d ()-]+$/.test(v) ? `"=""${v}"""` : csvCell(v));
 	const line = (l: string[]) => l.map((v, i) => (i === 1 ? phoneCell(v) : csvCell(v))).join(',');
 	// BOM so Excel reads UTF-8 names (Telugu, Hindi) correctly.
 	return '\uFEFF' + [header, ...lines].map(line).join('\r\n') + '\r\n';

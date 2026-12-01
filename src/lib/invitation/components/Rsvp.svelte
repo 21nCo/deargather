@@ -260,6 +260,7 @@
 								type="tel"
 								inputmode="tel"
 								autocomplete="tel"
+								placeholder={c.region === 'US' ? '+1 …' : undefined}
 								maxlength="32"
 								required
 								aria-describedby="{uid}-phone-hint"

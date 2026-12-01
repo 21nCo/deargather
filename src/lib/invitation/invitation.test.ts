@@ -76,6 +76,15 @@ describe('invitation region', () => {
 		expect(ui('programme', 'en', 'US')).toBe('The Celebrations');
 		expect(ui('rsvpBy', 'en', 'US')).toBe('Kindly respond by');
 	});
+
+	it('explains the phone number rule for the published invitation region', () => {
+		const us = "Please enter a valid phone number (add the country code if it isn't a US number).";
+		expect(ui('rsvpErrorPhone', 'en', 'US')).toBe(us);
+		expect(ui('rsvpErrorPhone', 'bn', 'US')).toBe(us);
+		expect(ui('rsvpErrorPhone', 'en', 'IN')).toBe('Please enter a valid phone number (add the country code if it is not Indian).');
+		expect(ui('rsvpErrorPhone', 'hi', 'US')).toContain('अमेरिका');
+		expect(ui('rsvpErrorPhone', 'te', 'US')).toContain('అమెరికా');
+	});
 });
 
 describe('time', () => {

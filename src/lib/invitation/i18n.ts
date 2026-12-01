@@ -114,14 +114,19 @@ const UI = {
 export type UiKey = keyof typeof UI;
 
 // The only regional copy overrides are in the RSVP form.
-const RSVP_EN_US: Partial<Record<UiKey, string>> = {
-	rsvpErrorAnswer: 'Please answer for each event.'
+const RSVP_US: Partial<Record<UiKey, Partial<Record<Lang, string>> & { en: string }>> = {
+	rsvpErrorAnswer: { en: 'Please answer for each event.' },
+	rsvpErrorPhone: {
+		en: "Please enter a valid phone number (add the country code if it isn't a US number).",
+		hi: 'कृपया सही फ़ोन नंबर डालें (अगर नंबर अमेरिका का नहीं है, तो देश का कोड जोड़ें)।',
+		te: 'దయచేసి సరైన ఫోన్ నంబర్ ఇవ్వండి (అది అమెరికా నంబర్ కాకపోతే దేశ కోడ్ చేర్చండి).'
+	}
 };
 
 export function ui(key: UiKey, lang: Lang, region: Region = 'IN'): string {
 	const entry: Partial<Record<Lang, string>> & { en: string } = UI[key];
-	if (lang === 'en' && region === 'US') return RSVP_EN_US[key] ?? entry.en;
-	return entry[lang] ?? entry.en;
+	const regional = region === 'US' ? RSVP_US[key] : undefined;
+	return regional?.[lang] ?? entry[lang] ?? regional?.en ?? entry.en;
 }
 
 const occasionCopy = {
