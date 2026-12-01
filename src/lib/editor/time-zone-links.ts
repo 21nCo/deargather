@@ -2,15 +2,17 @@
 // https://data.iana.org/time-zones/releases/tzdata2026f.tar.gz
 // Resolve Link records through their #= targets when present. Keep the geographic identifiers
 // in zone.tab distinct so the picker retains its country-specific choices.
+// Five merged territory links follow the browser-facing geographic aliases in Unicode CLDR.
+// https://raw.githubusercontent.com/unicode-org/cldr/release-48/common/bcp47/timezone.xml
 
 const timeZoneLinks: Record<string, string> = {
 	'africa/asmera': 'africa/asmara',
-	'africa/timbuktu': 'africa/abidjan',
+	'africa/timbuktu': 'africa/bamako',
 	'america/argentina/comodrivadavia': 'america/argentina/catamarca',
 	'america/atka': 'america/adak',
 	'america/buenos_aires': 'america/argentina/buenos_aires',
 	'america/catamarca': 'america/argentina/catamarca',
-	'america/coral_harbour': 'america/panama',
+	'america/coral_harbour': 'america/atikokan',
 	'america/cordoba': 'america/argentina/cordoba',
 	'america/ensenada': 'america/tijuana',
 	'america/fort_wayne': 'america/indiana/indianapolis',
@@ -31,7 +33,7 @@ const timeZoneLinks: Record<string, string> = {
 	'america/thunder_bay': 'america/toronto',
 	'america/virgin': 'america/st_thomas',
 	'america/yellowknife': 'america/edmonton',
-	'antarctica/south_pole': 'pacific/auckland',
+	'antarctica/south_pole': 'antarctica/mcmurdo',
 	'asia/ashkhabad': 'asia/ashgabat',
 	'asia/calcutta': 'asia/kolkata',
 	'asia/choibalsan': 'asia/ulaanbaatar',
@@ -50,7 +52,7 @@ const timeZoneLinks: Record<string, string> = {
 	'asia/ujung_pandang': 'asia/makassar',
 	'asia/ulan_bator': 'asia/ulaanbaatar',
 	'atlantic/faeroe': 'atlantic/faroe',
-	'atlantic/jan_mayen': 'europe/berlin',
+	'atlantic/jan_mayen': 'arctic/longyearbyen',
 	'australia/act': 'australia/sydney',
 	'australia/canberra': 'australia/sydney',
 	'australia/currie': 'australia/hobart',
@@ -127,7 +129,7 @@ const timeZoneLinks: Record<string, string> = {
 	'pacific/ponape': 'pacific/pohnpei',
 	'pacific/samoa': 'pacific/pago_pago',
 	'pacific/truk': 'pacific/chuuk',
-	'pacific/yap': 'pacific/port_moresby',
+	'pacific/yap': 'pacific/chuuk',
 	'poland': 'europe/warsaw',
 	'portugal': 'europe/lisbon',
 	'prc': 'asia/shanghai',

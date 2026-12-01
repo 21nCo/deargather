@@ -6,7 +6,8 @@ import Editor from './+page.svelte';
 
 it.each([
 	['Asia/Calcutta', 'India - Kolkata', 'Asia/Kolkata'],
-	['Europe/Kiev', 'Europe/Kiev', 'Europe/Kyiv']
+	['Europe/Kiev', 'Europe/Kiev', 'Europe/Kyiv'],
+	['America/Coral_Harbour', 'America/Coral_Harbour', 'America/Atikokan']
 ])('keeps the stored zone %s and displays it once', (timezone, zoneLabel, primaryZone) => {
 	const id = 'test-invitation';
 	const content = invitationContentSchema.parse({
@@ -43,6 +44,13 @@ it.each([
 	expect(timeZoneKey(timezone)).toBe(timeZoneKey(primaryZone));
 });
 
-it('keeps country-specific IANA zones distinct', () => {
-	expect(timeZoneKey('America/Atikokan')).not.toBe(timeZoneKey('America/Panama'));
+it.each([
+	['America/Coral_Harbour', 'America/Atikokan', 'America/Panama'],
+	['Atlantic/Jan_Mayen', 'Arctic/Longyearbyen', 'Europe/Berlin'],
+	['Africa/Timbuktu', 'Africa/Bamako', 'Africa/Abidjan'],
+	['Antarctica/South_Pole', 'Antarctica/McMurdo', 'Pacific/Auckland'],
+	['Pacific/Yap', 'Pacific/Chuuk', 'Pacific/Port_Moresby']
+])('keeps %s with its geographic identifier in the picker', (alias, geographicZone, mergedZone) => {
+	expect(timeZoneKey(alias)).toBe(timeZoneKey(geographicZone));
+	expect(timeZoneKey(alias)).not.toBe(timeZoneKey(mergedZone));
 });
