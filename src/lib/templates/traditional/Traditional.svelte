@@ -14,7 +14,7 @@
 	import Toran from './Toran.svelte';
 	import Kolam from './Kolam.svelte';
 	import Lamp from './Lamp.svelte';
-	import GuestOpening, { focusOpeningHeading } from '#lib/invitation/components/GuestOpening.svelte';
+	import GuestOpening, { focusOpeningHeading, openingHeadingNeedsScroll } from '#lib/invitation/components/GuestOpening.svelte';
 	import CalendarMenu from '#lib/invitation/components/CalendarMenu.svelte';
 	import Rsvp from '#lib/invitation/components/Rsvp.svelte';
 	import Lightbox from '#lib/invitation/components/Lightbox.svelte';
@@ -48,7 +48,7 @@
 
 	async function onOpen() {
 		opened = true;
-		if (c.music) music.play(0.5);
+		if (c.music && !openingHeadingNeedsScroll(namesEl)) music.play(0.5);
 		await tick();
 		focusOpeningHeading(namesEl);
 	}
@@ -481,14 +481,14 @@
 		text-align: center;
 	}
 	.invocation {
-		margin: 0 0 var(--guest-hero-detail-gap, 1.4rem);
+		margin: 0 0 min(1.4rem, var(--guest-hero-detail-gap, 1.4rem));
 		font-family: var(--tr-display);
 		font-size: 1.05rem;
 		letter-spacing: 0.14em;
 		color: var(--tr-gold-2);
 	}
 	.arch {
-		width: var(--guest-hero-portrait-width, clamp(200px, 56vw, 280px));
+		width: min(clamp(200px, 56vw, 280px), var(--guest-hero-portrait-width, 280px));
 		aspect-ratio: 4 / 5;
 		margin: 0 auto var(--guest-hero-detail-gap, 1.8rem);
 		border-radius: 50% 50% 0.6rem 0.6rem / 36% 36% 0.6rem 0.6rem;

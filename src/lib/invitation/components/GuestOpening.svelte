@@ -1,10 +1,13 @@
 <script module lang="ts">
+	export function openingHeadingNeedsScroll(heading?: HTMLElement) {
+		if (!heading || !window.matchMedia('(max-width: 40rem)').matches) return false;
+		const { top, bottom } = heading.getBoundingClientRect();
+		return top < -1 || bottom > window.innerHeight + 1;
+	}
+
 	export function focusOpeningHeading(heading?: HTMLElement) {
 		if (!heading) return;
-		if (window.matchMedia('(max-width: 40rem)').matches) {
-			const { top, bottom } = heading.getBoundingClientRect();
-			if (top < 0 || bottom > window.innerHeight) heading.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-		}
+		if (openingHeadingNeedsScroll(heading)) heading.scrollIntoView({ block: 'nearest', behavior: 'instant' });
 		heading.focus({ preventScroll: true });
 	}
 </script>
@@ -79,6 +82,10 @@
 			--guest-hero-min-height: min-content;
 			--guest-hero-top-padding: 2rem;
 			--guest-hero-copy-bottom: clamp(2rem, 10svh, 5rem);
+			--guest-hero-portrait-width: max(4rem, calc(55svh - 15rem));
+			--guest-hero-detail-gap: clamp(0.75rem, calc(7svh - 1.75rem), 1.8rem);
+			--guest-hero-traditional-top: clamp(3.5rem, calc(35svh - 10rem), 6.5rem);
+			--guest-hero-traditional-bottom: clamp(2rem, calc(22svh - 6rem), 4.5rem);
 		}
 		.controls {
 			display: flex;
@@ -99,14 +106,6 @@
 		}
 		.playback {
 			flex: none;
-		}
-	}
-	@media (max-width: 40rem) and (max-height: 42rem) {
-		.opening.with-controls {
-			--guest-hero-portrait-width: clamp(4rem, 12svh, 8rem);
-			--guest-hero-detail-gap: 0.75rem;
-			--guest-hero-traditional-top: 3.5rem;
-			--guest-hero-traditional-bottom: 2rem;
 		}
 	}
 </style>

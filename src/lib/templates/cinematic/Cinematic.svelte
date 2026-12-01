@@ -12,7 +12,7 @@
 	import '@fontsource/noto-serif-devanagari/600.css';
 
 	import Gate from './Gate.svelte';
-	import GuestOpening, { focusOpeningHeading } from '#lib/invitation/components/GuestOpening.svelte';
+	import GuestOpening, { focusOpeningHeading, openingHeadingNeedsScroll } from '#lib/invitation/components/GuestOpening.svelte';
 	import CalendarMenu from '#lib/invitation/components/CalendarMenu.svelte';
 	import Rsvp from '#lib/invitation/components/Rsvp.svelte';
 	import Lightbox from '#lib/invitation/components/Lightbox.svelte';
@@ -71,7 +71,7 @@
 
 	async function onOpen() {
 		opened = true;
-		if (c.music) music.play();
+		if (c.music && !openingHeadingNeedsScroll(namesEl)) music.play();
 		await tick();
 		focusOpeningHeading(namesEl);
 	}

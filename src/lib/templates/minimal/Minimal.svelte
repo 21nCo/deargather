@@ -7,7 +7,7 @@
 	import '@fontsource/noto-serif-devanagari/400.css';
 
 	import Cover from './Cover.svelte';
-	import GuestOpening, { focusOpeningHeading } from '#lib/invitation/components/GuestOpening.svelte';
+	import GuestOpening, { focusOpeningHeading, openingHeadingNeedsScroll } from '#lib/invitation/components/GuestOpening.svelte';
 	import CalendarMenu from '#lib/invitation/components/CalendarMenu.svelte';
 	import Rsvp from '#lib/invitation/components/Rsvp.svelte';
 	import Lightbox from '#lib/invitation/components/Lightbox.svelte';
@@ -40,7 +40,7 @@
 
 	async function onOpen() {
 		opened = true;
-		if (c.music) music.play(0.45);
+		if (c.music && !openingHeadingNeedsScroll(namesEl)) music.play(0.45);
 		await tick();
 		focusOpeningHeading(namesEl);
 	}

@@ -10,7 +10,7 @@
 	import Envelope from './Envelope.svelte';
 	import Blossom from './Blossom.svelte';
 	import Spray from './Spray.svelte';
-	import GuestOpening, { focusOpeningHeading } from '#lib/invitation/components/GuestOpening.svelte';
+	import GuestOpening, { focusOpeningHeading, openingHeadingNeedsScroll } from '#lib/invitation/components/GuestOpening.svelte';
 	import CalendarMenu from '#lib/invitation/components/CalendarMenu.svelte';
 	import Rsvp from '#lib/invitation/components/Rsvp.svelte';
 	import Lightbox from '#lib/invitation/components/Lightbox.svelte';
@@ -44,7 +44,7 @@
 
 	async function onOpen() {
 		opened = true;
-		if (c.music) music.play(0.5);
+		if (c.music && !openingHeadingNeedsScroll(namesEl)) music.play(0.5);
 		await tick();
 		focusOpeningHeading(namesEl);
 	}
@@ -486,9 +486,9 @@
 	}
 	.wreath {
 		position: relative;
-		width: clamp(190px, 52vw, 260px);
+		width: min(clamp(190px, 52vw, 260px), var(--guest-hero-portrait-width, 260px));
 		aspect-ratio: 1;
-		margin: 0 auto 1.8rem;
+		margin: 0 auto var(--guest-hero-detail-gap, 1.8rem);
 	}
 	.portrait {
 		position: absolute;
