@@ -32,12 +32,6 @@ it('uses the published region and updates the same US household', async () => {
 		partner1: 'Avery Example', partner2: '', date: '2027-02-13', region: 'US'
 	});
 	expect(await publishInvitation(db, draft.id, hostId)).toBe(true);
-	expect((await saveDraft(db, draft.id, hostId, {
-		title: draft.title,
-		design: draft.design,
-		content: { ...draft.content, region: 'IN' },
-		saveId: 'test-change-draft-region'
-	}, draft.updatedAt)).ok).toBe(true);
 	const loadOverview = () => overview({
 		locals: {
 			db,
@@ -47,6 +41,14 @@ it('uses the published region and updates the same US household', async () => {
 		url: new URL(`https://example.test/dashboard/${draft.id}`)
 	} as Parameters<typeof overview>[0]);
 	await expect(loadOverview()).resolves.toMatchObject({ replyRegionNotice: false });
+	expect((await saveDraft(db, draft.id, hostId, {
+		title: draft.title,
+		design: draft.design,
+		content: { ...draft.content, region: 'IN' },
+		saveId: 'test-change-draft-region'
+	}, draft.updatedAt)).ok).toBe(true);
+	// The host sees the notice even if a first reply comes in after the page loads.
+	await expect(loadOverview()).resolves.toMatchObject({ replyRegionNotice: true });
 
 	const cookieValues = new Map<string, string>();
 	const cookies = {
