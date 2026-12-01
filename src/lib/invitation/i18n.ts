@@ -1,4 +1,4 @@
-import type { InvitationContent, Lang, LocalizedText, Region } from './schema';
+import type { Lang, LocalizedText, Occasion, Region } from './schema';
 
 /** Resolve localized content: requested language → default language → any value. */
 export function tx(value: LocalizedText | undefined, lang: Lang, fallback: Lang = 'en'): string {
@@ -17,9 +17,18 @@ const UI = {
 		hi: 'आप सगाई समारोह में सादर आमंत्रित हैं',
 		te: 'నిశ్చితార్థ వేడుకకు మీకు సాదర ఆహ్వానం'
 	},
+	youAreInvitedBirthday: { en: "You're invited to celebrate" },
+	youAreInvitedBabyShower: { en: 'Please join us for a baby shower honoring' },
+	youAreInvitedBridalShower: { en: 'Please join us for a bridal shower honoring' },
+	youAreInvitedGraduation: { en: 'Join us to celebrate the graduation of' },
 	youAreInvitedCelebration: { en: 'You are invited to celebrate', hi: 'आप सादर आमंत्रित हैं', te: 'మీకు సాదర ఆహ్వానం' },
 	families: { en: 'The Families', hi: 'परिवार', te: 'కుటుంబాలు' },
 	withBlessings: { en: 'With the blessings of', hi: 'के आशीर्वाद से', te: 'ఆశీస్సులతో' },
+	celebratedPeople: {
+		en: "Who we're celebrating",
+		hi: 'जिनके लिए यह जश्न है',
+		te: 'ఈ వేడుక ఎవరి కోసం'
+	},
 	theCouple: { en: 'The Couple', hi: 'वर-वधू', te: 'వధూవరులు' },
 	ourStory: { en: 'Our Story', hi: 'हमारी कहानी', te: 'మా కథ' },
 	countdown: { en: 'Counting down to', hi: 'शुभ घड़ी तक', te: 'శుభ ముహూర్తానికి' },
@@ -139,13 +148,34 @@ export function ui(key: UiKey, lang: Lang, region: Region = 'IN'): string {
 	return regional?.[lang] ?? entry[lang] ?? regional?.en ?? entry.en;
 }
 
+export const OCCASION_LABELS = {
+	wedding: 'Wedding',
+	engagement: 'Engagement',
+	birthday: 'Birthday',
+	'baby-shower': 'Baby shower',
+	'bridal-shower': 'Bridal shower',
+	graduation: 'Graduation',
+	celebration: 'Other celebration'
+} satisfies Record<Occasion, string>;
+
+export const OCCASION_HEADINGS_WITHOUT_NAME: Partial<Record<Occasion, string>> = {
+	birthday: "You're invited to a birthday celebration",
+	'baby-shower': 'Please join us for a baby shower',
+	'bridal-shower': 'Please join us for a bridal shower',
+	graduation: 'Join us for a graduation celebration'
+};
+
 const occasionCopy = {
 	wedding: 'youAreInvited',
 	engagement: 'youAreInvitedEngagement',
+	birthday: 'youAreInvitedBirthday',
+	'baby-shower': 'youAreInvitedBabyShower',
+	'bridal-shower': 'youAreInvitedBridalShower',
+	graduation: 'youAreInvitedGraduation',
 	celebration: 'youAreInvitedCelebration'
-} satisfies Record<InvitationContent['occasion'], UiKey>;
+} satisfies Record<Occasion, UiKey>;
 
-export function occasionHeading(occasion: InvitationContent['occasion'], lang: Lang): string {
+export function occasionHeading(occasion: Occasion, lang: Lang): string {
 	return ui(occasionCopy[occasion], lang);
 }
 

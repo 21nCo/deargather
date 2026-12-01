@@ -38,8 +38,9 @@
 	import ArrowSquareOutIcon from 'phosphor-svelte/lib/ArrowSquareOutIcon';
 	import { MUSIC_MAX_BYTES, preparePhoto, uploadMedia, UploadTracker } from '#lib/editor/upload.ts';
 	import { timeZoneKey } from '#lib/editor/time-zone-links.ts';
+	import { OCCASION_LABELS } from '#lib/invitation/i18n.ts';
 	import { issueLabel, move, newEvent, newVenue, removeVenue, toLocalizedObjects } from '#lib/invitation/edit.ts';
-	import { EVENT_KINDS, INVOCATIONS, LANGUAGES, OCCASIONS, type InvitationContent, type Lang, type TemplateId } from '#lib/invitation/schema.ts';
+	import { EVENT_KINDS, INVOCATIONS, isCoupleOccasion, LANGUAGES, OCCASIONS, type InvitationContent, type Lang, type TemplateId } from '#lib/invitation/schema.ts';
 	import { browserTimeZone } from '#lib/invitation/time.ts';
 	import { TEMPLATES, paletteOf } from '#lib/templates/registry.ts';
 	import { onMount, untrack } from 'svelte';
@@ -47,16 +48,12 @@
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-	const occasionLabels = {
-		wedding: 'Wedding',
-		engagement: 'Engagement',
-		celebration: 'Other celebration'
-	};
 
 	// ---------- editable state ----------
 	// The page's `data` is only the starting point; edits live here and autosave.
 	// svelte-ignore state_referenced_locally
 	let content = $state<InvitationContent>(toLocalizedObjects(structuredClone(data.content)));
+	const hostsLabel = $derived(isCoupleOccasion(content.occasion) ? 'The couple' : "Who we're celebrating");
 	// svelte-ignore state_referenced_locally
 	let design = $state(structuredClone(data.design));
 
@@ -416,13 +413,19 @@
 		error: 'Not saved: retrying…',
 		failed: 'Not saved'
 	};
-	const kindLabel: Record<string, string> = {
+	const kindLabel: Record<(typeof EVENT_KINDS)[number], string> = {
 		engagement: 'Engagement',
 		haldi: 'Haldi',
 		mehendi: 'Mehendi',
 		sangeet: 'Sangeet',
 		wedding: 'Wedding',
 		reception: 'Reception',
+		'rehearsal-dinner': 'Rehearsal dinner',
+		'cocktail-hour': 'Cocktail hour',
+		brunch: 'Brunch',
+		shower: 'Shower',
+		birthday: 'Birthday',
+		graduation: 'Graduation',
 		ceremony: 'Ceremony',
 		party: 'Party',
 		other: 'Other'
@@ -510,7 +513,7 @@
 		<p class="flex items-center gap-2 font-medium text-danger"><WarningCircleIcon size={18} /> Fix these to save your changes</p>
 		<ul class="mt-2 list-disc pl-6">
 			{#each issues as issue, i (i)}
-				<li>{issue.path.length ? `${issueLabel(issue.path)}: ` : ''}{issue.message}</li>
+				<li>{issue.path.length ? `${issueLabel(issue.path, hostsLabel)}: ` : ''}{issue.message}</li>
 			{/each}
 		</ul>
 	</div>
@@ -534,7 +537,7 @@
 
 <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
 	<div class="grid content-start gap-3 {mobileTab === 'preview' ? 'max-lg:hidden' : ''}">
-		<Section title="The couple" description="Names, parents and portraits" icon={HeartIcon} open>
+		<Section title={hostsLabel} description="Names, parents and portraits" icon={HeartIcon} open>
 			<label class="grid gap-1.5">
 				<span class="ed-label">Invitation title <span class="font-normal text-muted">(for your dashboard)</span></span>
 				<input class="ed-input" bind:value={title} maxlength="120" required />
@@ -543,7 +546,7 @@
 				<label for="ed-occasion" class="ed-label">Occasion</label>
 				<select id="ed-occasion" class="ed-input" bind:value={content.occasion}>
 					{#each OCCASIONS as occasion (occasion)}
-						<option value={occasion}>{occasionLabels[occasion]}</option>
+						<option value={occasion}>{OCCASION_LABELS[occasion]}</option>
 					{/each}
 				</select>
 			</div>
@@ -587,7 +590,7 @@
 		</Section>
 
 		<Section title="Photos and music" description="Cover, gallery and background music" icon={ImagesIcon} count={content.gallery.length + (content.cover ? 1 : 0)}>
-			<PhotoField bind:value={content.cover} invitationId={data.id} tracker={uploads} label="Cover photo" hint="Shown full screen after the doors open. A tall photo of the two of you works best." />
+			<PhotoField bind:value={content.cover} invitationId={data.id} tracker={uploads} label="Cover photo" hint="A tall photo works best." />
 
 			<div class="grid gap-3 border-t border-line pt-5">
 				<div class="flex items-baseline justify-between gap-2">
@@ -672,9 +675,9 @@
 			{/if}
 		</Section>
 
-		<Section title="Functions" description="Each ceremony with its date, time and venue" icon={CalendarDotsIcon} count={content.events.length} open>
+		<Section title="Events" description="Dates, times and venues" icon={CalendarDotsIcon} count={content.events.length} open>
 			<label class="grid gap-1.5 sm:max-w-sm">
-				<span class="ed-label flex items-center gap-1.5"><GlobeHemisphereEastIcon size={16} /> Time zone for all functions</span>
+				<span class="ed-label flex items-center gap-1.5"><GlobeHemisphereEastIcon size={16} /> Time zone for all events</span>
 				<select class="ed-input" bind:value={content.timezone}>
 					{#each preferredZones as zone (zone)}<option value={zone}>{commonLabels.get(timeZoneKey(zone)) ?? zone}</option>{/each}
 					{#if remainingCommonZones.length}
@@ -691,10 +694,10 @@
 			</label>
 			{#each content.events as ev, i (ev.id)}
 				<fieldset class="grid gap-4 rounded-xl border border-line bg-paper/40 p-4">
-					<legend class="sr-only">Function {i + 1}</legend>
+					<legend class="sr-only">Event {i + 1}</legend>
 					<div class="flex items-center justify-between gap-2">
-						<span class="text-sm font-medium text-muted">Function {i + 1}</span>
-						{@render itemTools(content.events, i, 'function', content.events.length > 1)}
+						<span class="text-sm font-medium text-muted">Event {i + 1}</span>
+						{@render itemTools(content.events, i, 'event', content.events.length > 1)}
 					</div>
 					<div class="grid gap-4 sm:grid-cols-[1fr_minmax(0,11rem)]">
 						<LText bind:value={ev.name} lang={editLang} defaultLang={def} label="Name" required placeholder="Sangeet" />
@@ -727,14 +730,14 @@
 					<LText bind:value={ev.dressCode} lang={editLang} defaultLang={def} label="Dress code" />
 					<label class="flex items-center gap-2 text-sm">
 						<input type="radio" name="main-event" class="accent-[var(--color-accent)]" checked={!!ev.main} onchange={() => setMain(i)} />
-						<StarIcon size={16} class="text-accent" /> Main function <span class="text-muted">(the countdown counts to this one)</span>
+						<StarIcon size={16} class="text-accent" /> Main event <span class="text-muted">(the countdown counts to this one)</span>
 					</label>
 				</fieldset>
 			{/each}
-			{@render addButton('Add function', content.events.length >= 20, () => content.events.push(newEvent(content)))}
+			{@render addButton('Add event', content.events.length >= 20, () => content.events.push(newEvent(content)))}
 		</Section>
 
-		<Section title="Venues" description="Where each function happens" icon={MapPinIcon} count={content.venues.length}>
+		<Section title="Venues" description="Where each event happens" icon={MapPinIcon} count={content.venues.length}>
 			{#each content.venues as v, i (v.id)}
 				<fieldset class="grid gap-4 rounded-xl border border-line bg-paper/40 p-4">
 					<legend class="sr-only">Venue {i + 1}</legend>
@@ -821,7 +824,7 @@
 		</Section>
 
 		<Section title="RSVP settings" description="What guests are asked when they reply" icon={EnvelopeSimpleOpenIcon}>
-			<p class="text-sm text-muted">Publish with RSVPs turned on so guests can reply on the invitation and choose which functions they’ll attend. If you set a deadline, replies close after that date.</p>
+			<p class="text-sm text-muted">Publish with RSVPs turned on so guests can reply on the invitation and choose which events they’ll attend. If you set a deadline, replies close after that date.</p>
 			<label class="flex items-center gap-2 text-sm"><input type="checkbox" class="accent-[var(--color-accent)]" bind:checked={content.rsvp.enabled} /> Ask guests to RSVP</label>
 			<div class="grid gap-4 sm:grid-cols-2">
 				<label class="grid gap-1.5">

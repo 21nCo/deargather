@@ -25,6 +25,68 @@ it.each([
 	expect(body.match(/<p class="stamp seq-6[^"]*">([^<]*)/)?.[1]).toBe(stamp);
 });
 
+it('keeps the wedding seed guest headings', () => {
+	const { body } = render(templateComponent('cinematic'), {
+		props: {
+			content: sample.content, design: sample.design, lang: 'en', slug: sample.slug,
+			skipGate: true, hideLanguageSwitch: true
+		}
+	});
+	expect(body.match(/You are invited to the wedding of|The Couple|The Celebrations/g)).toMatchInlineSnapshot(`
+		[
+		  "You are invited to the wedding of",
+		  "The Couple",
+		  "The Celebrations",
+		]
+	`);
+});
+
+it.each(TEMPLATE_IDS)('%s has a readable heading when names are missing', (template) => {
+	const props = {
+		content: { ...sample.content, occasion: 'baby-shower' as const, hosts: { partner1: { name: {} } } },
+		design: { template, animations: 'none' as const },
+		lang: 'en' as const, slug: sample.slug, skipGate: true, hideLanguageSwitch: true
+	};
+	const { body } = render(templateComponent(template), { props });
+	expect(body.match(/<h1[^>]*>[^<]*<\/h1>/)?.[0])
+		.toMatch(/tabindex="-1">Please join us for a baby shower<\/h1>/);
+
+	const onlySecond = render(templateComponent(template), {
+		props: {
+			...props,
+			content: { ...props.content, hosts: { ...props.content.hosts, partner2: { name: 'Jordan Fiction' } } }
+		}
+	});
+	const hero = onlySecond.body.match(/<h1[^>]*>[\s\S]*?<\/h1>/)?.[0];
+	expect(hero).toContain('Jordan Fiction');
+	expect(hero).not.toContain('aria-label="and"');
+});
+
+it.each(['wedding', 'engagement'] as const)('uses a standalone heading for a %s without names', (occasion) => {
+	const { body } = render(templateComponent('minimal'), {
+		props: {
+			content: { ...sample.content, occasion, hosts: { partner1: { name: {} } } },
+			design: { template: 'minimal', animations: 'none' },
+			lang: 'en', slug: sample.slug, skipGate: true, hideLanguageSwitch: true
+		}
+	});
+	expect(body).toMatch(/<h1[^>]*>You are invited to celebrate<\/h1>/);
+});
+
+it.each([
+	['hi', 'जिनके लिए यह जश्न है'],
+	['te', 'ఈ వేడుక ఎవరి కోసం']
+] as const)('localizes the celebration people heading in %s', (lang, heading) => {
+	const { body } = render(templateComponent('minimal'), {
+		props: {
+			content: { ...sample.content, occasion: 'celebration' },
+			design: { template: 'minimal', animations: 'none' },
+			lang, slug: sample.slug, skipGate: true, hideLanguageSwitch: true
+		}
+	});
+	expect(body.match(/<h2 id="mn-couple"[^>]*>([^<]*)<\/h2>/)?.[1]).toBe(heading);
+});
+
 describe('every template renders the sample invitation', () => {
 	for (const id of TEMPLATE_IDS) {
 		const info = TEMPLATES[id];
@@ -60,8 +122,13 @@ describe('every template renders the sample invitation', () => {
 		it.each([
 			['wedding', 'You are invited to the wedding of'],
 			['engagement', 'You are invited to the engagement of'],
-			['celebration', 'You are invited to celebrate']
+			['celebration', 'You are invited to celebrate'],
+			['birthday', "You're invited to celebrate"],
+			['baby-shower', 'Please join us for a baby shower honoring'],
+			['bridal-shower', 'Please join us for a bridal shower honoring'],
+			['graduation', 'Join us to celebrate the graduation of']
 		] as const)(`${id} uses %s wording`, (occasion, heading) => {
+			const peopleHeading = ['wedding', 'engagement'].includes(occasion) ? 'The Couple' : "Who we're celebrating";
 			const { body } = render(templateComponent(id), {
 				props: {
 					content: { ...sample.content, occasion },
@@ -73,6 +140,7 @@ describe('every template renders the sample invitation', () => {
 				}
 			});
 			expect(body).toContain(heading);
+			expect(body).toContain(peopleHeading);
 		});
 	}
 

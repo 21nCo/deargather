@@ -90,9 +90,9 @@
 
 <div class="mt-4 grid gap-4 md:grid-cols-2">
 	<section class="rounded-2xl border border-line bg-card p-5" aria-labelledby="by-event">
-		<h2 id="by-event" class="ed-label flex items-center gap-2"><UsersThreeIcon size={16} /> Headcount by function</h2>
+		<h2 id="by-event" class="ed-label flex items-center gap-2"><UsersThreeIcon size={16} /> Headcount by event</h2>
 		<table class="mt-3 w-full text-sm">
-			<thead class="sr-only"><tr><th>Function</th><th>Households</th><th>People</th></tr></thead>
+			<thead class="sr-only"><tr><th>Event</th><th>Households</th><th>People</th></tr></thead>
 			<tbody>
 				{#each s.events as e (e.id)}
 					<tr class="border-t border-line first:border-0">
@@ -119,7 +119,7 @@
 					{/each}
 				</tbody>
 			</table>
-			<p class="ed-hint mt-2">Each household counts at its largest party across the functions.</p>
+			<p class="ed-hint mt-2">Each household counts at its largest party across the events.</p>
 		{:else}
 			<p class="ed-hint mt-3">No meal choices yet.</p>
 		{/if}
@@ -145,9 +145,9 @@
 				<option value="declined">Can't come</option>
 			</select>
 			{#if data.events.length > 1}
-				<label class="sr-only" for="event-filter">Function</label>
+				<label class="sr-only" for="event-filter">Event</label>
 				<select id="event-filter" bind:value={eventFilter} class="ed-input w-auto min-w-0 flex-1 sm:flex-none">
-					<option value="">All functions</option>
+					<option value="">All events</option>
 					{#each data.events as e (e.id)}<option value={e.id}>Coming to {e.name}</option>{/each}
 				</select>
 			{/if}
@@ -167,7 +167,7 @@
 						<p class="text-sm text-muted"><a href="tel:{r.phone}" class="font-mono whitespace-nowrap text-muted no-underline hover:text-ink">{r.phoneDisplay}</a> · <span class="whitespace-nowrap">{fmt.format(new Date(r.updatedAt))}</span></p>
 						{#if r.message}<p class="mt-2 text-sm whitespace-pre-line">“{r.message}”</p>{/if}
 					</div>
-					<ul class="order-last col-span-2 flex min-w-0 flex-wrap gap-1.5 text-sm sm:order-none sm:col-span-1" aria-label="Functions">
+					<ul class="order-last col-span-2 flex min-w-0 flex-wrap gap-1.5 text-sm sm:order-none sm:col-span-1" aria-label="Events">
 						{#each data.events as e, ei (e.id)}
 							{@const n = r.counts[ei]}
 							<li class="flex max-w-full rounded-full border px-2.5 py-0.5 {n ? 'border-accent/50 text-ink' : 'border-line text-muted line-through decoration-muted/50'}" title={e.name}>

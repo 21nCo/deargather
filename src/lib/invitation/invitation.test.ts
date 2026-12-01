@@ -38,6 +38,19 @@ describe('schema', () => {
 		).toBe(false);
 	});
 
+	it.each(['wedding', 'engagement', 'celebration', 'birthday', 'baby-shower', 'bridal-shower', 'graduation'] as const)(
+		'accepts %s as an occasion',
+		(occasion) => expect(invitationContentSchema.parse({ ...minimal, occasion }).occasion).toBe(occasion)
+	);
+
+	it.each([
+		'engagement', 'haldi', 'mehendi', 'sangeet', 'wedding', 'reception', 'ceremony', 'party', 'other',
+		'rehearsal-dinner', 'cocktail-hour', 'brunch', 'shower', 'birthday', 'graduation'
+	] as const)('accepts the %s event kind', (kind) => {
+		const parsed = invitationContentSchema.parse({ ...minimal, events: [{ ...minimal.events[0], kind }] });
+		expect(parsed.events[0].kind).toBe(kind);
+	});
+
 	it('parses every seed invitation', () => {
 		for (const s of SEED_INVITATIONS) expect(invitationContentSchema.safeParse(s.content).success).toBe(true);
 	});

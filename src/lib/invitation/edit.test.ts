@@ -71,7 +71,9 @@ describe('list editing', () => {
 	});
 
 	it('labels validation paths for people', () => {
-		expect(issueLabel(['events', 1, 'date'])).toBe('Functions › 2 › Date');
+		expect(issueLabel(['events', 1, 'date'])).toBe('Events › 2 › Date');
+		expect(issueLabel(['hosts', 'partner1', 'name'], "Who we're celebrating"))
+			.toBe("Who we're celebrating › First name › Name");
 		expect(issueLabel(['venues', 0, 'mapsUrl'])).toBe('Venues › 1 › Map link');
 		expect(issueLabel(['design', 'theme', 'colors', 'text'])).toBe('Design › Theme › Colours › Text');
 		expect(issueLabel(['design', 'theme', 'fonts', 'body'])).toBe('Design › Theme › Fonts › Text font');

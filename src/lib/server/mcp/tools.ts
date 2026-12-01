@@ -3,9 +3,11 @@ import {
 	designSchema,
 	eventSchema,
 	invitationContentSchema,
+	OCCASIONS,
 	TEMPLATE_IDS,
 	venueSchema,
-	type InvitationContent
+	type InvitationContent,
+	type Occasion
 } from '../../invitation/schema.ts';
 import { TEMPLATES, paletteOf } from '../../templates/registry.ts';
 import { contrast, themeOptions, themeTokens } from '../../invitation/theme.ts';
@@ -189,17 +191,20 @@ const createInvitationTool: Tool = {
 	name: 'create_invitation',
 	title: 'Create invitation',
 	description:
-		'Start a new draft invitation from the couple\'s names and the main date. It starts with one Wedding function at 10:00; change everything else with update_invitation and upsert_event. Drafts are private until the host publishes.',
+		'Start a new draft invitation from the occasion, names, and main date. Add details with update_invitation and upsert_event. Drafts are private until the host publishes.',
 	input: z.object({
 		partner1: z.string().trim().min(1).max(80).describe('First name as it should appear, e.g. "Meera".'),
 		partner2: z.string().trim().max(80).optional().describe('Second name, e.g. "Karthik". Leave out for a single host.'),
-		date: z.iso.date().describe('Main function date, YYYY-MM-DD.'),
+		date: z.iso.date().describe('Main event date, YYYY-MM-DD.'),
+		occasion: z.enum(OCCASIONS).optional().describe('The occasion. Defaults to wedding.'),
 		template: z.enum(TEMPLATE_IDS).optional(),
 		palette: z.string().max(40).optional()
 	}),
-	async run(args: { partner1: string; partner2?: string; date: string; template?: (typeof TEMPLATE_IDS)[number]; palette?: string }, ctx) {
+	async run(args: { partner1: string; partner2?: string; date: string; occasion?: Occasion; template?: (typeof TEMPLATE_IDS)[number]; palette?: string }, ctx) {
 		if (!(await ctx.allowCreate())) throw new ToolError('Too many new invitations in the last hour. Try again later.');
-		let row = await createInvitation(ctx.db, ctx.agent.ownerId, { partner1: args.partner1, partner2: args.partner2 ?? '', date: args.date });
+		let row = await createInvitation(ctx.db, ctx.agent.ownerId, {
+			partner1: args.partner1, partner2: args.partner2 ?? '', date: args.date, occasion: args.occasion
+		});
 		if (args.template || args.palette) {
 			const template = args.template ?? row.design.template;
 			const palette = args.palette && TEMPLATES[template].palettes.some((p) => p.id === args.palette) ? args.palette : undefined;

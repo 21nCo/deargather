@@ -94,13 +94,13 @@ export function move<T>(list: T[], index: number, by: -1 | 1): void {
 	[list[index], list[to]] = [list[to], list[index]];
 }
 
-/** Human label for a zod issue path, e.g. ["events", 1, "date"] → "Functions › 2 › Date". */
-export function issueLabel(path: PropertyKey[]): string {
+/** Human label for a zod issue path, e.g. ["events", 1, "date"] → "Events › 2 › Date". */
+export function issueLabel(path: PropertyKey[], hostsLabel = 'Couple'): string {
 	const names: Record<string, string> = {
-		events: 'Functions',
+		events: 'Events',
 		venues: 'Venues',
 		story: 'Story',
-		hosts: 'Couple',
+		hosts: hostsLabel,
 		partner1: 'First name',
 		partner2: 'Second name',
 		languages: 'Languages',

@@ -1,13 +1,13 @@
-import type { InvitationContent } from './schema.ts';
-import { locale, tx } from './i18n.ts';
+import type { InvitationContent, Occasion } from './schema.ts';
+import { locale, OCCASION_HEADINGS_WITHOUT_NAME, occasionHeading, tx } from './i18n.ts';
 import { formatEventDate, mainEvent } from './time.ts';
 import { venueCity } from './venue.ts';
 
-const occasionPhrase = {
-	wedding: 'the wedding of',
-	engagement: 'the engagement of',
-	celebration: 'celebrate with'
-} satisfies Record<InvitationContent['occasion'], string>;
+const shareHeadings: Partial<Record<Occasion, string>> = {
+	wedding: "You're invited to the wedding of",
+	engagement: "You're invited to the engagement of",
+	celebration: "You're invited to celebrate with"
+};
 
 /**
  * The message a host sends with the link (WhatsApp and other apps), in the invitation's
@@ -24,9 +24,10 @@ export function shareMessage(c: InvitationContent, url: string): string {
 	const city = venue ? venueCity(tx(venue.city, 'en', def), tx(venue.address, 'en', def)) : '';
 	const date = main ? formatEventDate(main, c.timezone, locale('en', c.region)) : '';
 
-	const what = occasionPhrase[c.occasion];
+	const heading = shareHeadings[c.occasion] ?? occasionHeading(c.occasion, 'en');
 	const when = [date && `on ${date}`, city && `in ${city}`].filter(Boolean).join(' ');
-	const line = names ? `You're invited to ${what} ${names}${when ? ` ${when}` : ''}.` : `You're invited${when ? ` ${when}` : ''}.`;
+	const introduction = names ? `${heading} ${names}` : OCCASION_HEADINGS_WITHOUT_NAME[c.occasion] ?? "You're invited";
+	const line = [introduction, when].filter(Boolean).join(' ') + '.';
 	return `${line}\n\nOpen the invitation: ${url}`;
 }
 

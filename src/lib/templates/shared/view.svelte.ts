@@ -1,9 +1,9 @@
 import { useCountdown } from '#lib/invitation/countdown.svelte.ts';
 import { calendarEntry } from '#lib/invitation/calendar.ts';
-import { locale, occasionHeading, tx } from '#lib/invitation/i18n.ts';
+import { locale, OCCASION_HEADINGS_WITHOUT_NAME, occasionHeading, tx, ui } from '#lib/invitation/i18n.ts';
 import { countdownTarget, eventStart, mainEvent, sortedEvents } from '#lib/invitation/time.ts';
 import { venueCity } from '#lib/invitation/venue.ts';
-import type { Asset, InvitationEvent, LocalizedText } from '#lib/invitation/schema.ts';
+import { isCoupleOccasion, type Asset, type InvitationEvent, type LocalizedText } from '#lib/invitation/schema.ts';
 import type { TemplateProps } from '../types';
 
 /**
@@ -34,8 +34,9 @@ export class InvitationView {
 	p1 = $derived(this.c.hosts.partner1);
 	p2 = $derived(this.c.hosts.partner2);
 	people = $derived([this.p1, this.p2].filter((p) => !!p));
-	name1 = $derived(this.t(this.p1.name));
-	name2 = $derived(this.p2 ? this.t(this.p2.name) : '');
+	name1 = $derived(this.t(this.p1.name).trim());
+	name2 = $derived(this.p2 ? this.t(this.p2.name).trim() : '');
+	hasNames = $derived(Boolean(this.name1 || this.name2));
 	coupleNames = $derived([this.name1, this.name2].filter(Boolean).join(' & '));
 	monogram = $derived(
 		this.c.hosts.monogram?.trim() ||
@@ -47,7 +48,12 @@ export class InvitationView {
 
 	/** The invocation line shows only while an invocation is chosen. */
 	invocation = $derived(this.c.invocation.kind === 'none' ? '' : this.t(this.c.invocation.text));
-	occasionLine = $derived(occasionHeading(this.c.occasion, this.lang));
+	occasionLine = $derived(
+		this.hasNames
+			? occasionHeading(this.c.occasion, this.lang)
+			: OCCASION_HEADINGS_WITHOUT_NAME[this.c.occasion] ?? ui('youAreInvitedCelebration', this.lang)
+	);
+	peopleHeading = $derived(ui(isCoupleOccasion(this.c.occasion) ? 'theCouple' : 'celebratedPeople', this.lang));
 
 	events = $derived(sortedEvents(this.c));
 	main = $derived(mainEvent(this.c));

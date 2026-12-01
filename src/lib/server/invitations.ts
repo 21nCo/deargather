@@ -3,9 +3,11 @@ import {
 	DEFAULT_TIME_ZONE,
 	designSchema,
 	invitationContentSchema,
+	isCoupleOccasion,
 	timeZoneSchema,
 	type Design,
 	type InvitationContent,
+	type Occasion,
 	type Region
 } from '../invitation/schema.ts';
 import type { Db } from './db/client.ts';
@@ -17,21 +19,26 @@ import { isValidSlug } from './slugs.ts';
 export interface StarterInput {
 	partner1: string;
 	partner2: string;
-	/** YYYY-MM-DD of the main function. */
+	/** YYYY-MM-DD of the main event. */
 	date: string;
+	occasion?: Occasion;
 	region?: Region;
 	timezone?: string;
 }
 
 /** A complete, valid first draft from the few things the host types on the dashboard. */
-export function starterContent({ partner1, partner2, date, region, timezone }: StarterInput): InvitationContent {
+export function starterContent({ partner1, partner2, date, occasion = 'wedding', region, timezone }: StarterInput): InvitationContent {
+	const wedding = occasion === 'wedding';
 	return invitationContentSchema.parse({
-		occasion: 'wedding',
+		occasion,
 		region,
 		timezone: timeZoneSchema.catch(DEFAULT_TIME_ZONE).parse(timezone),
 		hosts: { partner1: { name: partner1 }, partner2: partner2 ? { name: partner2 } : undefined },
-		welcome: 'Two families, one celebration. We would love for you to be there.',
-		events: [{ id: 'wedding', kind: 'wedding', main: true, name: 'Wedding', date, start: '10:00' }],
+		welcome: wedding ? 'Two families, one celebration. We would love for you to be there.' : undefined,
+		events: [wedding
+			? { id: 'wedding', kind: 'wedding', main: true, name: 'Wedding', date, start: '10:00' }
+			: { id: 'event', kind: 'other', main: true, name: 'Event', date, start: '10:00' }
+		],
 		closing: { signoff: partner2 ? `${partner1} & ${partner2}` : partner1 }
 	});
 }
@@ -53,9 +60,13 @@ export function slugify(text: string, max = 24): string {
 /** Longest base slug; leaves room for "-invite" or a "-xxxxxx" suffix within the 64-char limit. */
 const MAX_BASE = 56;
 
-export function baseSlug({ partner1, partner2 }: Pick<StarterInput, 'partner1' | 'partner2'>): string {
+export function baseSlug({ partner1, partner2, occasion = 'wedding' }: Pick<StarterInput, 'partner1' | 'partner2' | 'occasion'>): string {
 	const a = slugify(partner1);
 	const b = slugify(partner2);
+	if (!isCoupleOccasion(occasion)) {
+		const name = [a, b].find((value) => /[a-z]/.test(value)) ?? 'invitation';
+		return `${name}-${occasion}`;
+	}
 	const joined = a && b ? `${a}-weds-${b}` : a || b || 'invitation';
 	return joined.slice(0, MAX_BASE).replace(/-+$/g, '');
 }
