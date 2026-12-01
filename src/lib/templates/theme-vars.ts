@@ -19,6 +19,7 @@ import '@fontsource/noto-serif-malayalam/400.css';
 import '@fontsource/noto-serif-gujarati/400.css';
 import '@fontsource/noto-serif-bengali/400.css';
 import '@fontsource/noto-serif-gurmukhi/400.css';
+import './bengali-script.css';
 import type { Design, TemplateId } from '#lib/invitation/schema.ts';
 import { alpha, cinematicColors, fontStack, mix, reach, themeTokens, CONTRAST, type ThemeTokens } from '#lib/invitation/theme.ts';
 

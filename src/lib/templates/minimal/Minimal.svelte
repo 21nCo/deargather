@@ -276,8 +276,8 @@
 		--mn-muted: #6b6b66;
 		--mn-line: rgb(21 21 21 / 0.14);
 		--mn-tile: #ecece6;
-		--mn-display: 'Cormorant Garamond', 'Noto Serif Telugu', 'Noto Serif Devanagari', Georgia, serif;
-		--mn-body: 'Inter Variable', 'Noto Serif Telugu', 'Noto Serif Devanagari', system-ui, sans-serif;
+		--mn-display: var(--inv-bengali-first,) 'Cormorant Garamond', 'Noto Serif Telugu', 'Noto Serif Devanagari', 'Noto Serif Bengali Script', Georgia, serif;
+		--mn-body: var(--inv-bengali-first,) 'Inter Variable', 'Noto Serif Telugu', 'Noto Serif Devanagari', 'Noto Serif Bengali Script', system-ui, sans-serif;
 
 		--inv-ink: var(--mn-ink);
 		--inv-muted: var(--mn-muted);

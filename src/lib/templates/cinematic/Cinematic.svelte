@@ -366,9 +366,9 @@
 		--cin-gold-2: #f0d9a4;
 		--cin-on-gold: #1a120b;
 		--cin-line: rgb(201 163 95 / 0.35);
-		--cin-display: 'Cinzel', 'Noto Serif Telugu', 'Noto Serif Devanagari', serif;
-		--cin-body: 'Cormorant Garamond', 'Noto Serif Telugu', 'Noto Serif Devanagari', Georgia, serif;
-		--cin-script: 'Pinyon Script', 'Cormorant Garamond', cursive;
+		--cin-display: var(--inv-bengali-first,) 'Cinzel', 'Noto Serif Telugu', 'Noto Serif Devanagari', 'Noto Serif Bengali Script', serif;
+		--cin-body: var(--inv-bengali-first,) 'Cormorant Garamond', 'Noto Serif Telugu', 'Noto Serif Devanagari', 'Noto Serif Bengali Script', Georgia, serif;
+		--cin-script: var(--inv-bengali-first,) 'Pinyon Script', 'Cormorant Garamond', 'Noto Serif Bengali Script', cursive;
 
 		/* consumed by shared components */
 		--inv-ink: var(--cin-ink);
