@@ -1,0 +1,41 @@
+.github/workflows/ci.yml
+  s_bf0544926f22ca::t_d214e1ff1ed021 27-28
+.gitignore
+  s_bf0544926f22ca::t_a9d6ba541b0b5c 24-28
+README.md
+  s_bf0544926f22ca::t_4dcd9f7a49a6f1 58-63
+cx/profile.md
+  s_bf0544926f22ca::t_0d4111bb136bb8 39-45,48-49
+package.json
+  s_bf0544926f22ca::t_db211b44d24f27 19-20,23,26-27
+scripts/brand.mjs
+  s_bf0544926f22ca::t_887d446d7200bd 1-128
+scripts/check-brand-copies.mjs
+  s_bf0544926f22ca::t_1ffd67152fa83a 1-62
+src/lib/ui/BrandLockup.svelte
+  s_bf0544926f22ca::t_83ca2b7ac4a8f7 1-12
+src/lib/ui/HostShell.svelte
+  s_bf0544926f22ca::t_031cb3e655d8de 11,42
+src/routes/+layout.svelte
+  s_bf0544926f22ca::t_62aa967eba3302 10-13
+src/routes/+page.svelte
+  s_bf0544926f22ca::t_6e6b62e7fc1e9b 8-9,42-44,49-62,67
+src/routes/layout.css
+  s_bf0544926f22ca::t_eb7cd31dd7564a 3-7,9-18,33,36-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cc67e316a87e6a8d901903e3266f4fa170cd5955",
+  "prompts": {},
+  "sessions": {
+    "s_bf0544926f22ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e73ace5f-b8e1-48bf-9c1b-09a479922869",
+        "model": "unknown"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}

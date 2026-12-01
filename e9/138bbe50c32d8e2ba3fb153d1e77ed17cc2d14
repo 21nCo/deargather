@@ -1,0 +1,19 @@
+README.md
+  s_7c0826ac849c18::t_b9e501c5a60057 43,98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e9138bbe50c32d8e2ba3fb153d1e77ed17cc2d14",
+  "prompts": {},
+  "sessions": {
+    "s_7c0826ac849c18": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2306c-ed76-72f1-baf7-c2716b20bdbf",
+        "model": "unknown"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}

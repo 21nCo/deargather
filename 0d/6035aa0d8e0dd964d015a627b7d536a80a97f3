@@ -1,0 +1,19 @@
+scripts/check-brand-copies.mjs
+  s_50d8dc0f8ef079::t_d4b75b1dbd3c21 33-35,57-61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0d6035aa0d8e0dd964d015a627b7d536a80a97f3",
+  "prompts": {},
+  "sessions": {
+    "s_50d8dc0f8ef079": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_50d8dc0f8ef079",
+        "model": "unknown"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}

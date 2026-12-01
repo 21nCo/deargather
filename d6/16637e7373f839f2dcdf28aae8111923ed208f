@@ -1,0 +1,31 @@
+README.md
+  s_bf0544926f22ca::t_b86d06105fea1d 8,43,92,96,105
+cx/profile.md
+  s_bf0544926f22ca::t_e6413282cbc7ff 188
+ops/production-migration.md
+  s_bf0544926f22ca::t_f667893c46b5fb 320
+package.json
+  s_bf0544926f22ca::t_2a63bea56ee9fd 60
+src/lib/server/noindex.test.ts
+  s_bf0544926f22ca::t_53c4a4cca11a79 19,105,109-117
+src/routes/[slug]/og.png/+server.ts
+  s_bf0544926f22ca::t_d44b376e231894 4,19-24
+src/routes/[slug]/rsvp/+server.ts
+  s_bf0544926f22ca::t_8b53ebeff37e28 3,31-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d616637e7373f839f2dcdf28aae8111923ed208f",
+  "prompts": {},
+  "sessions": {
+    "s_bf0544926f22ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e73ace5f-b8e1-48bf-9c1b-09a479922869",
+        "model": "unknown"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
