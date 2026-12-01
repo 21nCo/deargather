@@ -14,16 +14,30 @@ interface WorkerEnv {
 	send_email?: { name: string; allowed_sender_addresses: string[] }[];
 }
 
-async function wranglerConfig(): Promise<WorkerEnv & { env: Record<string, WorkerEnv> }> {
+type Config = WorkerEnv & { env: Record<string, WorkerEnv> };
+
+/** scripts/dev-hosts.mjs: the check `pnpm deploy:dev` runs before deploying dev. */
+interface DevHosts {
+	parseJsonc(text: string): unknown;
+	productionHostsInDev(config: unknown): string[];
+}
+
+async function devHosts(): Promise<DevHosts> {
+	const path: string = new URL('../../../scripts/dev-hosts.mjs', import.meta.url).href;
+	return (await import(/* @vite-ignore */ path)) as DevHosts;
+}
+
+async function wranglerConfig(): Promise<Config> {
 	const fsModule: string = 'node:fs';
 	const { readFileSync } = (await import(/* @vite-ignore */ fsModule)) as { readFileSync(p: string, e: 'utf8'): string };
-	// JSONC: drop whole-line and trailing `//` comments (none of the values contain "//" after a space).
-	const json = readFileSync('wrangler.jsonc', 'utf8')
-		.split('\n')
-		.map((line) => line.replace(/(^|\s)\/\/.*$/, ''))
-		.join('\n')
-		.replace(/,(\s*[}\]])/g, '$1');
-	return JSON.parse(json);
+	return (await devHosts()).parseJsonc(readFileSync('wrangler.jsonc', 'utf8')) as Config;
+}
+
+/** A config whose env.dev has the given routes and vars, beside the real env.production. */
+async function withDev(routes: (string | { pattern: string; custom_domain?: boolean })[], vars: Record<string, string> = {}) {
+	const config = await wranglerConfig();
+	const dev = config.env.dev;
+	return { ...config, env: { ...config.env, dev: { ...dev, routes, vars: { ...dev.vars, ...vars } } } };
 }
 
 describe('deploy environments', () => {
@@ -65,5 +79,39 @@ describe('deploy environments', () => {
 		const sender = /<([^>]+)>/.exec(prod.vars.MAIL_FROM)?.[1];
 		expect(prod.send_email?.[0].allowed_sender_addresses).toEqual([sender]);
 		expect(prod.routes?.map((r) => r.pattern).sort()).toEqual(['deargather.co', 'www.deargather.co']);
+	});
+
+	it('keeps dev on deargather.21n.dev only, never a production host', async () => {
+		const config = await wranglerConfig();
+		const dev = config.env.dev;
+		expect(dev.routes).toEqual([{ pattern: 'deargather.21n.dev', custom_domain: true }]);
+		expect(dev.vars.PUBLIC_ORIGIN).toBe('https://deargather.21n.dev');
+		expect(dev.vars.ALIAS_HOSTS).toBe('');
+		expect((await devHosts()).productionHostsInDev(config)).toEqual([]);
+	});
+
+	it('refuses a dev config that could serve a production host', async () => {
+		const { productionHostsInDev } = await devHosts();
+		const refused = async (...args: Parameters<typeof withDev>) => productionHostsInDev(await withDev(...args)).length > 0;
+
+		expect(await refused([{ pattern: 'deargather.co', custom_domain: true }])).toBe(true);
+		expect(await refused([{ pattern: 'WWW.deargather.co', custom_domain: true }])).toBe(true);
+		expect(await refused(['deargather.co/*'])).toBe(true);
+		expect(await refused([{ pattern: '*deargather.co/*' }])).toBe(true);
+		expect(await refused([{ pattern: '*.deargather.co/*' }])).toBe(true);
+		expect(await refused([{ pattern: 'preview.deargather.co', custom_domain: true }])).toBe(true);
+		expect(await refused([{ pattern: '*/*' }])).toBe(true);
+		expect(await refused([{ pattern: 'deargather.21n.dev', custom_domain: true }], { PUBLIC_ORIGIN: 'https://deargather.co' })).toBe(true);
+		expect(await refused([{ pattern: 'deargather.21n.dev', custom_domain: true }], { ALIAS_HOSTS: 'www.deargather.co' })).toBe(true);
+
+		expect(await refused([{ pattern: 'deargather.21n.dev', custom_domain: true }])).toBe(false);
+		expect(await refused([{ pattern: 'deargather.21n.dev/*' }, 'other.21n.dev/*'])).toBe(false);
+		expect(await refused([])).toBe(false);
+	});
+
+	it('reads JSONC the way wrangler does', async () => {
+		const { parseJsonc } = await devHosts();
+		const text = '{\n\t// a comment\n\t"a": "x // not a comment",\n\t/* block\n */ "b": ["y,]", 2,],\n\t"c": "q\\"\\\\",\n}\n';
+		expect(parseJsonc(text)).toEqual({ a: 'x // not a comment', b: ['y,]', 2], c: 'q"\\' });
 	});
 });

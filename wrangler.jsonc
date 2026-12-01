@@ -53,23 +53,19 @@
 		}
 	],
 	"env": {
-		// Long-lived dev environment on the 21n-dev account.
+		// Long-lived dev environment on the 21n-dev account, at deargather.21n.dev only. It must never route a production
+		// host: `pnpm deploy:dev` runs scripts/check-dev-hosts.mjs first, and the tests run the same check in CI.
 		"dev": {
 			"name": "deargather-dev",
 			"account_id": "c801efc2879825babdb9b2534199c4dd",
 			"workers_dev": false,
 			"preview_urls": true,
-			"routes": [
-				{ "pattern": "deargather.co", "custom_domain": true },
-				{ "pattern": "www.deargather.co", "custom_domain": true },
-				// The first dev domain; now redirects to deargather.co.
-				{ "pattern": "deargather.21n.dev", "custom_domain": true }
-			],
+			"routes": [{ "pattern": "deargather.21n.dev", "custom_domain": true }],
 			"vars": {
-				"PUBLIC_ORIGIN": "https://deargather.co",
+				"PUBLIC_ORIGIN": "https://deargather.21n.dev",
 				"EMAIL_DELIVERY": "email",
 				"MAIL_FROM": "DearGather <no-reply@21n.dev>",
-				"ALIAS_HOSTS": "www.deargather.co,deargather.21n.dev",
+				"ALIAS_HOSTS": "",
 				"TURNSTILE_SITE_KEY": "0x4AAAAAAGFX2K61nB2O6EMD",
 				"READ_ONLY": ""
 			},

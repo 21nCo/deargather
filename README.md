@@ -110,7 +110,7 @@ The maintainers deploy deargather.co by hand from the `dev` and `production` env
 
 ```sh
 pnpm db:migrate:dev # apply migrations to the dev D1 database
-pnpm deploy:dev     # build + wrangler deploy --env dev
+pnpm deploy:dev     # check env.dev routes no production host, then build + wrangler deploy --env dev
 pnpm db:migrate:prod
 pnpm deploy:prod    # build + wrangler deploy --env production
 ```
