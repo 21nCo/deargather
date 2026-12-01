@@ -1114,6 +1114,14 @@
 		opacity: 0.7;
 	}
 
+	@media (max-width: 40rem) {
+		.made {
+			display: inline-flex;
+			align-items: center;
+			min-block-size: 44px;
+		}
+	}
+
 	/* ---------- reduced motion ---------- */
 	@media (prefers-reduced-motion: reduce) {
 		.grain,
