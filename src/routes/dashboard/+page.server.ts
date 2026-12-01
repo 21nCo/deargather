@@ -42,6 +42,7 @@ export const load: PageServerLoad = async (event) => {
 				published: !!r.publishedAt,
 				publishRequested: requested.has(r.id),
 				updatedAt: r.updatedAt.toISOString(),
+				region: draft.success ? draft.data.region : live?.region ?? 'IN',
 				cover: r.content?.cover?.src ?? null,
 				template: template?.name ?? r.design.template,
 				tile,

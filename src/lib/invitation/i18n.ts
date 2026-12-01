@@ -112,13 +112,14 @@ const UI = {
 
 export type UiKey = keyof typeof UI;
 
-const UI_EN_US: Partial<Record<UiKey, string>> = {
+// The only regional copy overrides are in the RSVP form.
+const RSVP_EN_US: Partial<Record<UiKey, string>> = {
 	rsvpErrorAnswer: 'Please answer for each event.'
 };
 
 export function ui(key: UiKey, lang: Lang, region: Region = 'IN'): string {
 	const entry: Partial<Record<Lang, string>> & { en: string } = UI[key];
-	if (lang === 'en' && region === 'US') return UI_EN_US[key] ?? entry.en;
+	if (lang === 'en' && region === 'US') return RSVP_EN_US[key] ?? entry.en;
 	return entry[lang] ?? entry.en;
 }
 

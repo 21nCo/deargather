@@ -3,6 +3,7 @@
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
+	import { locale } from '#lib/invitation/i18n.ts';
 	import Badge from '#lib/ui/Badge.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import PlusIcon from 'phosphor-svelte/lib/PlusIcon';
@@ -78,7 +79,11 @@
 		await tick();
 		if (!formOpen) document.getElementById('new-invitation-button')?.focus();
 	}
-	const fmt = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+	const dateOptions = { day: 'numeric', month: 'short', year: 'numeric' } as const;
+	const updatedDate = {
+		IN: new Intl.DateTimeFormat(locale('en', 'IN'), dateOptions),
+		US: new Intl.DateTimeFormat(locale('en', 'US'), dateOptions)
+	};
 </script>
 
 <svelte:head>
@@ -181,7 +186,7 @@
 								<span class="truncate">{!inv.replies.enabled ? 'RSVP is off' : inv.published ? 'No replies yet' : 'Replies open once published'}</span>
 							{/if}
 						</span>
-						<span class="truncate text-xs text-muted">{inv.template} · edited {fmt.format(new Date(inv.updatedAt))}</span>
+						<span class="truncate text-xs text-muted">{inv.template} · edited {updatedDate[inv.region].format(new Date(inv.updatedAt))}</span>
 						{#if inv.publishRequested}<span><Badge tone="warning">Publish requested</Badge></span>{/if}
 					</span>
 					<CaretRightIcon size={18} class="shrink-0 text-muted transition group-hover:translate-x-0.5" />

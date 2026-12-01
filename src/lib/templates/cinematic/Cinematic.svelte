@@ -56,7 +56,7 @@
 	const occasionLine = $derived(view.occasionLine);
 
 	const dateStamp = $derived(
-		new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: tz })
+		new Intl.DateTimeFormat(loc === 'en-US' ? loc : 'en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: tz })
 			.format(eventStart(main, tz))
 			.replaceAll('/', ' · ')
 	);

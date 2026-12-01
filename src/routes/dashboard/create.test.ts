@@ -12,6 +12,7 @@ it.each([
 	['en-US', 'US'],
 	['en-IN', 'IN'],
 	['en-GB', 'IN'],
+	['en-US-u-hc-h23', 'IN'],
 	['not a locale-US', 'IN'],
 	[undefined, 'IN']
 ])('creates the expected region for browser locale %s', async (lang, region) => {

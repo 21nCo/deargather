@@ -17,7 +17,7 @@ export const load: PageServerLoad = async (event) => {
 	const rows = await listRsvps(host.db, row.id, host.id);
 	const def = content.languages.default;
 	return {
-		invitation: { id: row.id, title: row.title, region: content.region, live: !!row.publishedAt, rsvpEnabled: content.rsvp.enabled },
+		invitation: { id: row.id, title: row.title, region: content.region ?? 'IN', live: !!row.publishedAt, rsvpEnabled: content.rsvp.enabled },
 		summary: summarize(content, rows),
 		events: sortedEvents(content).map((e) => ({ id: e.id, name: tx(e.name, def) })),
 		replies: rows.map((r) => ({

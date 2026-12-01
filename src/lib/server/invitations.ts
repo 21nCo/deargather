@@ -180,11 +180,13 @@ export function publicTitle(c: InvitationContent): string {
 	return names.join(' & ') || 'Invitation';
 }
 
-/** Most bytes a saved draft (title, content and design as JSON) may take, for the editor and agents alike. */
+/** Byte budget for a saved draft's title, content and design, shared by the editor and agents. */
 export const MAX_DRAFT_BYTES = 256 * 1024;
 
-export function draftBytes(input: { title: string; content: unknown; design: unknown }): number {
-	return new TextEncoder().encode(JSON.stringify(input)).byteLength;
+export function draftBytes(input: { title: string; content: InvitationContent; design: Design }): number {
+	// The fixed region field uses its own allowance so legacy drafts keep their full byte budget.
+	const { region: _region, ...content } = input.content;
+	return new TextEncoder().encode(JSON.stringify({ ...input, content })).byteLength;
 }
 
 /**
