@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { SvelteMap } from 'svelte/reactivity';
+	import type { Region } from '#lib/invitation/schema.ts';
 	import Badge from '#lib/ui/Badge.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import ArrowLeftIcon from 'phosphor-svelte/lib/ArrowLeftIcon';
@@ -12,7 +14,17 @@
 	let submitting = $state(false);
 	let addRevision = $state(0);
 	let importRevision = $state(0);
-	const submit: SubmitFunction = ({ cancel }) => {
+	// Keep the dialing rules with unsaved input when a different form refreshes the page.
+	const draftRegions = new SvelteMap<string, Region>();
+	const draftKey = (formId: string) => `${data.invitation.id}:${formId}`;
+	const dialingRegion = (formId: string, previous?: Region) =>
+		draftRegions.get(draftKey(formId)) ?? previous ?? data.invitation.region;
+
+	function keepRegion(formId: string, previous?: Region) {
+		draftRegions.set(draftKey(formId), dialingRegion(formId, previous));
+	}
+
+	const submit: SubmitFunction = ({ cancel, formData }) => {
 		if (submitting) return cancel();
 		submitting = true;
 		return async ({ result, update }) => {
@@ -20,9 +32,21 @@
 				// Native resets blank unchanged edit fields. Recreate the input controls
 				// for successful adds and imports from the new action data instead.
 				await update({ reset: false });
-				if (result.type === 'success') {
-					if (result.data?.action === 'add') addRevision++;
-					if (result.data?.action === 'import') importRevision++;
+				if (result.type !== 'success' || !result.data) return;
+				switch (result.data.action) {
+					case 'add':
+						draftRegions.delete(draftKey('add'));
+						addRevision++;
+						break;
+					case 'import':
+						if (result.data.rejected) draftRegions.set(draftKey('import'), result.data.inputRegion);
+						else draftRegions.delete(draftKey('import'));
+						importRevision++;
+						break;
+					case 'edit':
+					case 'remove':
+						draftRegions.delete(draftKey(String(formData.get('id'))));
+						break;
 				}
 			} finally {
 				submitting = false;
@@ -39,7 +63,7 @@
 	const importForm = $derived(form?.action === 'import' ? form : undefined);
 	const editForm = $derived(form?.action === 'edit' ? form : undefined);
 	const overview = $derived(`/dashboard/${data.invitation.id}`);
-	const phoneExample = $derived(data.invitation.region === 'US' ? '(415) 555-0123' : '+91 90000 00000');
+	const phoneExample = (region: Region) => region === 'US' ? '(415) 555-0123' : '+91 90000 00000';
 
 	type GuestValues = {
 		name?: string;
@@ -71,7 +95,8 @@
 	<title>Guest list · {data.invitation.title} · DearGather</title>
 </svelte:head>
 
-{#snippet guestFields(values: GuestValues = {})}
+{#snippet guestFields(region: Region, values: GuestValues = {})}
+	<input type="hidden" name="region" value={region} />
 	<label class="grid gap-1.5">
 		<span class="ed-label">Guest name</span>
 		<input class="ed-input w-full" name="name" type="text" required maxlength="100" value={values.name ?? ''} />
@@ -82,7 +107,7 @@
 	</label>
 	<label class="grid gap-1.5">
 		<span class="ed-label">Phone <span class="font-normal text-muted">(optional)</span></span>
-		<input class="ed-input w-full" name="phone" type="tel" maxlength="32" placeholder={phoneExample} value={values.phone ?? ''} />
+		<input class="ed-input w-full" name="phone" type="tel" maxlength="32" placeholder={phoneExample(region)} value={values.phone ?? ''} />
 	</label>
 	<label class="grid gap-1.5">
 		<span class="ed-label">Party size</span>
@@ -111,9 +136,8 @@
 			<PlusIcon size={18} /> Add a guest
 			<CaretDownIcon size={16} class="ml-auto text-muted group-open:rotate-180" />
 		</summary>
-		<form method="POST" action={actionHref('add')} use:enhance={submit} class="grid gap-3 px-4 pb-4 sm:grid-cols-2">
-			<input type="hidden" name="region" value={addForm?.inputRegion ?? data.invitation.region} />
-			{#key addRevision}{@render guestFields(addForm?.values)}{/key}
+		<form method="POST" action={actionHref('add')} use:enhance={submit} oninput={() => keepRegion('add', addForm?.inputRegion)} class="grid gap-3 px-4 pb-4 sm:grid-cols-2">
+			{#key addRevision}{@render guestFields(dialingRegion('add', addForm?.inputRegion), addForm?.values)}{/key}
 			{#if addForm?.error}<p role="alert" class="text-sm text-danger sm:col-span-2">{addForm.error}</p>{/if}
 			<div class="sm:col-span-2"><Button type="submit" disabled={submitting} variant="primary">Add guest</Button></div>
 		</form>
@@ -124,14 +148,14 @@
 			<ClipboardTextIcon size={18} /> Paste guest list
 			<CaretDownIcon size={16} class="ml-auto text-muted group-open:rotate-180" />
 		</summary>
-		<form method="POST" action={actionHref('import')} use:enhance={submit} class="grid gap-3 px-4 pb-4">
-			<input type="hidden" name="region" value={importForm?.inputRegion ?? data.invitation.region} />
+		<form method="POST" action={actionHref('import')} use:enhance={submit} oninput={() => keepRegion('import', importForm?.inputRegion)} class="grid gap-3 px-4 pb-4">
+			<input type="hidden" name="region" value={dialingRegion('import', importForm?.inputRegion)} />
 			<label class="grid gap-1.5">
 				<span class="ed-label">Guests to import</span>
 				<span class="text-sm text-muted" id="paste-help">Put one guest on each line. Separate name, email and phone with commas or tabs. Quote names with commas and leave optional fields blank.</span>
 				{#key importRevision}
 					<textarea class="ed-input w-full" name="paste" rows="5" required aria-describedby="paste-help"
-						placeholder={'Nyla\n"Vale, Orin",orin@example.com,' + phoneExample}
+						placeholder={'Nyla\n"Vale, Orin",orin@example.com,' + phoneExample(dialingRegion('import', importForm?.inputRegion))}
 						value={importForm && 'paste' in importForm ? importForm.paste : ''}></textarea>
 				{/key}
 			</label>
@@ -184,10 +208,9 @@
 							</span>
 						{/if}
 					</summary>
-					<form method="POST" action={actionHref('edit')} use:enhance={submit} class="mt-4 grid gap-3 sm:grid-cols-2">
+					<form method="POST" action={actionHref('edit')} use:enhance={submit} oninput={() => keepRegion(guest.id, failed?.inputRegion)} class="mt-4 grid gap-3 sm:grid-cols-2">
 						<input type="hidden" name="id" value={guest.id} />
-						<input type="hidden" name="region" value={failed?.inputRegion ?? data.invitation.region} />
-						{@render guestFields(failed?.values ?? guest)}
+						{@render guestFields(dialingRegion(guest.id, failed?.inputRegion), failed?.values ?? guest)}
 						{#if failed?.error}<p role="alert" class="text-sm text-danger sm:col-span-2">{failed.error}</p>{/if}
 						<div class="sm:col-span-2"><Button type="submit" disabled={submitting} variant="primary">Save changes</Button></div>
 					</form>
