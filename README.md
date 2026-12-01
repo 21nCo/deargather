@@ -90,7 +90,7 @@ The logo, favicons, the home page's link-preview card and the host pages' colour
 
 ## Self-hosting
 
-DearGather runs on one Cloudflare Worker. To run your own copy:
+DearGather runs on one Cloudflare Worker. To run your own copy (under your own name and logo; see [Name and logo](#name-and-logo)):
 
 1. Create a D1 database, an R2 bucket and a KV namespace in your Cloudflare account, a Turnstile widget for your hostname, and an Email Service sending domain for sign-in mail.
 2. In `wrangler.jsonc`, copy the `env.production` block (it and `env.dev` describe the hosted deargather.co) to a new environment, keep every binding and var, and replace the values with yours: `name`, `account_id`, `routes`, the D1 `database_name` and `database_id`, the R2 `bucket_name`, the KV `id`, the `send_email` sender, and the vars (`PUBLIC_ORIGIN`, `MAIL_FROM`, `ALIAS_HOSTS`, `TURNSTILE_SITE_KEY`; keep `EMAIL_DELIVERY` as `email` and `READ_ONLY` empty). Set the top-level `account_id`, which only stops a bare `wrangler` command from reaching another account, to yours. `src/lib/server/environments.test.ts` checks the hosted deployment's layout, so change it to match yours.
@@ -136,3 +136,7 @@ Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Pl
 DearGather is free software under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). If you run a modified version as a network service, you must offer its users the source of your version.
 
 Sample photos are from Unsplash and the sample music is CC0; see [static/seed/CREDITS.md](static/seed/CREDITS.md).
+
+### Name and logo
+
+The DearGather name, the arch logo and the brand assets on cdn.21n.org identify the official DearGather project of Phinative Soft Private Limited. The AGPL-3.0 licence covers the code in this repository, not the name, the logo or the brand assets. Forks should use a different name and their own branding: the build downloads the DearGather brand assets by default, so change `scripts/brand.mjs` to download your own, and replace the DearGather name where the code shows it.
