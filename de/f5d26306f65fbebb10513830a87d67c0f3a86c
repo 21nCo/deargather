@@ -1,0 +1,14 @@
+src/lib/templates/traditional/Traditional.svelte
+  h_bdc5b81c173ee9 546-557
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "def5d26306f65fbebb10513830a87d67c0f3a86c",
+  "prompts": {},
+  "humans": {
+    "h_bdc5b81c173ee9": {
+      "author": "Aravind Samala <samalaaravind02@gmail.com>"
+    }
+  }
+}

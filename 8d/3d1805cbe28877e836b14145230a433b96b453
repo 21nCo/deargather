@@ -1,0 +1,33 @@
+src/lib/templates/cinematic/Cinematic.svelte
+  s_ae419878a53b4a::t_7907d9dbed7a42 171,175,178
+  s_ae419878a53b4a::t_1df83d306b2ee5 3,41
+src/lib/templates/traditional/Traditional.svelte
+  s_ae419878a53b4a::t_7907d9dbed7a42 133,137,140
+  s_ae419878a53b4a::t_bc0ebe743d2d28 3,36
+src/lib/templates/minimal/Minimal.svelte
+  s_ae419878a53b4a::t_7907d9dbed7a42 119,124-125
+  s_ae419878a53b4a::t_470626eef90730 3,28
+src/lib/templates/floral/Floral.svelte
+  s_ae419878a53b4a::t_7907d9dbed7a42 141,145,148
+  s_ae419878a53b4a::t_a4045994b56e9b 3,32
+src/lib/templates/shared/blessings.test.ts
+  s_ae419878a53b4a::t_99afc3cdc3af62 1-12
+src/lib/templates/shared/blessings.ts
+  s_ae419878a53b4a::t_103d662fd882b7 1-4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8d3d1805cbe28877e836b14145230a433b96b453",
+  "prompts": {},
+  "sessions": {
+    "s_ae419878a53b4a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23224-b7e7-7e00-ba88-74f4db68e048",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Aravind Samala <samalaaravind02@gmail.com>"
+    }
+  }
+}

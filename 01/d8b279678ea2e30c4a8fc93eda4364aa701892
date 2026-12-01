@@ -1,0 +1,21 @@
+src/lib/templates/shared/blessings.test.ts
+  s_ae419878a53b4a::t_67062d5a63a36c 10-11,13-14
+src/lib/templates/shared/blessings.ts
+  s_ae419878a53b4a::t_6170fd994eed29 3-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "01d8b279678ea2e30c4a8fc93eda4364aa701892",
+  "prompts": {},
+  "sessions": {
+    "s_ae419878a53b4a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23224-b7e7-7e00-ba88-74f4db68e048",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Aravind Samala <samalaaravind02@gmail.com>"
+    }
+  }
+}

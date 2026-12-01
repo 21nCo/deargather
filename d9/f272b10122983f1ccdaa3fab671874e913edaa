@@ -1,0 +1,23 @@
+src/lib/invitation/components/CalendarMenu.svelte
+  s_ae419878a53b4a::t_0e3740cb6b657f 3,69,71,178,181-185,224,248-259
+src/lib/invitation/components/calendar-menu-placement.test.ts
+  s_ae419878a53b4a::t_0dcfc2f66ba656 2,41-51
+src/lib/invitation/components/calendar-menu-placement.ts
+  s_ae419878a53b4a::t_3e17671e0465f2 13-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d9f272b10122983f1ccdaa3fab671874e913edaa",
+  "prompts": {},
+  "sessions": {
+    "s_ae419878a53b4a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23224-b7e7-7e00-ba88-74f4db68e048",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Aravind Samala <samalaaravind02@gmail.com>"
+    }
+  }
+}

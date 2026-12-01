@@ -1,0 +1,16 @@
+src/lib/templates/shared/blessings.test.ts
+  h_bdc5b81c173ee9 13-14
+src/lib/templates/shared/blessings.ts
+  h_bdc5b81c173ee9 4,6-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e9e455820035926b83a3ac4a90d25622ddb9f82b",
+  "prompts": {},
+  "humans": {
+    "h_bdc5b81c173ee9": {
+      "author": "Aravind Samala <samalaaravind02@gmail.com>"
+    }
+  }
+}

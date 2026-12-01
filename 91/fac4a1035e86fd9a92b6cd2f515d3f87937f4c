@@ -1,0 +1,19 @@
+src/lib/invitation/components/CalendarMenu.svelte
+  s_ae419878a53b4a::t_b374a1c57bd218 2,21-22,28,33-44,95,100,133-153
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "91fac4a1035e86fd9a92b6cd2f515d3f87937f4c",
+  "prompts": {},
+  "sessions": {
+    "s_ae419878a53b4a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23224-b7e7-7e00-ba88-74f4db68e048",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Aravind Samala <samalaaravind02@gmail.com>"
+    }
+  }
+}
