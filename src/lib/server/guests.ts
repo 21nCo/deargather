@@ -23,13 +23,16 @@ export interface GuestFields {
 
 type GuestInput = Pick<typeof guests.$inferSelect, 'name' | 'email' | 'phone' | 'partySize' | 'group'>;
 
-export function validateGuest(fields: GuestFields, region: Region): { guest: GuestInput } | { error: string } {
+export function validateGuest(fields: GuestFields, region: Region, inputRegion = region): { guest: GuestInput } | { error: string } {
 	const name = nameSchema.safeParse(fields.name);
 	if (!name.success) return { error: 'Enter a guest name of up to 100 characters.' };
 	const email = fields.email.trim();
 	if (email && !emailSchema.safeParse(email).success) return { error: 'Enter a valid email address.' };
 	const rawPhone = fields.phone.trim();
 	const phone = rawPhone ? normalizePhone(rawPhone, region) : undefined;
+	if (rawPhone && inputRegion !== region && phone !== normalizePhone(rawPhone, inputRegion)) {
+		return { error: 'The invitation’s region changed. Enter the phone with its country code.' };
+	}
 	if (rawPhone && !phone) return { error: 'Enter a valid phone number, with a country code if needed.' };
 	const partySize = Number(fields.partySize);
 	if (!Number.isInteger(partySize) || partySize < 1 || partySize > 21) {
@@ -43,7 +46,7 @@ export function validateGuest(fields: GuestFields, region: Region): { guest: Gue
 // A name can be quoted (double quotes escape a quote). Following fields share its first separator.
 const guestLine = /^(?:"((?:[^"]|"")*)" *|([^",\t]+))(?:(,|\t)(.*))?$/;
 
-export function parseGuestPaste(paste: string, region: Region) {
+export function parseGuestPaste(paste: string, region: Region, inputRegion = region) {
 	const entries: GuestInput[] = [];
 	const issues: { line: number; reason: string }[] = [];
 	const rejectedLines: string[] = [];
@@ -63,7 +66,7 @@ export function parseGuestPaste(paste: string, region: Region) {
 				phone: tail?.[1] ?? '',
 				partySize: '1',
 				group: ''
-			}, region);
+			}, region, inputRegion);
 		}
 		if ('guest' in result) {
 			entries.push(result.guest);

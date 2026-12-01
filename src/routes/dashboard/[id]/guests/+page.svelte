@@ -112,6 +112,7 @@
 			<CaretDownIcon size={16} class="ml-auto text-muted group-open:rotate-180" />
 		</summary>
 		<form method="POST" action={actionHref('add')} use:enhance={submit} class="grid gap-3 px-4 pb-4 sm:grid-cols-2">
+			<input type="hidden" name="region" value={addForm?.inputRegion ?? data.invitation.region} />
 			{#key addRevision}{@render guestFields(addForm?.values)}{/key}
 			{#if addForm?.error}<p role="alert" class="text-sm text-danger sm:col-span-2">{addForm.error}</p>{/if}
 			<div class="sm:col-span-2"><Button type="submit" disabled={submitting} variant="primary">Add guest</Button></div>
@@ -124,6 +125,7 @@
 			<CaretDownIcon size={16} class="ml-auto text-muted group-open:rotate-180" />
 		</summary>
 		<form method="POST" action={actionHref('import')} use:enhance={submit} class="grid gap-3 px-4 pb-4">
+			<input type="hidden" name="region" value={importForm?.inputRegion ?? data.invitation.region} />
 			<label class="grid gap-1.5">
 				<span class="ed-label">Guests to import</span>
 				<span class="text-sm text-muted" id="paste-help">Put one guest on each line. Separate name, email and phone with commas or tabs. Quote names with commas and leave optional fields blank.</span>
@@ -184,6 +186,7 @@
 					</summary>
 					<form method="POST" action={actionHref('edit')} use:enhance={submit} class="mt-4 grid gap-3 sm:grid-cols-2">
 						<input type="hidden" name="id" value={guest.id} />
+						<input type="hidden" name="region" value={failed?.inputRegion ?? data.invitation.region} />
 						{@render guestFields(failed?.values ?? guest)}
 						{#if failed?.error}<p role="alert" class="text-sm text-danger sm:col-span-2">{failed.error}</p>{/if}
 						<div class="sm:col-span-2"><Button type="submit" disabled={submitting} variant="primary">Save changes</Button></div>

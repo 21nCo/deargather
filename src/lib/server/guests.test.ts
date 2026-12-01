@@ -3,7 +3,7 @@ import { actions, load } from '../../routes/dashboard/[id]/guests/+page.server.t
 import { createAgentToken } from './agent-tokens.ts';
 import { getDb, type Db } from './db/client.ts';
 import { addGuests, editGuest, listGuests, MAX_GUESTS, parseGuestPaste, removeGuest, validateGuest } from './guests.ts';
-import { createInvitation, deleteInvitation } from './invitations.ts';
+import { createInvitation, deleteInvitation, publishInvitation, saveDraft } from './invitations.ts';
 import { saveRsvp } from './rsvps.ts';
 import { migratedD1 } from './test-d1.ts';
 
@@ -141,6 +141,45 @@ describe('guest list page', () => {
 			status: 'not-replied',
 			entries: [{ name: MINIMAL.name, replied: false }, { name: 'Sora Ash', replied: false }]
 		});
+	});
+
+	it('protects ambiguous phone numbers submitted after a published region changes', async () => {
+		const { db, invitation } = await setup();
+		const owner = 'test-host';
+		const phone = '+17185550123';
+		expect(await publishInvitation(db, invitation.id, owner)).toBe(true);
+		await addGuests(db, invitation.id, owner, [{ ...GUEST, phone }]);
+		expect((await reply(db, invitation.id, phone)).ok).toBe(true);
+		const [{ guest }] = await listGuests(db, invitation.id, owner);
+
+		const draft = await saveDraft(db, invitation.id, owner, {
+			title: invitation.title,
+			design: invitation.design,
+			content: { ...invitation.content, region: 'IN' },
+			saveId: 'test-region-change'
+		}, invitation.updatedAt);
+		expect(draft.ok).toBe(true);
+		expect(await load(event(db, invitation.id) as never)).toMatchObject({ invitation: { region: 'US' } });
+		expect(await publishInvitation(db, invitation.id, owner)).toBe(true);
+
+		const fields = { ...FIELDS, phone: '718-555-0123', region: 'US' };
+		const error = 'The invitation’s region changed. Enter the phone with its country code.';
+		expect(await actions.add(event(db, invitation.id, { fields }) as never)).toMatchObject({
+			status: 400, data: { inputRegion: 'US', error, values: { phone: fields.phone } }
+		});
+		expect(await actions.edit(event(db, invitation.id, { fields: { ...fields, id: guest.id } }) as never)).toMatchObject({
+			status: 400, data: { inputRegion: 'US', error, values: { phone: fields.phone } }
+		});
+		const ambiguous = 'Iona Fable,,718-555-0123';
+		const explicit = 'Nyla Reed,,+1 (646) 555-0137';
+		expect(await actions.import(event(db, invitation.id, { fields: { paste: ambiguous + '\n' + explicit, region: 'US' } }) as never))
+			.toMatchObject({ message: 'Added 1 guest.', inputRegion: 'US', paste: ambiguous, issues: [{ line: 1, reason: error }] });
+		expect(await actions.edit(event(db, invitation.id, { fields: { ...fields, id: guest.id, phone } }) as never))
+			.toMatchObject({ message: 'Guest updated.' });
+		expect(await listGuests(db, invitation.id, owner)).toMatchObject([
+			{ guest: { name: 'Nyla Reed', phone: '+16465550137' }, replied: false },
+			{ guest: { name: 'Orin Vale', phone }, replied: true }
+		]);
 	});
 
 	it('returns not found to a different host for the page and every action', async () => {

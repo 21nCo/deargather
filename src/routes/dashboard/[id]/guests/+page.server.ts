@@ -1,4 +1,5 @@
 import { error, fail } from '@sveltejs/kit';
+import type { Region } from '#lib/invitation/schema.ts';
 import {
 	addGuests,
 	editGuest,
@@ -60,6 +61,11 @@ function getText(form: FormData, field: string) {
 	return typeof value === 'string' ? value : '';
 }
 
+function submittedRegion(form: FormData, fallback: Region): Region {
+	const value = form.get('region');
+	return value === 'IN' || value === 'US' ? value : fallback;
+}
+
 function guestFields(form: FormData): GuestFields {
 	return {
 		name: getText(form, 'name'),
@@ -75,34 +81,39 @@ const fullMessage = `The guest list can hold up to ${MAX_GUESTS.toLocaleString('
 export const actions = {
 	add: async (event) => {
 		const { host, invitation, region } = await requireGuestList(event);
-		const values = guestFields(await event.request.formData());
-		const result = validateGuest(values, region);
-		if ('error' in result) return fail(400, { action: 'add' as const, error: result.error, values });
+		const form = await event.request.formData();
+		const values = guestFields(form);
+		const inputRegion = submittedRegion(form, region);
+		const result = validateGuest(values, region, inputRegion);
+		if ('error' in result) return fail(400, { action: 'add' as const, error: result.error, values, inputRegion });
 		const added = await addGuests(host.db, invitation.id, host.id, [result.guest]);
-		if (!added) return fail(409, { action: 'add' as const, error: fullMessage, values });
+		if (!added) return fail(409, { action: 'add' as const, error: fullMessage, values, inputRegion });
 		return { action: 'add' as const, message: 'Guest added.' };
 	},
 	import: async (event) => {
 		const { host, invitation, region } = await requireGuestList(event);
-		const paste = getText(await event.request.formData(), 'paste');
+		const form = await event.request.formData();
+		const paste = getText(form, 'paste');
+		const inputRegion = submittedRegion(form, region);
 		if (paste.length > MAX_GUEST_PASTE_LENGTH) {
 			return fail(400, { action: 'import' as const, error: 'Paste fewer lines at a time.' });
 		}
-		const { entries, issues, rejected, retryPaste } = parseGuestPaste(paste, region);
+		const { entries, issues, rejected, retryPaste } = parseGuestPaste(paste, region, inputRegion);
 		if (!entries.length) {
-			return fail(400, { action: 'import' as const, error: 'No guest entries could be imported.', paste, issues, rejected });
+			return fail(400, { action: 'import' as const, error: 'No guest entries could be imported.', paste, issues, rejected, inputRegion });
 		}
 		const added = await addGuests(host.db, invitation.id, host.id, entries);
-		if (!added) return fail(409, { action: 'import' as const, error: fullMessage, paste, issues, rejected });
-		return { action: 'import' as const, message: `Added ${added} ${added === 1 ? 'guest' : 'guests'}.`, paste: retryPaste, issues, rejected };
+		if (!added) return fail(409, { action: 'import' as const, error: fullMessage, paste, issues, rejected, inputRegion });
+		return { action: 'import' as const, message: `Added ${added} ${added === 1 ? 'guest' : 'guests'}.`, paste: retryPaste, issues, rejected, inputRegion: rejected ? inputRegion : region };
 	},
 	edit: async (event) => {
 		const { host, invitation, region } = await requireGuestList(event);
 		const form = await event.request.formData();
 		const id = getText(form, 'id');
 		const values = guestFields(form);
-		const result = validateGuest(values, region);
-		if ('error' in result) return fail(400, { action: 'edit' as const, id, error: result.error, values });
+		const inputRegion = submittedRegion(form, region);
+		const result = validateGuest(values, region, inputRegion);
+		if ('error' in result) return fail(400, { action: 'edit' as const, id, error: result.error, values, inputRegion });
 		if (!(await editGuest(host.db, invitation.id, host.id, id, result.guest))) error(404, 'Not found');
 		return { action: 'edit' as const, message: 'Guest updated.' };
 	},
