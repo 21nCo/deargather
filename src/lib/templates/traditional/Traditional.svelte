@@ -456,7 +456,7 @@
 		min-height: var(--guest-hero-min-height, 100svh);
 		display: grid;
 		place-items: center;
-		padding: 6.5rem 1.5rem 4.5rem;
+		padding: var(--guest-hero-traditional-top, 6.5rem) 1.5rem var(--guest-hero-traditional-bottom, 4.5rem);
 		background:
 			radial-gradient(80% 60% at 50% 35%, color-mix(in srgb, var(--tr-silk) 70%, #000) 0%, var(--tr-deep) 100%);
 		color: var(--tr-on-silk);
@@ -481,16 +481,16 @@
 		text-align: center;
 	}
 	.invocation {
-		margin: 0 0 1.4rem;
+		margin: 0 0 var(--guest-hero-detail-gap, 1.4rem);
 		font-family: var(--tr-display);
 		font-size: 1.05rem;
 		letter-spacing: 0.14em;
 		color: var(--tr-gold-2);
 	}
 	.arch {
-		width: clamp(200px, 56vw, 280px);
+		width: var(--guest-hero-portrait-width, clamp(200px, 56vw, 280px));
 		aspect-ratio: 4 / 5;
-		margin: 0 auto 1.8rem;
+		margin: 0 auto var(--guest-hero-detail-gap, 1.8rem);
 		border-radius: 50% 50% 0.6rem 0.6rem / 36% 36% 0.6rem 0.6rem;
 		overflow: hidden;
 		border: 3px solid var(--tr-gold);
@@ -542,18 +542,6 @@
 		letter-spacing: 0.3em;
 		text-transform: uppercase;
 		color: var(--tr-gold-2);
-	}
-	@media (max-width: 40rem) and (max-height: 42rem) {
-		:global(.opening.with-controls) > .hero {
-			padding-block: 3.5rem 2rem;
-		}
-		:global(.opening.with-controls) > .hero .arch {
-			width: clamp(5rem, 16svh, 9rem);
-			margin-bottom: 0.75rem;
-		}
-		:global(.opening.with-controls) > .hero .invocation {
-			margin-bottom: 0.75rem;
-		}
 	}
 	.armed:not(.opened) :is(.s1, .s2, .s3, .s4, .s5, .s6, .s7) {
 		opacity: 0;

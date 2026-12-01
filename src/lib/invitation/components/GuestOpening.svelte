@@ -101,4 +101,12 @@
 			flex: none;
 		}
 	}
+	@media (max-width: 40rem) and (max-height: 42rem) {
+		.opening.with-controls {
+			--guest-hero-portrait-width: clamp(4rem, 12svh, 8rem);
+			--guest-hero-detail-gap: 0.75rem;
+			--guest-hero-traditional-top: 3.5rem;
+			--guest-hero-traditional-bottom: 2rem;
+		}
+	}
 </style>
