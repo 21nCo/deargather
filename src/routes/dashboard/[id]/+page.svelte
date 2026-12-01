@@ -241,7 +241,7 @@
 
 
 {#if live && data.share}
-	<SharePanel url={data.publicUrl} slug={inv.slug} message={data.share.message} image={data.share.image} />
+	<SharePanel url={data.publicUrl} slug={inv.slug} {...data.share} linkCopied={copied} {copyLink} />
 {/if}
 
 <details class="group mt-10 rounded-2xl border border-line" open={!!deleteError}>

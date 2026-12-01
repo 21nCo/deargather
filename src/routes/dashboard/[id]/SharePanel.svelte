@@ -1,8 +1,11 @@
 <script lang="ts">
 	import Button from '#lib/ui/Button.svelte';
 	import { qrPath, qrSvg } from '#lib/qr.ts';
-	import { whatsappHref } from '#lib/invitation/share.ts';
+	import { mailtoHref, smsHref, whatsappHref } from '#lib/invitation/share.ts';
+	import type { Region } from '#lib/invitation/schema.ts';
 	import WhatsappLogoIcon from 'phosphor-svelte/lib/WhatsappLogoIcon';
+	import DeviceMobileIcon from 'phosphor-svelte/lib/DeviceMobileIcon';
+	import EnvelopeSimpleIcon from 'phosphor-svelte/lib/EnvelopeSimpleIcon';
 	import CopyIcon from 'phosphor-svelte/lib/CopyIcon';
 	import CheckIcon from 'phosphor-svelte/lib/CheckIcon';
 	import ShareNetworkIcon from 'phosphor-svelte/lib/ShareNetworkIcon';
@@ -11,7 +14,25 @@
 	import QrCodeIcon from 'phosphor-svelte/lib/QrCodeIcon';
 	import ImageIcon from 'phosphor-svelte/lib/ImageIcon';
 
-	let { url, slug, message: initial, image }: { url: string; slug: string; message: string; image: string } = $props();
+	let {
+		url,
+		slug,
+		message: initial,
+		image,
+		title,
+		region,
+		linkCopied,
+		copyLink
+	}: {
+		url: string;
+		slug: string;
+		message: string;
+		image: string;
+		title: string;
+		region: Region;
+		linkCopied: boolean;
+		copyLink: () => Promise<void>;
+	} = $props();
 
 	// The host can edit the message before sending; it resets when the published version changes.
 	let message = $derived(initial);
@@ -77,6 +98,12 @@
 	}
 </script>
 
+{#snippet whatsappAction()}
+	<Button href={whatsappHref(message)} target="_blank" rel="noopener" variant={region === 'IN' ? 'primary' : 'secondary'} icon={WhatsappLogoIcon}>
+		Share on WhatsApp
+	</Button>
+{/snippet}
+
 <section class="mt-6 rounded-2xl border border-line bg-card p-5" aria-labelledby="send-h">
 	<h2 id="send-h" class="ed-label flex items-center gap-2"><ChatCircleTextIcon size={16} /> Send to guests</h2>
 
@@ -85,9 +112,11 @@
 			<label class="ed-hint" for="share-message">Message (you can edit it before sending)</label>
 			<textarea id="share-message" bind:value={message} rows="5" class="ed-input mt-1.5 w-full resize-y leading-relaxed"></textarea>
 			<div class="mt-3 flex flex-wrap gap-2">
-				<Button href={whatsappHref(message)} target="_blank" rel="noopener" variant="primary" icon={WhatsappLogoIcon}>
-					Share on WhatsApp
-				</Button>
+				{#if region === 'IN'}{@render whatsappAction()}{/if}
+				<Button href={smsHref(message)} variant={region === 'US' ? 'primary' : 'secondary'} icon={DeviceMobileIcon}>Text message</Button>
+				<Button href={mailtoHref(title, message)} icon={EnvelopeSimpleIcon}>Email</Button>
+				<Button icon={linkCopied ? CheckIcon : CopyIcon} onclick={copyLink}>{linkCopied ? 'Link copied' : 'Copy link'}</Button>
+				{#if region === 'US'}{@render whatsappAction()}{/if}
 				<Button icon={copied ? CheckIcon : CopyIcon} onclick={copyMessage}>{copied ? 'Copied' : 'Copy message'}</Button>
 				{#if canShare}
 					<Button icon={ShareNetworkIcon} onclick={shareElsewhere}>More apps</Button>
