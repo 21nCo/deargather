@@ -4,7 +4,7 @@ import { requireHost } from '#lib/server/guard.ts';
 import { createInvitation, listInvitations } from '#lib/server/invitations.ts';
 import { publishRequestsFor } from '#lib/server/publish-requests.ts';
 import { listRsvpAnswersForOwner, summarize } from '#lib/server/rsvps.ts';
-import { invitationContentSchema, type Region } from '#lib/invitation/schema.ts';
+import { invitationContentSchema, OCCASIONS, type Region } from '#lib/invitation/schema.ts';
 import { glance } from '#lib/invitation/glance.ts';
 import { TEMPLATES } from '#lib/templates/registry.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -60,9 +60,10 @@ export const load: PageServerLoad = async (event) => {
 };
 
 const createSchema = z.object({
+	occasion: z.enum(OCCASIONS, { error: 'Choose an occasion' }).default('wedding'),
 	partner1: z.string().trim().min(1, 'Enter a name').max(60),
 	partner2: z.string().trim().max(60).default(''),
-	date: z.iso.date({ error: 'Choose the wedding date' })
+	date: z.iso.date({ error: 'Choose a date' })
 });
 
 function regionFromLocale(value: FormDataEntryValue | undefined): Region {

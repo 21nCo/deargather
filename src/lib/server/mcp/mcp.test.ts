@@ -159,6 +159,17 @@ describe('agent tokens', () => {
 });
 
 describe('tools', () => {
+	it('creates a birthday draft and occasion-specific link', async () => {
+		const { call } = await setup();
+		const created = await call('create_invitation', {
+			partner1: 'Avery Example', date: '2027-02-13', occasion: 'birthday'
+		});
+		expect(created.isError).toBeFalsy();
+		expect(created.structuredContent!.links).toMatchObject({ public: expect.stringMatching(/\/avery-example-birthday$/) });
+		const draft = await call('get_invitation', { invitationId: created.structuredContent!.id as string });
+		expect(draft.structuredContent!.content).toMatchObject({ occasion: 'birthday' });
+	});
+
 	it('builds an invitation step by step', async () => {
 		const { call } = await setup();
 		const created = await call('create_invitation', { partner1: 'Meera', partner2: 'Karthik', date: '2027-02-13', template: 'floral', palette: 'marigold' });

@@ -51,7 +51,7 @@
 <h1 class="mt-3 flex items-center gap-3 font-serif text-4xl font-normal"><RobotIcon size={30} class="text-accent" /> AI agents</h1>
 <p class="mt-2 max-w-2xl text-muted">
 	Let an AI assistant (Claude, ChatGPT, Cursor and others that support MCP) build and edit your invitations. It can write the
-	content, add functions, upload photos and check RSVPs, but it can't publish, unpublish or delete anything: when it's done,
+	content, add events, upload photos and check RSVPs, but it can't publish, unpublish or delete anything: when it's done,
 	it asks you to publish, and nothing goes live until you do.
 </p>
 

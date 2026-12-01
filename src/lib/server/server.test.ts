@@ -12,6 +12,17 @@ describe('slugs for new invitations', () => {
 		expect(baseSlug({ partner1: 'Meera', partner2: '' })).toBe('meera');
 	});
 
+	it('uses a wedding-style slug for an engagement with two people', () => {
+		expect(baseSlug({ partner1: 'Avery Example', partner2: 'Jordan Fiction', occasion: 'engagement' }))
+			.toBe('avery-example-weds-jordan-fiction');
+	});
+
+	it.each(['birthday', 'baby-shower', 'bridal-shower', 'graduation', 'celebration'] as const)(
+		'uses the name and occasion for %s',
+		(occasion) => expect(baseSlug({ partner1: 'Avery Example', partner2: 'Jordan Fiction', occasion }))
+			.toBe(`avery-example-${occasion}`)
+	);
+
 	it('falls back when names have no Latin letters', () => {
 		expect(slugify('మీరా')).toBe('');
 		expect(baseSlug({ partner1: 'మీరా', partner2: 'కార్తీక్' })).toBe('invitation');

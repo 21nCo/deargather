@@ -75,7 +75,13 @@ export const EVENT_KINDS = [
 	'sangeet',
 	'wedding',
 	'reception',
+	'rehearsal-dinner',
 	'ceremony',
+	'cocktail-hour',
+	'brunch',
+	'shower',
+	'birthday',
+	'graduation',
 	'party',
 	'other'
 ] as const;
@@ -117,7 +123,12 @@ export const DEFAULT_TIME_ZONE = 'Asia/Kolkata';
 export const timeZoneSchema = z.string().max(64).refine(isTimeZone, 'Unknown time zone');
 
 export const INVOCATIONS = ['none', 'ganesha', 'om', 'bismillah', 'ik-onkar', 'cross', 'custom'] as const;
-export const OCCASIONS = ['wedding', 'engagement', 'celebration'] as const;
+export const OCCASIONS = ['wedding', 'engagement', 'birthday', 'baby-shower', 'bridal-shower', 'graduation', 'celebration'] as const;
+export type Occasion = (typeof OCCASIONS)[number];
+
+export function isCoupleOccasion(occasion: Occasion): boolean {
+	return occasion === 'wedding' || occasion === 'engagement';
+}
 
 export const invitationContentSchema = z
 	.object({

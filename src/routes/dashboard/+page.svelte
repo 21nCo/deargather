@@ -3,7 +3,8 @@
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { locale } from '#lib/invitation/i18n.ts';
+	import { locale, OCCASION_LABELS } from '#lib/invitation/i18n.ts';
+	import { OCCASIONS } from '#lib/invitation/schema.ts';
 	import { browserTimeZone } from '#lib/invitation/time.ts';
 	import Badge from '#lib/ui/Badge.svelte';
 	import Button from '#lib/ui/Button.svelte';
@@ -32,7 +33,7 @@
 	let dismissed = $state.raw<typeof form>(null);
 	const shown = $derived(form && form !== dismissed ? form : null);
 	const values = $derived((shown?.values ?? {}) as Record<string, string>);
-	let firstInput = $state<HTMLInputElement>();
+	let firstInput = $state<HTMLSelectElement>();
 
 	$effect(() => {
 		if (form?.error && form !== dismissed) formOpen = true;
@@ -107,7 +108,7 @@
 	<form
 		method="POST"
 		action="?/create"
-		class="grid gap-4 sm:grid-cols-[1fr_1fr_auto]"
+		class="grid gap-4 sm:grid-cols-2"
 		use:enhance={() => {
 			creating = true;
 			return async ({ update }) => {
@@ -118,23 +119,31 @@
 	>
 		<input type="hidden" name="locale" value={browserLocale} />
 		<input type="hidden" name="timezone" value={browserZone} />
+		<div class="grid gap-1.5">
+			<label for="create-occasion" class="ed-label">Occasion</label>
+			<select bind:this={firstInput} id="create-occasion" name="occasion" value={values.occasion ?? 'wedding'} class="ed-input">
+				{#each OCCASIONS as occasion (occasion)}
+					<option value={occasion}>{OCCASION_LABELS[occasion]}</option>
+				{/each}
+			</select>
+		</div>
 		<label class="grid gap-1.5">
 			<span class="ed-label">First name</span>
-			<input bind:this={firstInput} name="partner1" required maxlength="60" placeholder="Meera" value={values.partner1 ?? ''} class="ed-input" />
+			<input name="partner1" required maxlength="60" placeholder="Meera" value={values.partner1 ?? ''} class="ed-input" />
 		</label>
 		<label class="grid gap-1.5">
 			<span class="ed-label">Second name <span class="font-normal text-muted">(optional)</span></span>
 			<input name="partner2" maxlength="60" placeholder="Karthik" value={values.partner2 ?? ''} class="ed-input" />
 		</label>
 		<label class="grid gap-1.5">
-			<span class="ed-label">Wedding date</span>
+			<span class="ed-label">Date</span>
 			<input name="date" type="date" required value={values.date ?? ''} class="ed-input" />
 		</label>
-		<div class="flex flex-wrap gap-2 sm:col-span-3">
+		<div class="flex flex-wrap gap-2 sm:col-span-2">
 			<Button type="submit" variant="primary" icon={PlusIcon} disabled={creating}>{creating ? 'Creating…' : 'Create invitation'}</Button>
 			{#if data.invitations.length}<Button href="/dashboard" variant="ghost" onclick={closeForm}>Cancel</Button>{/if}
 		</div>
-		{#if shown?.error}<p class="text-sm text-danger sm:col-span-3" role="alert">{shown.error}</p>{/if}
+		{#if shown?.error}<p class="text-sm text-danger sm:col-span-2" role="alert">{shown.error}</p>{/if}
 	</form>
 {/snippet}
 
@@ -203,7 +212,7 @@
 		<div class="grid justify-items-center gap-2 text-center">
 			<EnvelopeOpenIcon size={36} weight="light" class="text-accent" />
 			<h2 id="new-inv" class="font-serif text-2xl font-normal">Create your first invitation</h2>
-			<p class="max-w-sm text-sm text-muted">Start with the couple's names and the wedding date. You can change everything later.</p>
+			<p class="max-w-sm text-sm text-muted">You can edit the details before you publish.</p>
 		</div>
 		<div class="mt-6 border-t border-line pt-6">{@render createForm()}</div>
 	</section>

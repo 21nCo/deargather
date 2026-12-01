@@ -25,6 +25,21 @@ it.each([
 	expect(body.match(/<p class="stamp seq-6[^"]*">([^<]*)/)?.[1]).toBe(stamp);
 });
 
+it('keeps the wedding seed guest headings', () => {
+	const { body } = render(templateComponent('cinematic'), {
+		props: {
+			content: sample.content, design: sample.design, lang: 'en', slug: sample.slug,
+			skipGate: true, hideLanguageSwitch: true
+		}
+	});
+	expect(body.match(/You are invited to the wedding of|The Celebrations/g)).toMatchInlineSnapshot(`
+		[
+		  "You are invited to the wedding of",
+		  "The Celebrations",
+		]
+	`);
+});
+
 describe('every template renders the sample invitation', () => {
 	for (const id of TEMPLATE_IDS) {
 		const info = TEMPLATES[id];
@@ -60,7 +75,11 @@ describe('every template renders the sample invitation', () => {
 		it.each([
 			['wedding', 'You are invited to the wedding of'],
 			['engagement', 'You are invited to the engagement of'],
-			['celebration', 'You are invited to celebrate']
+			['celebration', 'You are invited to celebrate'],
+			['birthday', "You're invited to celebrate"],
+			['baby-shower', 'Please join us for a baby shower honoring'],
+			['bridal-shower', 'Please join us for a bridal shower honoring'],
+			['graduation', 'Join us to celebrate the graduation of']
 		] as const)(`${id} uses %s wording`, (occasion, heading) => {
 			const { body } = render(templateComponent(id), {
 				props: {

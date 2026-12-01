@@ -104,7 +104,7 @@
 	{#if data.glance}
 		{@const g = data.glance}
 		<div class="rounded-2xl border border-line bg-card p-5">
-			<h2 class="ed-label flex items-center gap-2"><CalendarBlankIcon size={16} /> Functions</h2>
+			<h2 class="ed-label flex items-center gap-2"><CalendarBlankIcon size={16} /> Events</h2>
 			<p class="mt-2 flex flex-wrap items-baseline gap-x-2">
 				<span class="font-serif text-3xl {g.daysLeft < 0 ? 'text-muted' : 'text-accent'}">{g.countdown}</span>
 				<span class="text-sm text-muted">· main day {g.dateLabel}</span>
