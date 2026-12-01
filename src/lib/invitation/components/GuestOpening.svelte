@@ -1,3 +1,14 @@
+<script module lang="ts">
+	export function focusOpeningHeading(heading?: HTMLElement) {
+		if (!heading) return;
+		if (window.matchMedia('(max-width: 40rem)').matches) {
+			const { top, bottom } = heading.getBoundingClientRect();
+			if (top < 0 || bottom > window.innerHeight) heading.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+		}
+		heading.focus({ preventScroll: true });
+	}
+</script>
+
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { Lang } from '../schema.ts';
@@ -62,6 +73,7 @@
 		.opening.with-controls {
 			display: grid;
 			grid-template-rows: auto minmax(min-content, 1fr);
+			grid-template-columns: minmax(0, 1fr);
 			min-block-size: var(--guest-opening-min-height, 100svh);
 			--guest-hero-height: auto;
 			--guest-hero-min-height: min-content;

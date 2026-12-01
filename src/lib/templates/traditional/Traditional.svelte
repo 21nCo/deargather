@@ -14,7 +14,7 @@
 	import Toran from './Toran.svelte';
 	import Kolam from './Kolam.svelte';
 	import Lamp from './Lamp.svelte';
-	import GuestOpening from '#lib/invitation/components/GuestOpening.svelte';
+	import GuestOpening, { focusOpeningHeading } from '#lib/invitation/components/GuestOpening.svelte';
 	import CalendarMenu from '#lib/invitation/components/CalendarMenu.svelte';
 	import Rsvp from '#lib/invitation/components/Rsvp.svelte';
 	import Lightbox from '#lib/invitation/components/Lightbox.svelte';
@@ -50,7 +50,7 @@
 		opened = true;
 		if (c.music) music.play(0.5);
 		await tick();
-		namesEl?.focus({ preventScroll: true });
+		focusOpeningHeading(namesEl);
 	}
 	$effect(() => {
 		if (skipGate) opened = true;

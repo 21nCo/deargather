@@ -7,7 +7,7 @@
 	import '@fontsource/noto-serif-devanagari/400.css';
 
 	import Cover from './Cover.svelte';
-	import GuestOpening from '#lib/invitation/components/GuestOpening.svelte';
+	import GuestOpening, { focusOpeningHeading } from '#lib/invitation/components/GuestOpening.svelte';
 	import CalendarMenu from '#lib/invitation/components/CalendarMenu.svelte';
 	import Rsvp from '#lib/invitation/components/Rsvp.svelte';
 	import Lightbox from '#lib/invitation/components/Lightbox.svelte';
@@ -42,7 +42,7 @@
 		opened = true;
 		if (c.music) music.play(0.45);
 		await tick();
-		namesEl?.focus({ preventScroll: true });
+		focusOpeningHeading(namesEl);
 	}
 	$effect(() => {
 		if (skipGate) opened = true;
@@ -348,6 +348,7 @@
 
 	/* hero */
 	.hero {
+		inline-size: 100%;
 		max-width: 72rem;
 		margin: 0 auto;
 		padding: var(--guest-hero-top-padding, 6rem) 1.5rem 3rem;
