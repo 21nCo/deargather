@@ -64,6 +64,13 @@
       "when": 1794939223842,
       "tag": "0008_drop_agent_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1796157717471,
+      "tag": "0009_guests",
+      "breakpoints": true
     }
   ]
 }

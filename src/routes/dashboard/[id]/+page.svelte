@@ -80,6 +80,7 @@
 	<div class="flex flex-wrap gap-2">
 		<Button href="/dashboard/{inv.id}/edit" variant="primary" icon={PencilSimpleIcon}>Edit</Button>
 		<Button href="/preview/{inv.id}" target="_blank" rel="noopener" icon={EyeIcon}>Preview</Button>
+		<Button href="/dashboard/{inv.id}/guests" icon={UsersThreeIcon}>Guest list</Button>
 	</div>
 </div>
 
@@ -139,7 +140,7 @@
 			</span>
 		{/if}
 		<span class="mt-auto flex items-center gap-1 pt-4 text-sm font-medium">
-			{replies.total ? 'Guest list, meals and CSV' : 'Open replies'}
+			{replies.total ? 'Replies, meals and CSV' : 'Open replies'}
 			<CaretRightIcon size={16} class="transition group-hover:translate-x-0.5" />
 		</span>
 	</a>
