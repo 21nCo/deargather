@@ -1,0 +1,19 @@
+README.md
+  s_c125c65f847b64::t_02faf138f417e8 137-140
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2f745c3a0d12b4938fe63e6015adb2ae1b12f2be",
+  "prompts": {},
+  "sessions": {
+    "s_c125c65f847b64": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d9049803-097e-46d2-a893-0af50d1fd4ac",
+        "model": "unknown"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
