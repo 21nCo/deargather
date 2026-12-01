@@ -82,14 +82,14 @@ const UI = {
 		te: 'దయచేసి సరైన ఫోన్ నంబర్ ఇవ్వండి (భారతదేశం బయటిదైతే దేశ కోడ్ చేర్చండి).'
 	},
 	rsvpErrorPhoneRegion: {
-		en: 'The invitation was updated. Please refresh the page or enter your number with its country code.',
-		hi: 'निमंत्रण अपडेट हो गया है। कृपया पेज रीफ़्रेश करें या देश के कोड के साथ अपना नंबर डालें।',
-		te: 'ఆహ్వానం నవీకరించబడింది. దయచేసి పేజీని రిఫ్రెష్ చేయండి లేదా దేశ కోడ్‌తో మీ నంబర్‌ను నమోదు చేయండి.'
+		en: 'The invitation was updated. Refresh the page or start your number with a country code like +1 or +91.',
+		hi: 'निमंत्रण अपडेट हो गया है। पेज रीफ़्रेश करें या अपना नंबर +1 या +91 जैसे देश कोड से शुरू करें।',
+		te: 'ఆహ్వానం నవీకరించబడింది. పేజీని రిఫ్రెష్ చేయండి లేదా మీ నంబర్‌ను +1 లేదా +91 వంటి దేశ కోడ్‌తో ప్రారంభించండి.'
 	},
 	rsvpErrorPhoneCountry: {
-		en: 'If you already replied, use your original browser or ask the hosts for help. For a first reply, enter your number with its country code.',
-		hi: 'अगर आप पहले जवाब दे चुके हैं, तो उसी ब्राउज़र का इस्तेमाल करें या मेज़बानों से मदद माँगें। पहली बार जवाब दे रहे हैं तो देश के कोड के साथ अपना नंबर डालें।',
-		te: 'మీరు ఇప్పటికే స్పందించి ఉంటే, అదే బ్రౌజర్‌ను ఉపయోగించండి లేదా ఆతిథ్యుల సహాయం అడగండి. మొదటిసారి స్పందిస్తుంటే, దేశ కోడ్‌తో మీ నంబర్‌ను నమోదు చేయండి.'
+		en: 'If you already replied, use your original browser or ask the hosts for help. For a first reply, start your number with a country code like +1 or +91.',
+		hi: 'अगर आप पहले जवाब दे चुके हैं, तो उसी ब्राउज़र का इस्तेमाल करें या मेज़बानों से मदद माँगें। पहली बार जवाब दे रहे हैं तो अपना नंबर +1 या +91 जैसे देश कोड से शुरू करें।',
+		te: 'మీరు ఇప్పటికే స్పందించి ఉంటే, అదే బ్రౌజర్‌ను ఉపయోగించండి లేదా ఆతిథ్యుల సహాయం అడగండి. మొదటిసారి స్పందిస్తుంటే, మీ నంబర్‌ను +1 లేదా +91 వంటి దేశ కోడ్‌తో ప్రారంభించండి.'
 	},
 	rsvpErrorAnswer: { en: 'Please answer for each function.', hi: 'कृपया हर समारोह के लिए जवाब दें।', te: 'దయచేసి ప్రతి వేడుకకు స్పందించండి.' },
 	rsvpErrorTaken: {
