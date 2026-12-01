@@ -90,7 +90,7 @@ The logo, favicons, the home page's link-preview card and the host pages' colour
 
 ## Self-hosting
 
-DearGather runs on one Cloudflare Worker. To run your own copy:
+DearGather runs on one Cloudflare Worker. To run your own copy (under your own name and logo; see [Name and logo](#name-and-logo)):
 
 1. Create a D1 database, an R2 bucket and a KV namespace in your Cloudflare account, a Turnstile widget for your hostname, and an Email Service sending domain for sign-in mail.
 2. In `wrangler.jsonc`, copy the `env.production` block (it and `env.dev` describe the hosted deargather.co) to a new environment, keep every binding and var, and replace the values with yours: `name`, `account_id`, `routes`, the D1 `database_name` and `database_id`, the R2 `bucket_name`, the KV `id`, the `send_email` sender, and the vars (`PUBLIC_ORIGIN`, `MAIL_FROM`, `ALIAS_HOSTS`, `TURNSTILE_SITE_KEY`; keep `EMAIL_DELIVERY` as `email` and `READ_ONLY` empty). Set the top-level `account_id`, which only stops a bare `wrangler` command from reaching another account, to yours. `src/lib/server/environments.test.ts` checks the hosted deployment's layout, so change it to match yours.
@@ -137,4 +137,4 @@ Sample photos are from Unsplash and the sample music is CC0; see [static/seed/CR
 
 ### Name and logo
 
-The AGPL-3.0 covers the code in this repository. It does not cover the DearGather name, the arch logo or the other brand files, which the build loads from cdn.21n.org, and they may not be used to brand a fork or another service. If you run or publish your own version, give it your own name and logo, and replace the brand files that `scripts/brand.mjs` downloads (see [Brand files](#brand-files)) with your own.
+The AGPL-3.0 covers the code in this repository. It does not cover the DearGather name, the arch logo or the other brand files, which `scripts/brand.mjs` downloads at build time (from cdn.21n.org, or its fallback cms-cdn.21n.dev), and they may not be used to brand a fork or another service. The build uses them by default, so if you run or publish your own version, give it your own name and logo: change `scripts/brand.mjs` to download your own brand files, and replace the DearGather name where the code shows it.
