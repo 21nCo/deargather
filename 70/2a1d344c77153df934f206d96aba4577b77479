@@ -1,0 +1,14 @@
+src/lib/invitation/components/CalendarMenu.svelte
+  h_bdc5b81c173ee9 87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "702a1d344c77153df934f206d96aba4577b77479",
+  "prompts": {},
+  "humans": {
+    "h_bdc5b81c173ee9": {
+      "author": "Aravind Samala <samalaaravind02@gmail.com>"
+    }
+  }
+}
