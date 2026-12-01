@@ -107,6 +107,7 @@ export const venueSchema = z.object({
 	id: slugId,
 	name: localizedText,
 	address: localizedText,
+	city: localizedText.optional(),
 	mapsUrl: z.url({ protocol: /^https?$/, hostname: z.regexes.domain }).max(2048).optional(),
 	notes: localizedText.optional()
 });

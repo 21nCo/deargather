@@ -2,6 +2,7 @@ import { useCountdown } from '#lib/invitation/countdown.svelte.ts';
 import { calendarEntry } from '#lib/invitation/calendar.ts';
 import { locale, occasionHeading, tx } from '#lib/invitation/i18n.ts';
 import { countdownTarget, eventStart, mainEvent, sortedEvents } from '#lib/invitation/time.ts';
+import { venueCity } from '#lib/invitation/venue.ts';
 import type { Asset, InvitationEvent, LocalizedText } from '#lib/invitation/schema.ts';
 import type { TemplateProps } from '../types';
 
@@ -53,8 +54,7 @@ export class InvitationView {
 	venues = $derived(new Map(this.c.venues.map((v) => [v.id, v])));
 	venueOf = (e: InvitationEvent) => (e.venueId ? this.venues.get(e.venueId) : undefined);
 	mainVenue = $derived(this.venueOf(this.main));
-	/** Last part of the main venue's address, usually the city. */
-	city = $derived(this.mainVenue ? (this.t(this.mainVenue.address).split(',').at(-1)?.trim() ?? '') : '');
+	city = $derived(this.mainVenue ? venueCity(this.t(this.mainVenue.city), this.t(this.mainVenue.address)) : '');
 
 	// Before mount the countdown targets the main event; afterwards it follows countdownTarget().
 	countdown = useCountdown(() => eventStart(this.cdEvent, this.tz));

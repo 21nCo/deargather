@@ -14,6 +14,7 @@ import { locale, occasionHeading, tx } from '../invitation/i18n.ts';
 import { formatEventDate, mainEvent } from '../invitation/time.ts';
 import { paletteOf } from '../templates/registry.ts';
 import { mix, themeTokens } from '../invitation/theme.ts';
+import { venueCity } from '../invitation/venue.ts';
 
 export const OG_WIDTH = 1200;
 export const OG_HEIGHT = 630;
@@ -102,12 +103,12 @@ export function ogText(c: InvitationContent): OgText {
 	const names = [name1, name2].filter(Boolean).join(' & ');
 	const main = mainEvent(c);
 	const venue = main?.venueId ? c.venues.find((v) => v.id === main.venueId) : undefined;
-	const address = venue ? en(venue.address, c) : '';
+	const place = venue ? venueCity(en(venue.city, c), en(venue.address, c)) : '';
 	return {
 		label: c.occasion === 'engagement' && !names ? 'Engagement invitation' : occasionHeading(c.occasion, 'en'),
 		names: names || "You're invited",
 		date: main ? formatEventDate(main, c.timezone, locale('en', c.region)) : '',
-		place: address.split(',').at(-1)?.trim() ?? ''
+		place
 	};
 }
 

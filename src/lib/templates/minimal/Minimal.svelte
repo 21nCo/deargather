@@ -11,9 +11,9 @@
 	import GuestOpening, { focusOpeningHeading, openingHeadingNeedsScroll } from '#lib/invitation/components/GuestOpening.svelte';
 	import CalendarMenu from '#lib/invitation/components/CalendarMenu.svelte';
 	import EventTime from '#lib/invitation/components/EventTime.svelte';
+	import DirectionsMenu from '#lib/invitation/components/DirectionsMenu.svelte';
 	import Rsvp from '#lib/invitation/components/Rsvp.svelte';
 	import Lightbox from '#lib/invitation/components/Lightbox.svelte';
-	import ArrowUpRightIcon from 'phosphor-svelte/lib/ArrowUpRightIcon';
 	import { tick } from 'svelte';
 	import { motionDisabled, reveal } from '#lib/invitation/motion.ts';
 	import { ui } from '#lib/invitation/i18n.ts';
@@ -195,8 +195,8 @@
 						{/if}
 						{#if t(e.dressCode)}<p class="small"><span class="muted">{ui('dressCode', lang)}:</span> {t(e.dressCode)}</p>{/if}
 						<div class="actions">
-							{#if venue?.mapsUrl}
-								<a class="btn" href={venue.mapsUrl} target="_blank" rel="noopener noreferrer">{ui('directions', lang)} <ArrowUpRightIcon size={14} /></a>
+							{#if venue}
+								<DirectionsMenu {lang} class="btn" name={t(venue.name)} address={t(venue.address)} mapsUrl={venue.mapsUrl} />
 							{/if}
 							<CalendarMenu {lang} class="btn ghost" filename="{view.slug}-{e.id}" entry={view.calendar(e)} />
 						</div>
@@ -548,6 +548,7 @@
 	.actions {
 		display: flex;
 		flex-wrap: wrap;
+		align-items: flex-start;
 		gap: 0.5rem;
 		margin-top: 1rem;
 	}
