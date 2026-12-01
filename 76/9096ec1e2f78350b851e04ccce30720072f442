@@ -1,0 +1,19 @@
+README.md
+  s_0dcf1beac6c2d5::t_6297dc1f6a66ed 93,140
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "769096ec1e2f78350b851e04ccce30720072f442",
+  "prompts": {},
+  "sessions": {
+    "s_0dcf1beac6c2d5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3f8534cc-bae8-48b8-8370-f9006b452386",
+        "model": "unknown"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
