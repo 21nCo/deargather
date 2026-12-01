@@ -30,26 +30,30 @@ function check(path) {
   console.log(`env.dev routes: ${devPatterns(dev).join(", ") || "(none)"}; no production host.`);
 }
 
+// Ctrl-C or SIGTERM during a deploy cancels it: the signal is passed on to the running step, no later step starts,
+// and the script exits non-zero (so the exit handler below still runs), at once if no step is running.
+let current = null;
+let cancelled = false;
+function cancel(signal) {
+  cancelled = true;
+  if (current) current.kill(signal);
+  else process.exit(1);
+}
+
 // Runs a program without a shell, so no platform's command shims or quoting are involved: a JavaScript entry point
-// with this Node, anything else (such as pnpm's native binary) directly. Ctrl-C or SIGTERM is passed on to it, and
-// this script exits non-zero once it has stopped, so the exit handler below still runs.
+// with this Node, anything else (such as pnpm's native binary) directly.
 function run(program, programArgs) {
+  if (cancelled) process.exit(1);
   const js = /\.[cm]?js$/.test(program);
   return new Promise((resolve) => {
-    const child = spawn(js ? process.execPath : program, js ? [program, ...programArgs] : programArgs, {
-      stdio: "inherit",
-    });
-    const forward = (signal) => child.kill(signal);
-    process.on("SIGINT", forward);
-    process.on("SIGTERM", forward);
-    child.on("error", (error) => {
+    current = spawn(js ? process.execPath : program, js ? [program, ...programArgs] : programArgs, { stdio: "inherit" });
+    current.on("error", (error) => {
       console.error(`Could not run ${program}: ${error.message}`);
       process.exit(1);
     });
-    child.on("exit", (code) => {
-      process.off("SIGINT", forward);
-      process.off("SIGTERM", forward);
-      if (code !== 0) process.exit(code ?? 1);
+    current.on("exit", (code) => {
+      current = null;
+      if (cancelled || code !== 0) process.exit(code || 1);
       resolve();
     });
   });
@@ -57,6 +61,8 @@ function run(program, programArgs) {
 
 check(configPath);
 if (deploy) {
+  process.on("SIGINT", cancel);
+  process.on("SIGTERM", cancel);
   // pnpm sets npm_execpath to its own executable or entry script when it runs `pnpm deploy:dev`.
   const pnpm = process.env.npm_execpath;
   if (!pnpm) {
