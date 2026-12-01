@@ -1,0 +1,19 @@
+scripts/check-dev-hosts.mjs
+  s_c1cf41a2cfdb79::t_2d9ee4b3778c18 33-42,44,46,49-50,54-56,64-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "67aeb22c52a2cad1f7658a121d21f76236a658f1",
+  "prompts": {},
+  "sessions": {
+    "s_c1cf41a2cfdb79": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "70f75898-6c3e-4564-8380-14fd41f1bde3",
+        "model": "unknown"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
