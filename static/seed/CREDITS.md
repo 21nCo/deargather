@@ -17,6 +17,7 @@ All photos come from Unsplash under the [Unsplash License](https://unsplash.com/
 | gallery-4.jpg | Mandap / ceremony under a floral canopy | https://unsplash.com/photos/wedding-ceremony-under-floral-canopy-7O422yG_b80 | AMISH THAKKAR | Unsplash License |
 | gallery-5.jpg | Lit clay diyas with flower petals | https://unsplash.com/photos/lit-oil-lamps-on-decorative-tray-xisPXJqwQkA | Udayaditya Barua | Unsplash License |
 | gallery-6.jpg | Couple candid on a tree-lined path | https://unsplash.com/photos/a-bride-and-groom-standing-on-a-path-in-the-woods-SHFOaVaVe2A | iKshana Productions | Unsplash License |
+| us-wedding-reception.jpg | White flowers and greenery above a reception table | https://unsplash.com/photos/a-table-set-for-a-formal-dinner-with-white-flowers-and-greenery-ufpn_xkqlss | Thomas Beaman (@paunveiled) | Unsplash License |
 
 ## Music
 

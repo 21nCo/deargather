@@ -1,4 +1,6 @@
+import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { invitations, rsvps } from './db/app-schema.ts';
 import { getDb, type Db } from './db/client.ts';
 import { migratedD1 } from './test-d1.ts';
 import { createInvitation, deleteInvitation, findPublicInvitation, NOINDEX, publishInvitation, unpublishInvitation } from './invitations.ts';
@@ -16,9 +18,10 @@ vi.mock('#lib/server/og-render.ts', () => ({ renderOgPng: async () => new Uint8A
 const { load } = await import('../../routes/[slug]/+page.server.ts');
 const { GET: ogImage } = await import('../../routes/[slug]/og.png/+server.ts');
 const { GET: media } = await import('../../routes/media/[...key]/+server.ts');
-const { GET: rsvpStatus } = await import('../../routes/[slug]/rsvp/+server.ts');
+const { GET: rsvpStatus, POST: submitRsvp } = await import('../../routes/[slug]/rsvp/+server.ts');
 
 const SAMPLE = 'sample-meera-weds-karthik';
+const US_SAMPLE = 'sample-avery-and-jordan';
 
 async function publishedInvitation(): Promise<{ db: Db; id: string; slug: string }> {
 	const d1 = await migratedD1();
@@ -115,11 +118,60 @@ describe('keeping real invitations out of search', () => {
 		expect(data.noindex).toBe(true);
 	});
 
-	it('leaves the sample invitations indexable', async () => {
+	it('leaves the Indian sample indexable', async () => {
 		const { db } = await publishedInvitation();
 		const { data, headers } = await loadPage(db, SAMPLE);
 		expect(headers['x-robots-tag']).toBeUndefined();
 		expect(data.noindex).toBe(false);
+	});
+
+	it('serves the US sample and its preview image with noindex', async () => {
+		const { db } = await publishedInvitation();
+		const { data, headers } = await loadPage(db, US_SAMPLE);
+		expect(headers['x-robots-tag']).toBe(NOINDEX);
+		expect(data.noindex).toBe(true);
+
+		const version = await currentVersion(db, US_SAMPLE);
+		const fresh = await previewImage(db, US_SAMPLE, version);
+		expect(fresh.headers.get('x-robots-tag')).toBe(NOINDEX);
+		const stored = new Response('sample card', { headers: { 'content-type': 'image/png' } });
+		vi.stubGlobal('caches', { default: { match: async () => stored.clone(), put: async () => {} } });
+		const cached = await previewImage(db, US_SAMPLE, version);
+		expect(cached.headers.get('x-robots-tag')).toBe(NOINDEX);
+	});
+
+	it('preserves an invitation already published at the slug before its sample reservation', async () => {
+		const { db, id } = await publishedInvitation();
+		await db.update(invitations).set({ slug: US_SAMPLE }).where(eq(invitations.id, id));
+		expect(await findPublicInvitation(db, US_SAMPLE)).toMatchObject({ id, sample: false, noindex: true });
+		const { headers } = await loadPage(db, US_SAMPLE);
+		expect(headers['cache-control']).toBe('private, no-store');
+
+		const event = { params: { slug: US_SAMPLE }, locals: { db }, cookies: { get: () => undefined } };
+		const reply = await rsvpStatus(event as never);
+		expect(await reply.json()).toMatchObject({ sample: false, own: null });
+	});
+
+	it('rejects replies to the US sample without writing data', async () => {
+		const { db } = await publishedInvitation();
+		const event = {
+			params: { slug: US_SAMPLE },
+			locals: { db },
+			cookies: { get: () => undefined, set: vi.fn() },
+			request: new Request(`https://example.test/${US_SAMPLE}/rsvp`, {
+				method: 'POST',
+				body: JSON.stringify({
+					name: 'Riley', phone: '(312) 555-0139', region: 'US',
+					events: { 'rehearsal-dinner': 1, ceremony: 1, 'cocktail-hour': 1, reception: 1 }
+				})
+			})
+		};
+		expect(await (await rsvpStatus(event as never)).json()).toMatchObject({ sample: true, own: null });
+		const reply = await submitRsvp(event as never);
+		expect(reply.status).toBe(403);
+		expect(await reply.json()).toEqual({ ok: false, error: 'sample' });
+		expect(event.cookies.set).not.toHaveBeenCalled();
+		expect(await db.select().from(rsvps).all()).toEqual([]);
 	});
 
 	it('redirects an earlier sample link, its preview image and its RSVP status to the current sample', async () => {
@@ -153,7 +205,7 @@ describe('keeping real invitations out of search', () => {
 		expect(await cached.text()).toBe('png');
 	});
 
-	it('leaves sample preview images indexable', async () => {
+	it('leaves the Indian sample preview image indexable', async () => {
 		const fresh = await previewImage(undefined, SAMPLE, await currentVersion(undefined, SAMPLE));
 		expect(fresh.headers.get('x-robots-tag')).toBeNull();
 	});

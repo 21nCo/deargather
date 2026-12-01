@@ -197,22 +197,18 @@ export async function getPublishedBySlug(db: Db, slug: string): Promise<Publishe
 	return { id: row.id, slug: row.slug, title: publicTitle(content.data), design: design.data, content: content.data };
 }
 
-/**
- * `x-robots-tag` and robots meta value for everything that belongs to a real invitation: its page,
- * its link-preview image and its uploaded files. Real invitations are shared with guests, not the public,
- * so search engines must not index them. The built-in samples are fictional and stay indexable.
- */
+/** Robots directive for invitation pages and assets excluded from search. */
 export const NOINDEX = 'noindex';
 
 /** What the public invitation routes serve at a slug: a published invitation, else a built-in sample. */
 export async function findPublicInvitation(
 	db: Db | undefined,
 	slug: string
-): Promise<(PublishedInvitation & { sample: boolean }) | undefined> {
+): Promise<(PublishedInvitation & { sample: boolean; noindex: boolean }) | undefined> {
 	const published = db ? await getPublishedBySlug(db, slug) : undefined;
-	if (published) return { ...published, sample: false };
+	if (published) return { ...published, sample: false, noindex: true };
 	const seed = findSeedInvitation(slug);
-	return seed ? { ...seed, sample: true } : undefined;
+	return seed ? { ...seed, sample: true, noindex: seed.noindex ?? false } : undefined;
 }
 
 /** "Meera & Karthik": the current published names in the invitation's default language. */

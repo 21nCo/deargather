@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
 import { TEMPLATES, paletteOf, templateComponent } from './registry.ts';
-import { SEED_INVITATIONS } from '#lib/server/seed.ts';
+import { findSeedInvitation, SEED_INVITATIONS } from '#lib/server/seed.ts';
 import { TEMPLATE_IDS } from '#lib/invitation/schema.ts';
 import { tx } from '#lib/invitation/i18n.ts';
 
@@ -85,6 +85,40 @@ it.each([
 		}
 	});
 	expect(body.match(/<h2 id="mn-couple"[^>]*>([^<]*)<\/h2>/)?.[1]).toBe(heading);
+});
+
+it('renders the US wedding sample in Minimal', () => {
+	const wedding = findSeedInvitation('sample-avery-and-jordan')!;
+	expect(wedding).toMatchObject({
+		title: 'Avery & Jordan',
+		design: { template: 'minimal' },
+		content: {
+			region: 'US',
+			timezone: 'America/Chicago',
+			languages: { default: 'en', available: ['en'] },
+			invocation: { kind: 'none' },
+			rsvp: { mealOptions: ['Chicken', 'Fish', 'Vegetarian'] }
+		}
+	});
+	expect(wedding.content.events.map(({ kind, date }) => [kind, date])).toEqual([
+		['rehearsal-dinner', '2027-06-11'],
+		['ceremony', '2027-06-12'],
+		['cocktail-hour', '2027-06-12'],
+		['reception', '2027-06-12']
+	]);
+	expect(wedding.content.venues.map(({ city }) => city)).toEqual(['Chicago', 'Chicago']);
+
+	const { body } = render(templateComponent('minimal'), {
+		props: {
+			content: wedding.content, design: wedding.design, lang: 'en', slug: wedding.slug,
+			skipGate: true, hideLanguageSwitch: true
+		}
+	});
+	for (const text of ['Avery', 'Jordan', 'Rehearsal dinner', 'Ceremony', 'Cocktail hour', 'Reception',
+		'Friday, June 11, 2027', 'Saturday, June 12, 2027', '6:00 PM', 'Chicago', '+1 (312) 555-0112']) {
+		expect(body).toContain(text);
+	}
+	expect(body).toContain('src="/seed/us-wedding-reception.jpg"');
 });
 
 describe('every template renders the sample invitation', () => {

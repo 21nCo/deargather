@@ -25,7 +25,7 @@ Live at **[deargather.co](https://deargather.co)**. See a [sample invitation](ht
 src/lib/invitation/   content schema, i18n, time zones, calendar (.ics/Google), countdown, shared UI
 src/lib/templates/    one folder per template + registry; shared/ holds the data view, music and opening-gate helpers every template uses
 src/lib/server/       auth, database, invitations, mail, sample invitations, slug rules
-src/routes/[slug]/    public invitation page (?lang=te, ?gate=0 to skip the opening gate); samples at /sample-meera-weds-karthik(-floral|-traditional|-minimal)
+src/routes/[slug]/    public invitation page (?lang=te, ?gate=0 to skip the opening gate); samples at /sample-meera-weds-karthik(-floral|-traditional|-minimal) and /sample-avery-and-jordan
 src/routes/login/     email sign-in (code entry + one-tap link at /login/verify)
 src/routes/dashboard/ host dashboard: create, publish/unpublish, delete; /dashboard/[id]/edit is the editor
 src/routes/api/       JSON endpoints (PUT /api/invitations/[id] autosaves the draft, version-checked; POST …/media uploads a photo or music file to R2)
@@ -49,7 +49,7 @@ pnpm test           # vitest
 pnpm build && pnpm preview   # production build on local workerd at :4173
 ```
 
-Sample invitation: `/sample-meera-weds-karthik` (fictional couple).
+Sample invitations include the fictional Hyderabad wedding at `/sample-meera-weds-karthik` and Chicago wedding weekend at `/sample-avery-and-jordan`.
 
 Locally, sign-in codes are printed to the terminal (`[dev mail] … code=…`) instead of being emailed (`EMAIL_DELIVERY=log`), and the RSVP form uses Cloudflare's always-pass Turnstile test key.
 
