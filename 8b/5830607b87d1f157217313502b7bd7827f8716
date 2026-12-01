@@ -1,0 +1,31 @@
+README.md
+  s_bf0544926f22ca::t_7bca92eaa4eafc 60,62
+package.json
+  s_bf0544926f22ca::t_ac79b5c1da9289 28
+scripts/brand.mjs
+  s_bf0544926f22ca::t_7bcdd0395e4c5c 6,19,21,25,57,59,62-63,66,68-69,71,73-74,76-86,105-117,121,137-161,169
+scripts/check-brand-copies.mjs
+  s_bf0544926f22ca::t_b21b90a51cb163 5-7,14-16,18,22,33-35,42-45,50,55,59
+src/lib/server/mail.ts
+  s_bf0544926f22ca::t_221b247fa6423a 1-2,30,32-33,36-37,79,81-82,85-87
+src/lib/server/slugs.ts
+  s_bf0544926f22ca::t_5c362d788008e5 10
+src/lib/ui/BrandLockup.svelte
+  s_bf0544926f22ca::t_458f4f1a95951e 5-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8b5830607b87d1f157217313502b7bd7827f8716",
+  "prompts": {},
+  "sessions": {
+    "s_bf0544926f22ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e73ace5f-b8e1-48bf-9c1b-09a479922869",
+        "model": "unknown"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
