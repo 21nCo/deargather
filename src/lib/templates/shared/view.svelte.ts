@@ -48,16 +48,12 @@ export class InvitationView {
 
 	/** The invocation line shows only while an invocation is chosen. */
 	invocation = $derived(this.c.invocation.kind === 'none' ? '' : this.t(this.c.invocation.text));
-	occasionLine = $derived.by(() => {
-		if (!this.hasNames) {
-			const standalone = OCCASION_HEADINGS_WITHOUT_NAME[this.c.occasion];
-			if (standalone) return standalone;
-		}
-		return occasionHeading(this.c.occasion, this.lang);
-	});
-	peopleHeading = $derived(
-		ui(isCoupleOccasion(this.c.occasion) || this.c.occasion === 'celebration' ? 'theCouple' : 'celebratedPeople', this.lang)
+	occasionLine = $derived(
+		this.hasNames
+			? occasionHeading(this.c.occasion, this.lang)
+			: OCCASION_HEADINGS_WITHOUT_NAME[this.c.occasion] ?? ui('youAreInvitedCelebration', this.lang)
 	);
+	peopleHeading = $derived(ui(isCoupleOccasion(this.c.occasion) ? 'theCouple' : 'celebratedPeople', this.lang));
 
 	events = $derived(sortedEvents(this.c));
 	main = $derived(mainEvent(this.c));

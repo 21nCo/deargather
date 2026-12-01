@@ -62,6 +62,17 @@ it.each(TEMPLATE_IDS)('%s has a readable heading when names are missing', (templ
 	expect(hero).not.toContain('aria-label="and"');
 });
 
+it.each(['wedding', 'engagement'] as const)('uses a standalone heading for a %s without names', (occasion) => {
+	const { body } = render(templateComponent('minimal'), {
+		props: {
+			content: { ...sample.content, occasion, hosts: { partner1: { name: {} } } },
+			design: { template: 'minimal', animations: 'none' },
+			lang: 'en', slug: sample.slug, skipGate: true, hideLanguageSwitch: true
+		}
+	});
+	expect(body).toMatch(/<h1[^>]*>You are invited to celebrate<\/h1>/);
+});
+
 describe('every template renders the sample invitation', () => {
 	for (const id of TEMPLATE_IDS) {
 		const info = TEMPLATES[id];
@@ -103,7 +114,7 @@ describe('every template renders the sample invitation', () => {
 			['bridal-shower', 'Please join us for a bridal shower honoring'],
 			['graduation', 'Join us to celebrate the graduation of']
 		] as const)(`${id} uses %s wording`, (occasion, heading) => {
-			const peopleHeading = ['wedding', 'engagement', 'celebration'].includes(occasion) ? 'The Couple' : "Who we're celebrating";
+			const peopleHeading = ['wedding', 'engagement'].includes(occasion) ? 'The Couple' : "Who we're celebrating";
 			const { body } = render(templateComponent(id), {
 				props: {
 					content: { ...sample.content, occasion },
