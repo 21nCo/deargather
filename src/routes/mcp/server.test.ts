@@ -17,14 +17,15 @@ it('allows personal agent keys without an expiry and requires expiry for OAuth a
 	await d1.prepare('INSERT INTO authfn_users (id, primary_email, created_at, updated_at) VALUES (?, ?, 0, 0)')
 		.bind(owner, 'test-host@example.com')
 		.run();
-	const url = new URL('http://localhost:5181/mcp');
+	const url = new URL('https://deargather.test/mcp');
 	Object.assign(worker.env, { DB: d1, PUBLIC_ORIGIN: url.origin });
 
-	async function initialize(credential: string) {
+	async function initialize(credential: string, origin = url.origin) {
 		const request = new Request(url, {
 			method: 'POST',
 			headers: {
 				authorization: `Bearer ${credential}`,
+				origin,
 				accept: 'application/json, text/event-stream',
 				'content-type': 'application/json'
 			},
@@ -41,6 +42,7 @@ it('allows personal agent keys without an expiry and requires expiry for OAuth a
 	const personal = await createAgentToken(db, owner, 'Test personal agent');
 	if (!personal.ok) throw new Error('Could not create the test credential');
 	expect((await initialize(personal.token)).status).toBe(200);
+	expect((await initialize(personal.token, 'https://guest.example')).status).toBe(403);
 
 	const noExpiry = await issueKey(db, owner, { name: 'Test OAuth client', kind: 'access', grantId: 'test-grant' });
 	expect((await initialize(noExpiry.secret)).status).toBe(401);

@@ -24,17 +24,23 @@ export async function migratedD1(): Promise<D1Database> {
 	for (const f of readdirSync('migrations').filter((f) => f.endsWith('.sql')).sort()) {
 		sqlite.exec(readFileSync(`migrations/${f}`, 'utf8').replaceAll('--> statement-breakpoint', ''));
 	}
-	const bound = (sql: string, v: unknown[]) => {
-		const execute = () => ({ results: sqlite.prepare(sql).all(...v) });
+	const bound = (sql: string, values: unknown[]) => {
+		// D1 binds numbered placeholders positionally. Early Node 22 SQLite
+		// releases accept those placeholders only as named parameters.
+		const numbered = sql.match(/\?[1-9]\d*/g);
+		const bindings = numbered && values.length
+			? [Object.fromEntries(numbered.map((name) => [name, values[Number(name.slice(1)) - 1]]))]
+			: values;
+		const execute = () => ({ results: sqlite.prepare(sql).all(...bindings) });
 		return {
 			execute,
-			first: async () => sqlite.prepare(sql).get(...v) ?? null,
+			first: async () => sqlite.prepare(sql).get(...bindings) ?? null,
 			all: async () => execute(),
-			run: async () => ({ meta: sqlite.prepare(sql).run(...v) }),
+			run: async () => ({ meta: sqlite.prepare(sql).run(...bindings) }),
 			raw: async () => {
 				const stmt = sqlite.prepare(sql);
 				stmt.setReturnArrays?.(true);
-				return stmt.all(...v);
+				return stmt.all(...bindings);
 			}
 		};
 	};
