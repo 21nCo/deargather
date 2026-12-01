@@ -1073,6 +1073,14 @@
 		color: var(--fl-accent);
 	}
 
+	@media (max-width: 40rem) {
+		.made {
+			display: inline-flex;
+			align-items: center;
+			min-block-size: 44px;
+		}
+	}
+
 	@media (prefers-reduced-motion: reduce) {
 		.armed.opened :is(.s1, .s2, .s3, .s4, .s5, .s6, .s7) {
 			animation: none;
