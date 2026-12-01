@@ -1,0 +1,21 @@
+package.json
+  s_bf0544926f22ca::t_eec90ce9c016c9 24
+scripts/check-brand-copies.mjs
+  s_bf0544926f22ca::t_624757ce93bf1b 4,33-49,65,74-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3a1e7912888ae4e29627813d7a0466fc99ea88e3",
+  "prompts": {},
+  "sessions": {
+    "s_bf0544926f22ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e73ace5f-b8e1-48bf-9c1b-09a479922869",
+        "model": "unknown"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
