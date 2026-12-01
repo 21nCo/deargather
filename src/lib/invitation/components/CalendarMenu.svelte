@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { calendarMenuPlacement } from './calendar-menu-placement.ts';
+	import { CALENDAR_MENU_EDGE, calendarMenuPlacement } from './calendar-menu-placement.ts';
 	import { googleCalendarUrl, icsFile, type CalendarEntry } from '../calendar.ts';
 	import { ui } from '../i18n.ts';
 	import type { Lang } from '../schema.ts';
@@ -28,13 +28,13 @@
 
 	const phoneQuery = '(max-width: 40rem)';
 
-	// A top-layer panel needs to follow its trigger while the event card is moving.
+	// Follow the visible viewport and the trigger while the calendar choices are open on a phone.
 	$effect(() => {
-		if (!open || !topLayer) return;
+		if (!open || !phone) return;
 		let frame = requestAnimationFrame(followTrigger);
 		function followTrigger() {
 			placePhonePanel();
-			if (open && topLayer) frame = requestAnimationFrame(followTrigger);
+			if (open && phone) frame = requestAnimationFrame(followTrigger);
 		}
 		return () => cancelAnimationFrame(frame);
 	});
@@ -44,6 +44,7 @@
 		phone = false;
 		topLayer = false;
 		placement = undefined;
+		panel?.style.removeProperty('max-width');
 		pointerInside = false;
 		if (returnFocus) trigger?.focus();
 	}
@@ -66,14 +67,27 @@
 	function placePhonePanel() {
 		if (!open || !phone || !trigger || !panel) return;
 		const anchor = trigger.getBoundingClientRect();
-		const { clientWidth, clientHeight } = document.documentElement;
-		if (anchor.bottom <= 0 || anchor.top >= clientHeight || anchor.right <= 0 || anchor.left >= clientWidth) {
+		const visual = window.visualViewport;
+		const viewport = {
+			left: visual?.offsetLeft ?? 0,
+			top: visual?.offsetTop ?? 0,
+			width: visual?.width ?? document.documentElement.clientWidth,
+			height: visual?.height ?? window.innerHeight
+		};
+		if (
+			anchor.bottom <= viewport.top ||
+			anchor.top >= viewport.top + viewport.height ||
+			anchor.right <= viewport.left ||
+			anchor.left >= viewport.left + viewport.width
+		) {
 			close();
 			return;
 		}
+		const maxWidth = `${Math.max(0, viewport.width - 2 * CALENDAR_MENU_EDGE)}px`;
+		if (panel.style.maxWidth !== maxWidth) panel.style.maxWidth = maxWidth;
 		const box = panel.getBoundingClientRect();
 		const height = Math.max(box.height, panel.scrollHeight + panel.offsetHeight - panel.clientHeight);
-		const next = calendarMenuPlacement(anchor, { width: box.width, height }, { width: clientWidth, height: clientHeight });
+		const next = calendarMenuPlacement(anchor, { width: box.width, height }, viewport);
 		if (!topLayer) next.left -= anchor.left;
 		if (placement?.left !== next.left || placement.top !== next.top || placement.above !== next.above || placement.maxHeight !== next.maxHeight) {
 			placement = next;
@@ -107,9 +121,6 @@
 	onclick={closeOutside}
 	onpointerdown={(event) => {
 		if (phone) closeOutside(event);
-	}}
-	onscroll={() => {
-		if (!topLayer) placePhonePanel();
 	}}
 	onresize={onResize}
 	onpointerup={() => setTimeout(() => (pointerInside = false))}

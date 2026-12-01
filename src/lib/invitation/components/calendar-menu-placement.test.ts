@@ -30,3 +30,11 @@ it('caps the panel height without covering the trigger if neither side fits', ()
 		above: false
 	});
 });
+
+it('opens inside the currently visible part of a zoomed page', () => {
+	expect(calendarMenuPlacement(
+		{ left: 80, top: 711, bottom: 749 },
+		{ width: 208, height: 100 },
+		{ left: 45, top: 675, width: 240, height: 169 }
+	)).toEqual({ left: 61, top: 755, maxHeight: 73, above: false });
+});
