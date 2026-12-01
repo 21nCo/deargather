@@ -68,6 +68,8 @@ export const load: PageServerLoad = async (event) => {
 		),
 		share: published
 			? {
+					title: published.title,
+					region: published.content.region,
 					message: shareMessage(published.content, publicUrl),
 					image: `/${row.slug}/og.png?v=${ogVersion(published.content, published.design)}`
 				}

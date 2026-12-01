@@ -69,7 +69,7 @@ The logo, favicons, the home page's link-preview card and the host pages' colour
 
 - A published invitation lives at `/<slug>`. Hosts can change the slug on the invitation's dashboard page; the old link stops working at once (no redirect) and becomes free.
 - `/<slug>/og.png` is the link-preview image (1200×630 PNG): names, date and city in the template's colours and fonts, drawn with satori and resvg (WebAssembly) in the Worker. It needs the Workers Paid plan's CPU time. The page links it with `?v=<fingerprint>`, a request for the current fingerprint is kept in the edge cache, and a changed invitation gets a new URL so chat apps fetch the new card. Satori can't shape Indic scripts, so the card uses English names and leaves out text that exists only in another script.
-- The dashboard's "Send to guests" panel has the share message (editable, with WhatsApp and system share), the QR code (PNG/SVG download) and the preview card.
+- The dashboard's "Send to guests" panel lets hosts open a text, email or WhatsApp draft with the editable share message, use the system share sheet, or copy the link. It also has a QR code (PNG/SVG download) and the preview card.
 
 ## RSVPs
 

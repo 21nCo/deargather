@@ -33,3 +33,16 @@ export function shareMessage(c: InvitationContent, url: string): string {
 export function whatsappHref(message: string): string {
 	return `https://wa.me/?text=${encodeURIComponent(message)}`;
 }
+
+/** Opens a text-message composer with no recipient selected. */
+export function smsHref(message: string): string {
+	return `sms:?&body=${encodeURIComponent(message)}`;
+}
+
+/** Opens an email composer with no recipient selected. */
+export function mailtoHref(title: string, message: string): string {
+	// RFC 6068 uses CRLF in the body and discourages line breaks in header fields.
+	const subject = title.replace(/[\r\n]+/g, ' ');
+	const body = message.replace(/\r\n|\r|\n/g, '\r\n');
+	return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
