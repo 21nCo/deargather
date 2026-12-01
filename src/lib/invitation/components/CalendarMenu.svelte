@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { CALENDAR_MENU_EDGE, calendarMenuPlacement } from './calendar-menu-placement.ts';
+	import { CALENDAR_MENU_EDGE, calendarMenuAnchor, calendarMenuPlacement } from './calendar-menu-placement.ts';
 	import { googleCalendarUrl, icsFile, type CalendarEntry } from '../calendar.ts';
 	import { ui } from '../i18n.ts';
 	import type { Lang } from '../schema.ts';
@@ -66,8 +66,9 @@
 
 	function placePhonePanel() {
 		if (!open || !phone || !trigger || !panel) return;
-		const anchor = trigger.getBoundingClientRect();
+		const clientAnchor = trigger.getBoundingClientRect();
 		const visual = window.visualViewport;
+		const anchor = visual ? calendarMenuAnchor(clientAnchor, document.documentElement.getBoundingClientRect(), visual) : clientAnchor;
 		const viewport = {
 			left: visual?.offsetLeft ?? 0,
 			top: visual?.offsetTop ?? 0,
@@ -174,10 +175,14 @@
 	>
 		<li>
 			<a href={googleCalendarUrl(entry)} target="_blank" rel="noopener noreferrer" onclick={() => close()}
-				><GoogleLogoIcon size={16} /> {ui('googleCalendar', lang)}</a
+				><GoogleLogoIcon size={16} /> <span class="option-label">{ui('googleCalendar', lang)}</span></a
 			>
 		</li>
-		<li><button type="button" onclick={downloadIcs}><DownloadSimpleIcon size={16} /> {ui('appleCalendar', lang)}</button></li>
+		<li>
+			<button type="button" onclick={downloadIcs}>
+				<DownloadSimpleIcon size={16} /> <span class="option-label">{ui('appleCalendar', lang)}</span>
+			</button>
+		</li>
 	</ul>
 </div>
 
@@ -216,6 +221,7 @@
 		min-width: 0;
 		max-height: var(--cal-height, calc(100dvh - 2rem));
 		overflow-y: auto;
+		container-type: inline-size;
 	}
 	.panel.phone.above {
 		top: auto;
@@ -238,6 +244,18 @@
 		border-radius: var(--inv-card-radius, 0.5rem);
 		font-size: 0.9rem;
 		color: var(--inv-ink);
+	}
+	.panel.phone .option-label {
+		min-inline-size: 0;
+		overflow-wrap: anywhere;
+	}
+	@container (max-width: 8rem) {
+		.panel.phone :is(a, button) {
+			padding-inline: 0.35rem;
+		}
+		.panel.phone :global(svg) {
+			display: none;
+		}
 	}
 	.panel a:hover,
 	.panel button:hover,
