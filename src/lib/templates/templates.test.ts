@@ -40,6 +40,24 @@ describe('every template renders the sample invitation', () => {
 			expect(body).toContain('lang="te"');
 			expect(body).toContain('కార్తీక్');
 		});
+
+		it.each([
+			['wedding', 'You are invited to the wedding of'],
+			['engagement', 'You are invited to the engagement of'],
+			['celebration', 'You are invited to celebrate']
+		] as const)(`${id} uses %s wording`, (occasion, heading) => {
+			const { body } = render(templateComponent(id), {
+				props: {
+					content: { ...sample.content, occasion },
+					design: { template: id, animations: 'none' },
+					lang: 'en',
+					slug: sample.slug,
+					skipGate: true,
+					hideLanguageSwitch: true
+				}
+			});
+			expect(body).toContain(heading);
+		});
 	}
 
 	it('each template is built and has palettes to choose from', () => {

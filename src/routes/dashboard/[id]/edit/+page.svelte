@@ -38,13 +38,18 @@
 	import ArrowSquareOutIcon from 'phosphor-svelte/lib/ArrowSquareOutIcon';
 	import { MUSIC_MAX_BYTES, preparePhoto, uploadMedia, UploadTracker } from '#lib/editor/upload.ts';
 	import { issueLabel, move, newEvent, newVenue, removeVenue, toLocalizedObjects } from '#lib/invitation/edit.ts';
-	import { EVENT_KINDS, INVOCATIONS, LANGUAGES, type InvitationContent, type Lang, type TemplateId } from '#lib/invitation/schema.ts';
+	import { EVENT_KINDS, INVOCATIONS, LANGUAGES, OCCASIONS, type InvitationContent, type Lang, type TemplateId } from '#lib/invitation/schema.ts';
 	import { TEMPLATES, paletteOf } from '#lib/templates/registry.ts';
 	import { untrack } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+	const occasionLabels = {
+		wedding: 'Wedding',
+		engagement: 'Engagement',
+		celebration: 'Other celebration'
+	};
 
 	// ---------- editable state ----------
 	// The page's `data` is only the starting point; edits live here and autosave.
@@ -503,6 +508,14 @@
 				<span class="ed-label">Invitation title <span class="font-normal text-muted">(for your dashboard)</span></span>
 				<input class="ed-input" bind:value={title} maxlength="120" required />
 			</label>
+			<div class="grid gap-1.5 sm:max-w-xs">
+				<label for="ed-occasion" class="ed-label">Occasion</label>
+				<select id="ed-occasion" class="ed-input" bind:value={content.occasion}>
+					{#each OCCASIONS as occasion (occasion)}
+						<option value={occasion}>{occasionLabels[occasion]}</option>
+					{/each}
+				</select>
+			</div>
 			<div class="grid gap-4 md:grid-cols-2">
 				<fieldset class="grid content-start gap-4 rounded-xl border border-line p-4">
 					<legend class="flex items-center gap-1.5 px-1 text-sm font-medium text-muted"><UserIcon size={16} /> First person</legend>

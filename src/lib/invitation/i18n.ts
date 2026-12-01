@@ -1,4 +1,4 @@
-import type { Lang, LocalizedText } from './schema';
+import type { InvitationContent, Lang, LocalizedText } from './schema';
 
 /** Resolve localized content: requested language → default language → any value. */
 export function tx(value: LocalizedText | undefined, lang: Lang, fallback: Lang = 'en'): string {
@@ -12,6 +12,11 @@ const UI = {
 	openInvitation: { en: 'Open invitation', hi: 'निमंत्रण खोलें', te: 'ఆహ్వానం తెరవండి' },
 	tapToOpen: { en: 'Tap to open', hi: 'खोलने के लिए टैप करें', te: 'తెరవడానికి నొక్కండి' },
 	youAreInvited: { en: 'You are invited to the wedding of', hi: 'आप सादर आमंत्रित हैं', te: 'మీకు సాదర ఆహ్వానం' },
+	youAreInvitedEngagement: {
+		en: 'You are invited to the engagement of',
+		hi: 'आप सगाई समारोह में सादर आमंत्रित हैं',
+		te: 'నిశ్చితార్థ వేడుకకు మీకు సాదర ఆహ్వానం'
+	},
 	youAreInvitedCelebration: { en: 'You are invited to celebrate', hi: 'आप सादर आमंत्रित हैं', te: 'మీకు సాదర ఆహ్వానం' },
 	families: { en: 'The Families', hi: 'परिवार', te: 'కుటుంబాలు' },
 	withBlessings: { en: 'With the blessings of', hi: 'के आशीर्वाद से', te: 'ఆశీస్సులతో' },
@@ -110,6 +115,16 @@ export type UiKey = keyof typeof UI;
 export function ui(key: UiKey, lang: Lang): string {
 	const entry: Partial<Record<Lang, string>> & { en: string } = UI[key];
 	return entry[lang] ?? entry.en;
+}
+
+const occasionCopy = {
+	wedding: 'youAreInvited',
+	engagement: 'youAreInvitedEngagement',
+	celebration: 'youAreInvitedCelebration'
+} satisfies Record<InvitationContent['occasion'], UiKey>;
+
+export function occasionHeading(occasion: InvitationContent['occasion'], lang: Lang): string {
+	return ui(occasionCopy[occasion], lang);
 }
 
 /** BCP 47 tag for Intl formatting, India-region variants. */
