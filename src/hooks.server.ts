@@ -16,6 +16,12 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const paused = readOnlyResponse(event.request, env?.READ_ONLY);
 	if (paused) return paused;
 
+	// Guest contact details are available to browser sessions only. Hide this route
+	// from bearer clients before processing a form (including ones without an Origin).
+	if (event.route.id === '/dashboard/[id]/guests' && event.request.headers.has('authorization')) {
+		return new Response('Not found', { status: 404 });
+	}
+
 	if (isCrossSiteForm(event.request, event.url)) {
 		const message = `Cross-site ${event.request.method} form submissions are forbidden`;
 		return event.request.headers.get('accept') === 'application/json'

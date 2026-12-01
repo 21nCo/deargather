@@ -85,6 +85,23 @@ export const rsvps = sqliteTable(
 
 export type RsvpRow = typeof rsvps.$inferSelect;
 
+/** The host's invitees. Replies stay separate and are matched by phone within the invitation. */
+export const guests = sqliteTable(
+	'guests',
+	{
+		id: text('id').primaryKey().notNull(),
+		invitationId: text('invitation_id')
+			.notNull()
+			.references(() => invitations.id, { onDelete: 'cascade' }),
+		name: text('name').notNull(),
+		email: text('email'),
+		phone: text('phone'),
+		partySize: integer('party_size').notNull().default(1),
+		group: text('group_name')
+	},
+	(t) => ({ invitationIdx: index('idx_guests_invitation').on(t.invitationId) })
+);
+
 /**
  * Apps registered for OAuth sign-in to the MCP server (dynamic client registration). `metadata`
  * is the normalized registration (redirect URIs, name…). Public clients only (PKCE, no secret).
