@@ -72,11 +72,11 @@ it.each([
 	['bridal-shower', 'Please join us for a bridal shower honoring', 'Bridal shower invitation', 'Please join us for a bridal shower'],
 	['graduation', 'Join us to celebrate the graduation of', 'Graduation invitation', 'Join us for a graduation celebration']
 ] as const)('uses the %s occasion across guest and sharing copy', (occasion, heading, noNameLabel, noNameMessage) => {
-	const c = starterContent({ partner1: 'Avery Example', partner2: '', occasion, date: '2027-02-13', region: 'US' });
+	const c = starterContent({ partner1: 'Avery', partner2: '', occasion, date: '2027-02-13', region: 'US' });
 	for (const lang of ['en', 'hi', 'te'] as const) expect(occasionHeading(occasion, lang)).toBe(heading);
 	expect(ogText(c).label).toBe(heading);
 	expect(shareMessage(c, 'https://example.test/invitation')).toBe(
-		`${heading} Avery Example on Saturday, February 13, 2027.\n\nOpen the invitation: https://example.test/invitation`
+		`${heading} Avery on Saturday, February 13, 2027.\n\nOpen the invitation: https://example.test/invitation`
 	);
 
 	c.hosts.partner1.name = { te: 'ఆవెరీ' };

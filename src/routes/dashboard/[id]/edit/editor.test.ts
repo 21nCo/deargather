@@ -33,7 +33,7 @@ it.each([
 		occasion: 'engagement',
 		region: 'US',
 		timezone,
-		hosts: { partner1: { name: 'Test Host' } },
+		hosts: { partner1: { name: 'Leila' } },
 		events: [{ id: 'engagement', kind: 'engagement', name: 'Engagement', date: '2027-03-26', start: '10:00' }]
 	});
 	const body = renderEditor(content);
@@ -54,7 +54,7 @@ it('uses celebration and event wording in the birthday editor', () => {
 		occasion: 'birthday',
 		region: 'US',
 		timezone: 'America/Chicago',
-		hosts: { partner1: { name: 'Avery Example' } },
+		hosts: { partner1: { name: 'Avery' } },
 		events: [{ id: 'birthday', kind: 'birthday', name: 'Birthday', date: '2027-03-26', start: '17:00' }]
 	});
 	const body = renderEditor(content);
