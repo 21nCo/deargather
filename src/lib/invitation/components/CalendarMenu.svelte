@@ -84,7 +84,7 @@
 			close();
 			return;
 		}
-		const maxWidth = `${Math.max(0, viewport.width - 2 * CALENDAR_MENU_EDGE)}px`;
+		const maxWidth = `${Math.max(0, Math.floor(viewport.width - 2 * CALENDAR_MENU_EDGE))}px`;
 		if (panel.style.maxWidth !== maxWidth) panel.style.maxWidth = maxWidth;
 		const box = panel.getBoundingClientRect();
 		const height = Math.max(box.height, panel.scrollHeight + panel.offsetHeight - panel.clientHeight);
