@@ -10,8 +10,7 @@
 	import Envelope from './Envelope.svelte';
 	import Blossom from './Blossom.svelte';
 	import Spray from './Spray.svelte';
-	import MusicToggle from '#lib/invitation/components/MusicToggle.svelte';
-	import LanguageSwitch from '#lib/invitation/components/LanguageSwitch.svelte';
+	import GuestControls from '#lib/invitation/components/GuestControls.svelte';
 	import CalendarMenu from '#lib/invitation/components/CalendarMenu.svelte';
 	import Rsvp from '#lib/invitation/components/Rsvp.svelte';
 	import Lightbox from '#lib/invitation/components/Lightbox.svelte';
@@ -94,16 +93,7 @@
 		<audio bind:this={music.audio} src={c.music.src} loop preload="none" onpause={() => (music.playing = false)} onplay={() => (music.playing = true)}></audio>
 	{/if}
 
-	{#if !props.hideLanguageSwitch}
-		<div class="chrome" inert={locked}>
-			<LanguageSwitch {lang} available={c.languages.available} />
-		</div>
-	{/if}
-	{#if c.music}
-		<div class="chrome-bottom" inert={locked}>
-			<MusicToggle playing={music.playing} {lang} ontoggle={music.toggle} />
-		</div>
-	{/if}
+	<GuestControls {lang} languages={props.hideLanguageSwitch ? [] : c.languages.available} music={c.music ? music : undefined} {locked} />
 
 	<!-- HERO -->
 	<header class="hero" inert={locked}>
@@ -440,19 +430,6 @@
 			transform 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) var(--reveal-delay, 0ms);
 	}
 
-	.chrome {
-		position: fixed;
-		top: max(0.9rem, env(safe-area-inset-top));
-		right: 0.9rem;
-		max-inline-size: calc(100% - 1.8rem);
-		z-index: 45;
-	}
-	.chrome-bottom {
-		position: fixed;
-		bottom: max(1rem, env(safe-area-inset-bottom));
-		right: 1rem;
-		z-index: 45;
-	}
 
 	.label {
 		margin: 0 0 0.4rem;

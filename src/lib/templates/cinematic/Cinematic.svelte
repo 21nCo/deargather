@@ -12,8 +12,7 @@
 	import '@fontsource/noto-serif-devanagari/600.css';
 
 	import Gate from './Gate.svelte';
-	import MusicToggle from '#lib/invitation/components/MusicToggle.svelte';
-	import LanguageSwitch from '#lib/invitation/components/LanguageSwitch.svelte';
+	import GuestControls from '#lib/invitation/components/GuestControls.svelte';
 	import CalendarMenu from '#lib/invitation/components/CalendarMenu.svelte';
 	import Rsvp from '#lib/invitation/components/Rsvp.svelte';
 	import Lightbox from '#lib/invitation/components/Lightbox.svelte';
@@ -125,16 +124,7 @@
 
 	<div class="grain" aria-hidden="true"></div>
 
-	{#if !hideLanguageSwitch}
-		<div class="chrome" inert={locked}>
-			<LanguageSwitch {lang} available={c.languages.available} />
-		</div>
-	{/if}
-	{#if c.music}
-		<div class="chrome-bottom" inert={locked}>
-			<MusicToggle playing={music.playing} {lang} ontoggle={music.toggle} />
-		</div>
-	{/if}
+	<GuestControls {lang} languages={hideLanguageSwitch ? [] : c.languages.available} music={c.music ? music : undefined} {locked} />
 
 	<!-- HERO -->
 	<header class="hero" inert={locked}>
@@ -443,19 +433,6 @@
 		100% { transform: translate(0, 0); }
 	}
 
-	.chrome {
-		position: fixed;
-		top: max(0.9rem, env(safe-area-inset-top));
-		right: 0.9rem;
-		max-inline-size: calc(100% - 1.8rem);
-		z-index: 45;
-	}
-	.chrome-bottom {
-		position: fixed;
-		bottom: max(1rem, env(safe-area-inset-bottom));
-		right: 1rem;
-		z-index: 45;
-	}
 
 	/* ---------- hero ---------- */
 	.hero {
