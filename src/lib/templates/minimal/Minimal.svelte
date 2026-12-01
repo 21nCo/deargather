@@ -91,10 +91,18 @@
 		<header class="hero" inert={locked}>
 			<div class="hero-copy">
 				{#if view.invocation}<p class="invocation s1">{view.invocation}</p>{/if}
-				<p class="kicker s1">{view.occasionLine}</p>
-				<h1 class="names s2" tabindex="-1" bind:this={namesEl}>
-					{view.name1}{#if view.name2}{' '}<span class="amp" aria-label="and">&amp;</span>{' '}{view.name2}{/if}
-				</h1>
+				{#if view.hasNames}
+					<p class="kicker s1">{view.occasionLine}</p>
+					<h1 class="names s2" tabindex="-1" bind:this={namesEl}>
+						{#if view.name1 && view.name2}
+							{view.name1}{' '}<span class="amp" aria-label="and">&amp;</span>{' '}{view.name2}
+						{:else}
+							{view.name1 || view.name2}
+						{/if}
+					</h1>
+				{:else}
+					<h1 class="kicker s1" tabindex="-1" bind:this={namesEl}>{view.occasionLine}</h1>
+				{/if}
 				<p class="meta s3">
 					<span>{longDate}</span>
 					{#if view.city}<span class="sep" aria-hidden="true">/</span><span>{view.city}</span>{/if}

@@ -590,7 +590,7 @@
 		</Section>
 
 		<Section title="Photos and music" description="Cover, gallery and background music" icon={ImagesIcon} count={content.gallery.length + (content.cover ? 1 : 0)}>
-			<PhotoField bind:value={content.cover} invitationId={data.id} tracker={uploads} label="Cover photo" hint="Shown full screen after the doors open. A tall photo of the two of you works best." />
+			<PhotoField bind:value={content.cover} invitationId={data.id} tracker={uploads} label="Cover photo" hint="A tall photo works best." />
 
 			<div class="grid gap-3 border-t border-line pt-5">
 				<div class="flex items-baseline justify-between gap-2">

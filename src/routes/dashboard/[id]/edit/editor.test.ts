@@ -61,6 +61,7 @@ it('uses celebration and event wording in the birthday editor', () => {
 	expect(body).toContain("Who we're celebrating");
 	expect(body).toContain('Events');
 	expect(body).toContain('Event 1');
+	expect(body).toContain('A tall photo works best.');
 	expect(body).toContain('<option value="birthday" selected="">Birthday</option>');
 });
 

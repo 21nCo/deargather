@@ -143,14 +143,18 @@
 			</div>
 			<div class="hero-copy">
 				{#if invocation}<p class="invocation seq-1">{invocation}</p>{/if}
-				<p class="kicker seq-2">{occasionLine}</p>
-				<h1 class="names" tabindex="-1" bind:this={namesEl}>
-					<span class="name seq-3">{name1}</span>
-					{#if name2}
-						<span class="amp seq-4" aria-label="and">&amp;</span>
-						<span class="name seq-5">{name2}</span>
-					{/if}
-				</h1>
+				{#if view.hasNames}
+					<p class="kicker seq-2">{occasionLine}</p>
+					<h1 class="names" tabindex="-1" bind:this={namesEl}>
+						{#if name1}<span class="name seq-3">{name1}</span>{/if}
+						{#if name2}
+							{#if name1}<span class="amp seq-4" aria-label="and">&amp;</span>{/if}
+							<span class="name seq-5">{name2}</span>
+						{/if}
+					</h1>
+				{:else}
+					<h1 class="kicker seq-2" tabindex="-1" bind:this={namesEl}>{occasionLine}</h1>
+				{/if}
 				<p class="stamp seq-6">{dateStamp}{#if city}<span class="dot">·</span>{city}{/if}</p>
 			</div>
 			<div class="bar bottom" aria-hidden="true">

@@ -41,15 +41,25 @@ it('keeps the wedding seed guest headings', () => {
 	`);
 });
 
-it('shows a complete baby shower heading without a name', () => {
-	const { body } = render(templateComponent('minimal'), {
+it.each(TEMPLATE_IDS)('%s has a readable heading when names are missing', (template) => {
+	const props = {
+		content: { ...sample.content, occasion: 'baby-shower' as const, hosts: { partner1: { name: {} } } },
+		design: { template, animations: 'none' as const },
+		lang: 'en' as const, slug: sample.slug, skipGate: true, hideLanguageSwitch: true
+	};
+	const { body } = render(templateComponent(template), { props });
+	expect(body.match(/<h1[^>]*>[^<]*<\/h1>/)?.[0])
+		.toMatch(/tabindex="-1">Please join us for a baby shower<\/h1>/);
+
+	const onlySecond = render(templateComponent(template), {
 		props: {
-			content: { ...sample.content, occasion: 'baby-shower', hosts: { partner1: { name: {} } } },
-			design: { template: 'minimal', animations: 'none' },
-			lang: 'en', slug: sample.slug, skipGate: true, hideLanguageSwitch: true
+			...props,
+			content: { ...props.content, hosts: { ...props.content.hosts, partner2: { name: 'Jordan Fiction' } } }
 		}
 	});
-	expect(body).toContain('Please join us for a baby shower</p>');
+	const hero = onlySecond.body.match(/<h1[^>]*>[\s\S]*?<\/h1>/)?.[0];
+	expect(hero).toContain('Jordan Fiction');
+	expect(hero).not.toContain('aria-label="and"');
 });
 
 describe('every template renders the sample invitation', () => {

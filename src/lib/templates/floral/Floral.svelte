@@ -115,14 +115,18 @@
 						<Blossom class="wreath-bloom c" />
 					</div>
 				{/if}
-				<p class="kicker s3">{view.occasionLine}</p>
-				<h1 class="names" tabindex="-1" bind:this={namesEl}>
-					<span class="name s4">{view.name1}</span>
-					{#if view.name2}
-						<span class="amp s5" aria-label="and">&amp;</span>
-						<span class="name s6">{view.name2}</span>
-					{/if}
-				</h1>
+				{#if view.hasNames}
+					<p class="kicker s3">{view.occasionLine}</p>
+					<h1 class="names" tabindex="-1" bind:this={namesEl}>
+						{#if view.name1}<span class="name s4">{view.name1}</span>{/if}
+						{#if view.name2}
+							{#if view.name1}<span class="amp s5" aria-label="and">&amp;</span>{/if}
+							<span class="name s6">{view.name2}</span>
+						{/if}
+					</h1>
+				{:else}
+					<h1 class="kicker s3" tabindex="-1" bind:this={namesEl}>{view.occasionLine}</h1>
+				{/if}
 				<p class="date s7">{longDate}</p>
 				{#if view.city}<p class="city s7">{view.city}</p>{/if}
 			</div>

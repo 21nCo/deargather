@@ -34,8 +34,9 @@ export class InvitationView {
 	p1 = $derived(this.c.hosts.partner1);
 	p2 = $derived(this.c.hosts.partner2);
 	people = $derived([this.p1, this.p2].filter((p) => !!p));
-	name1 = $derived(this.t(this.p1.name));
-	name2 = $derived(this.p2 ? this.t(this.p2.name) : '');
+	name1 = $derived(this.t(this.p1.name).trim());
+	name2 = $derived(this.p2 ? this.t(this.p2.name).trim() : '');
+	hasNames = $derived(Boolean(this.name1 || this.name2));
 	coupleNames = $derived([this.name1, this.name2].filter(Boolean).join(' & '));
 	monogram = $derived(
 		this.c.hosts.monogram?.trim() ||
@@ -48,7 +49,7 @@ export class InvitationView {
 	/** The invocation line shows only while an invocation is chosen. */
 	invocation = $derived(this.c.invocation.kind === 'none' ? '' : this.t(this.c.invocation.text));
 	occasionLine = $derived.by(() => {
-		if (!this.name1.trim() && !this.name2.trim()) {
+		if (!this.hasNames) {
 			const standalone = OCCASION_HEADINGS_WITHOUT_NAME[this.c.occasion];
 			if (standalone) return standalone;
 		}
