@@ -81,6 +81,16 @@ const UI = {
 		hi: 'कृपया सही फ़ोन नंबर डालें (भारत के बाहर का हो तो देश का कोड जोड़ें)।',
 		te: 'దయచేసి సరైన ఫోన్ నంబర్ ఇవ్వండి (భారతదేశం బయటిదైతే దేశ కోడ్ చేర్చండి).'
 	},
+	rsvpErrorPhoneRegion: {
+		en: 'The invitation was updated. Refresh the page or start your number with a country code like +1 or +91.',
+		hi: 'निमंत्रण अपडेट हो गया है। पेज रीफ़्रेश करें या अपना नंबर +1 या +91 जैसे देश कोड से शुरू करें।',
+		te: 'ఆహ్వానం నవీకరించబడింది. పేజీని రిఫ్రెష్ చేయండి లేదా మీ నంబర్‌ను +1 లేదా +91 వంటి దేశ కోడ్‌తో ప్రారంభించండి.'
+	},
+	rsvpErrorPhoneCountry: {
+		en: 'If you already replied, use your original browser or ask the hosts for help. For a first reply, start your number with a country code like +1 or +91.',
+		hi: 'अगर आप पहले जवाब दे चुके हैं, तो उसी ब्राउज़र का इस्तेमाल करें या मेज़बानों से मदद माँगें। पहली बार जवाब दे रहे हैं तो अपना नंबर +1 या +91 जैसे देश कोड से शुरू करें।',
+		te: 'మీరు ఇప్పటికే స్పందించి ఉంటే, అదే బ్రౌజర్‌ను ఉపయోగించండి లేదా ఆతిథ్యుల సహాయం అడగండి. మొదటిసారి స్పందిస్తుంటే, మీ నంబర్‌ను +1 లేదా +91 వంటి దేశ కోడ్‌తో ప్రారంభించండి.'
+	},
 	rsvpErrorAnswer: { en: 'Please answer for each function.', hi: 'कृपया हर समारोह के लिए जवाब दें।', te: 'దయచేసి ప్రతి వేడుకకు స్పందించండి.' },
 	rsvpErrorTaken: {
 		en: 'This number has already replied. To change that reply, use the phone or browser you replied from, or ask the hosts to remove it so you can answer again.',
@@ -114,14 +124,19 @@ const UI = {
 export type UiKey = keyof typeof UI;
 
 // The only regional copy overrides are in the RSVP form.
-const RSVP_EN_US: Partial<Record<UiKey, string>> = {
-	rsvpErrorAnswer: 'Please answer for each event.'
+const RSVP_US: Partial<Record<UiKey, Partial<Record<Lang, string>> & { en: string }>> = {
+	rsvpErrorAnswer: { en: 'Please answer for each event.' },
+	rsvpErrorPhone: {
+		en: "Please enter a valid phone number (add the country code if it isn't a US number).",
+		hi: 'कृपया सही फ़ोन नंबर डालें (अगर नंबर अमेरिका का नहीं है, तो देश का कोड जोड़ें)।',
+		te: 'దయచేసి సరైన ఫోన్ నంబర్ ఇవ్వండి (అది అమెరికా నంబర్ కాకపోతే దేశ కోడ్ చేర్చండి).'
+	}
 };
 
 export function ui(key: UiKey, lang: Lang, region: Region = 'IN'): string {
 	const entry: Partial<Record<Lang, string>> & { en: string } = UI[key];
-	if (lang === 'en' && region === 'US') return RSVP_EN_US[key] ?? entry.en;
-	return entry[lang] ?? entry.en;
+	const regional = region === 'US' ? RSVP_US[key] : undefined;
+	return regional?.[lang] ?? entry[lang] ?? regional?.en ?? entry.en;
 }
 
 const occasionCopy = {

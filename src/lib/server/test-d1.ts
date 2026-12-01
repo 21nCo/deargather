@@ -24,15 +24,32 @@ export async function migratedD1(): Promise<D1Database> {
 	for (const f of readdirSync('migrations').filter((f) => f.endsWith('.sql')).sort()) {
 		sqlite.exec(readFileSync(`migrations/${f}`, 'utf8').replaceAll('--> statement-breakpoint', ''));
 	}
-	const bound = (sql: string, v: unknown[]) => ({
-		first: async () => sqlite.prepare(sql).get(...v) ?? null,
-		all: async () => ({ results: sqlite.prepare(sql).all(...v) }),
-		run: async () => ({ meta: sqlite.prepare(sql).run(...v) }),
-		raw: async () => {
-			const stmt = sqlite.prepare(sql);
-			stmt.setReturnArrays?.(true);
-			return stmt.all(...v);
+	const bound = (sql: string, v: unknown[]) => {
+		const execute = () => ({ results: sqlite.prepare(sql).all(...v) });
+		return {
+			execute,
+			first: async () => sqlite.prepare(sql).get(...v) ?? null,
+			all: async () => execute(),
+			run: async () => ({ meta: sqlite.prepare(sql).run(...v) }),
+			raw: async () => {
+				const stmt = sqlite.prepare(sql);
+				stmt.setReturnArrays?.(true);
+				return stmt.all(...v);
+			}
+		};
+	};
+	return {
+		prepare: (sql: string) => ({ bind: (...v: unknown[]) => bound(sql, v), ...bound(sql, []) }),
+		batch: async (statements: ReturnType<typeof bound>[]) => {
+			sqlite.exec('BEGIN');
+			try {
+				const results = statements.map((statement) => statement.execute());
+				sqlite.exec('COMMIT');
+				return results;
+			} catch (error) {
+				sqlite.exec('ROLLBACK');
+				throw error;
+			}
 		}
-	});
-	return { prepare: (sql: string) => ({ bind: (...v: unknown[]) => bound(sql, v), ...bound(sql, []) }) } as unknown as D1Database;
+	} as unknown as D1Database;
 }

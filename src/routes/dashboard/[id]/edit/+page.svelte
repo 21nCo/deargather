@@ -793,7 +793,7 @@
 					<div class="grid gap-2 rounded-xl border border-line bg-paper/40 p-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-center sm:border-0 sm:bg-transparent sm:p-0">
 						<input class="ed-input" aria-label="Contact {i + 1} name" placeholder="Name" maxlength="100" bind:value={ct.name} />
 						<input class="ed-input" aria-label="Contact {i + 1} role" placeholder="Meera's mother" maxlength="100" value={ct.role ?? ''} oninput={(e) => (ct.role = e.currentTarget.value || undefined)} />
-						<input class="ed-input" aria-label="Contact {i + 1} phone" type="tel" placeholder="+91 …" maxlength="30" bind:value={ct.phone} />
+						<input class="ed-input" aria-label="Contact {i + 1} phone" type="tel" placeholder={content.region === 'US' ? '+1 …' : '+91 …'} maxlength="30" bind:value={ct.phone} />
 						<IconButton icon={TrashIcon} size="sm" tone="danger" label="Remove contact {i + 1}" class="justify-self-end" onclick={() => content.contacts.splice(i, 1)} />
 					</div>
 				{/each}

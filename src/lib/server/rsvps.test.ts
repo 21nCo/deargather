@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { getDb } from './db/client.ts';
 import { createInvitation, deleteInvitation } from './invitations.ts';
 import {
+	alternateLocalPhone,
 	countRsvps,
 	deleteRsvp,
+	displayPhone,
 	listRsvpAnswersForOwner,
 	listRsvps,
 	normalizePhone,
@@ -57,6 +59,39 @@ describe('phone numbers', () => {
 		for (const p of ['', '12345', '5876543210', 'call me', '+0 123 456 789', '9'.repeat(20), '+91 12345 67890']) {
 			expect(normalizePhone(p), p).toBeUndefined();
 		}
+	});
+
+	it.each([
+		['(646) 555-0123', '+16465550123'],
+		['415.555.0123', '+14155550123'],
+		['1-415-555-0123', '+14155550123'],
+		['+1 (415) 555-0123', '+14155550123'],
+		['00 1 (415) 555-0123', '+14155550123'],
+		['+44 20 7946 0000', '+442079460000']
+	])('normalizes %s on US invitations', (input, e164) => {
+		expect(normalizePhone(input, 'US')).toBe(e164);
+	});
+
+	it.each(['123-555-0123', '415-155-0123', '41+55550123', '0-415-555-0123', '('.repeat(30) + '4155550123'])(
+		'rejects %s as a US local number',
+		(input) => expect(normalizePhone(input, 'US')).toBeUndefined()
+	);
+
+	it('retains Indian local and explicit international forms', () => {
+		expect(normalizePhone('(646) 555-0123', 'IN')).toBe('+916465550123');
+		expect(normalizePhone('98765 43210', 'IN')).toBe('+919876543210');
+		expect(normalizePhone('+44 20 7946 0000', 'IN')).toBe('+442079460000');
+	});
+
+	it.each(['+91 71855 50123', '0091 71855 50123', '91 71855 50123'])(
+		'uses only the specified country for %s on an Indian invitation',
+		(input) => expect(alternateLocalPhone(input, normalizePhone(input, 'IN')!)).toBeUndefined()
+	);
+
+	it('uses readable host formats for US and Indian numbers', () => {
+		expect(displayPhone('+14155550123')).toBe('+1 (415) 555-0123');
+		expect(displayPhone('+919876543210')).toBe('+91 98765 43210');
+		expect(displayPhone('+442079460000')).toBe('+442079460000');
 	});
 });
 
@@ -166,6 +201,13 @@ describe('summary and export', () => {
 		const later = rsvpCsv(content(), [row({ name: 'Ok', meal: null, message: '=1+1', events: {} })]);
 		expect(later).toContain(",'=1+1,");
 	});
+
+	it('exports a formatted US phone as text and escapes malformed stored values', () => {
+		const c = { ...content(), region: 'US' as const };
+		expect(rsvpCsv(c, [row({ phone: '+14155550123' })])).toContain(',"=""+1 (415) 555-0123""",');
+		const csv = rsvpCsv(c, [row({ phone: '+1 (415) 555-0123"=2+2' })]);
+		expect(csv).toContain(`,"'+1 (415) 555-0123""=2+2",`);
+	});
 });
 
 describe('storing replies', () => {
@@ -177,7 +219,7 @@ describe('storing replies', () => {
 			.bind()
 			.run();
 		const inv = await createInvitation(db, 'u1', { partner1: 'Meera', partner2: 'Karthik', date: '2027-02-13' });
-		return { db, inv };
+		return { db, inv, d1 };
 	}
 	const input = (over = {}) => ({ name: 'Asha', phone: '+919876543210', events: { wedding: 2 }, meal: null, message: null, ...over });
 	const ok = <T extends { ok: boolean }>(r: T) => {
@@ -211,6 +253,34 @@ describe('storing replies', () => {
 		const moved = ok(await saveRsvp(db, inv.id, input({ phone: '+918888888888' }), own));
 		expect(moved.row).toMatchObject({ id: a.row.id, phone: '+918888888888' });
 		expect(await countRsvps(db, inv.id)).toBe(2);
+	});
+
+	it('keeps the alternate-number result if the host deletes the reply after the save attempt', async () => {
+		const { db, inv, d1 } = await setup();
+		const alternate = ok(await saveRsvp(db, inv.id, input({ name: 'Test Guest', phone: '+917185550123' })));
+		const batch = d1.batch.bind(d1);
+		d1.batch = async <T>(statements: D1PreparedStatement[]) => {
+			d1.batch = batch;
+			const result = await batch<T>(statements);
+			await deleteRsvp(db, inv.id, alternate.row.id, 'u1');
+			return result;
+		};
+
+		const local = input({ name: 'Test Guest', phone: '+17185550123' });
+		const reply = () => saveRsvp(db, inv.id, local, undefined, undefined, undefined, alternate.row.phone);
+		expect(await reply()).toEqual({ ok: false, reason: 'phone_country' });
+		expect(await countRsvps(db, inv.id)).toBe(0);
+		expect((await reply()).ok).toBe(true);
+	});
+
+	it('reports a full invitation when an alternate number also matches', async () => {
+		const { db, inv } = await setup();
+		const alternate = ok(await saveRsvp(db, inv.id, input({ name: 'Test Guest', phone: '+917185550123' })));
+		const local = input({ name: 'Test Guest', phone: '+17185550123' });
+		expect(await saveRsvp(db, inv.id, local, undefined, undefined, 1, alternate.row.phone))
+			.toEqual({ ok: false, reason: 'full' });
+		expect(await saveRsvp(db, inv.id, input({ phone: alternate.row.phone }), undefined, undefined, 1))
+			.toEqual({ ok: false, reason: 'taken' });
 	});
 
 	it('rejects bad cookies', async () => {

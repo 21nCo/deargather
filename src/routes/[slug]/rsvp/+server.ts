@@ -6,6 +6,7 @@ import { isValidSlug } from '#lib/server/slugs.ts';
 import { hit, ipBucket, limitKey } from '#lib/server/limits.ts';
 import { turnstileSecret, verifyTurnstile } from '#lib/server/turnstile.ts';
 import {
+	alternateLocalPhone,
 	ownRsvp,
 	rsvpBodySchema,
 	rsvpCookieName,
@@ -78,8 +79,13 @@ export const POST: RequestHandler = async ({ params, locals, cookies, request })
 
 	// Only the device that sent a reply can change it (its cookie); others can add a new household.
 	const own = await ownRsvp(locals.db, inv.id, cookies.get(rsvpCookieName(inv.id)));
-	const saved = await saveRsvp(locals.db, inv.id, checked.input, own);
-	if (!saved.ok) return fail(saved.reason === 'taken' ? 409 : 403, saved.reason);
+	const alternatePhone = alternateLocalPhone(body.data.phone, checked.input.phone);
+	const saved = await saveRsvp(locals.db, inv.id, checked.input, own, undefined, undefined, alternatePhone);
+	if (!saved.ok) {
+		// Older forms already give device and host instructions for the taken response.
+		const reason = saved.reason === 'phone_country' && !body.data.region ? 'taken' : saved.reason;
+		return fail(reason === 'full' ? 403 : 409, reason);
+	}
 	const { row, cookie } = saved;
 	setCookie(cookies, inv.id, cookie);
 	return json({ ok: true, own: view(row) }, { headers: noStore });

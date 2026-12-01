@@ -1,22 +1,28 @@
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import type { InvitationContent } from '../invitation/schema.ts';
+import type { InvitationContent, Region } from '../invitation/schema.ts';
 import { tx } from '../invitation/i18n.ts';
 import { dateIn, sortedEvents } from '../invitation/time.ts';
 import { isUniqueViolation } from './invitations.ts';
 import type { Db } from './db/client.ts';
 import { invitations, rsvps, type RsvpRow } from './db/app-schema.ts';
 
-/**
- * Phone numbers as E.164 (`+919876543210`). Ten digits, or eleven starting with 0, are Indian
- * numbers; anything else needs its country code (with + or 00). Undefined when it can't be a number.
- */
-export function normalizePhone(input: string): string | undefined {
+const hasPlus = (phone: string) => /^\(?\+/.test(phone);
+const isInternational = (phone: string) => hasPlus(phone.trim()) || phone.replace(/\D/g, '').startsWith('00');
+const nanpNumber = /^([2-9]\d{2})([2-9]\d{2})(\d{4})$/;
+
+/** Normalize regional local forms and explicit country codes to E.164. */
+export function normalizePhone(input: string, region: Region = 'IN'): string | undefined {
 	const trimmed = input.trim();
 	if (!/^[+\d\s().-]{6,32}$/.test(trimmed)) return undefined;
 	let digits = trimmed.replace(/\D/g, '');
-	const plus = /^\(?\+/.test(trimmed);
+	const plus = hasPlus(trimmed);
 	if (!plus && digits.startsWith('00')) digits = digits.slice(2);
+	else if (!plus && region === 'US') {
+		const local = digits.length === 11 && digits.startsWith('1') ? digits.slice(1) : digits;
+		if (trimmed.includes('+') || !nanpNumber.test(local)) return undefined;
+		digits = `1${local}`;
+	}
 	else if (!plus && digits.length === 11 && digits.startsWith('0')) digits = `91${digits.slice(1)}`;
 	else if (!plus && digits.length === 10) digits = `91${digits}`;
 	else if (!plus && digits.length === 12 && /^91[6-9]/.test(digits)) {
@@ -29,10 +35,25 @@ export function normalizePhone(input: string): string | undefined {
 	return `+${digits}`;
 }
 
-/** `+91 98765 43210` for Indian mobiles (spreadsheets keep it as text); other numbers as stored. */
+/** Format Indian and NANP phone numbers for hosts. */
 export function displayPhone(e164: string): string {
+	if (e164.startsWith('+1')) {
+		const m = nanpNumber.exec(e164.slice(2));
+		return m ? `+1 (${m[1]}) ${m[2]}-${m[3]}` : e164;
+	}
 	const m = /^\+91(\d{5})(\d{5})$/.exec(e164);
 	return m ? `+91 ${m[1]} ${m[2]}` : e164;
+}
+
+/** An old reply may use the other country code if the invitation's region changed. */
+export function alternateLocalPhone(input: string, e164: string): string | undefined {
+	if (isInternational(input)) return undefined;
+	const match = /^\+(1|91)([6-9]\d{9})$/.exec(e164);
+	if (!match || !nanpNumber.test(match[2])) return undefined;
+	const [, code, local] = match;
+	// "91 71855 50123" already specifies the country code on an Indian invitation.
+	if (code === '91' && input.replace(/\D/g, '') === `91${local}`) return undefined;
+	return `+${code === '1' ? '91' : '1'}${local}`;
 }
 
 /** Most people one reply can bring to one function (the guest plus their plus-ones). */
@@ -60,6 +81,7 @@ export function partyAt(events: Record<string, unknown>, id: string): number {
 export const rsvpBodySchema = z.object({
 	name: z.string().trim().min(1).max(100),
 	phone: z.string().max(40),
+	region: z.enum(['IN', 'US']).optional(),
 	events: z.record(z.string().max(64), z.number().int().min(0).max(21)),
 	meal: z.string().max(60).optional(),
 	message: z.string().trim().max(500).optional(),
@@ -75,13 +97,17 @@ export interface RsvpInput {
 	message: string | null;
 }
 
-export type RsvpError = 'name' | 'phone' | 'events' | 'meal';
+export type RsvpError = 'name' | 'phone' | 'events' | 'meal' | 'phone_region';
 
 /** Check a reply against the published invitation; every function gets an answer. */
 export function validateRsvp(c: InvitationContent, body: RsvpBody): { ok: true; input: RsvpInput } | { ok: false; error: RsvpError } {
 	const name = body.name.replace(/\s+/g, ' ').trim();
 	if (!name) return { ok: false, error: 'name' };
-	const phone = normalizePhone(body.phone);
+	// Forms loaded before the region hint was added used the Indian dialing rules.
+	if ((body.region ?? 'IN') !== c.region && !isInternational(body.phone)) {
+		return { ok: false, error: body.region ? 'phone_region' : 'phone' };
+	}
+	const phone = normalizePhone(body.phone, c.region);
 	if (!phone) return { ok: false, error: 'phone' };
 	const max = maxPartySize(c);
 	const ids = c.events.map((e) => e.id);
@@ -116,14 +142,15 @@ export const MAX_RSVPS_PER_INVITATION = 3000;
 export type SaveRsvpResult =
 	| { ok: true; row: RsvpRow; cookie: string }
 	/** Another household's reply already uses this phone number. */
-	| { ok: false; reason: 'taken' }
+	| { ok: false; reason: 'taken' | 'phone_country' }
 	| { ok: false; reason: 'full' };
 
 /**
  * Save a reply. A device that already replied (`own`, from its cookie) changes its own row,
  * phone number included. Anyone else adds a new household, unless the number already has a
  * reply ('taken': only the device that sent a reply can replace it) or the invitation is full.
- * Each path is one statement, so simultaneous replies can't pass the cap or both claim a number.
+ * Each write is one statement, so simultaneous replies can't pass the cap or both claim a number.
+ * An alternate local phone match requires the guest to confirm their country code before adding a reply.
  * Every save issues a new device token.
  */
 export async function saveRsvp(
@@ -132,7 +159,8 @@ export async function saveRsvp(
 	input: RsvpInput,
 	own?: RsvpRow,
 	now = new Date(),
-	cap = MAX_RSVPS_PER_INVITATION
+	cap = MAX_RSVPS_PER_INVITATION,
+	alternatePhone?: string
 ): Promise<SaveRsvpResult> {
 	const token = crypto.randomUUID().replaceAll('-', '') + crypto.randomUUID().replaceAll('-', '');
 	const editTokenHash = await sha256(token);
@@ -155,23 +183,27 @@ export async function saveRsvp(
 	}
 
 	const id = crypto.randomUUID();
-	const inserted = await db.all<{ id: string }>(sql`
-		INSERT INTO rsvps (id, invitation_id, phone, name, events, meal, message, edit_token_hash, created_at, updated_at)
-		SELECT ${id}, ${invitationId}, ${input.phone}, ${input.name}, ${JSON.stringify(input.events)}, ${input.meal},
-			${input.message}, ${editTokenHash}, ${now.getTime()}, ${now.getTime()}
-		WHERE (SELECT count(*) FROM rsvps WHERE invitation_id = ${invitationId}) < ${cap}
-		ON CONFLICT (invitation_id, phone) DO NOTHING
-		RETURNING id`);
-	if (inserted.length) {
-		const row = await db.select().from(rsvps).where(eq(rsvps.id, id)).get();
-		if (row) return done(row);
-	}
-	const exists = await db
-		.select({ id: rsvps.id })
-		.from(rsvps)
-		.where(and(eq(rsvps.invitationId, invitationId), eq(rsvps.phone, input.phone)))
-		.get();
-	return { ok: false, reason: exists ? 'taken' : 'full' };
+	const invite = eq(rsvps.invitationId, invitationId);
+	const phones = alternatePhone ? [input.phone, alternatePhone] : [input.phone];
+	const insert = db.insert(rsvps)
+		.select(sql`
+			SELECT ${id}, ${invitationId}, ${input.phone}, ${input.name}, ${JSON.stringify(input.events)}, ${input.meal},
+				${input.message}, ${editTokenHash}, ${now.getTime()}, ${now.getTime()}
+			WHERE (SELECT count(*) FROM ${rsvps} WHERE ${invite}) < ${cap}
+			  AND NOT EXISTS (SELECT 1 FROM ${rsvps} WHERE ${invite} AND ${rsvps.phone} = ${alternatePhone ?? null})
+		`)
+		.onConflictDoNothing({ target: [rsvps.invitationId, rsvps.phone] })
+		.returning();
+	const matching = db.select({
+		phone: rsvps.phone,
+		atCap: sql`(SELECT count(*) FROM ${rsvps} WHERE ${invite}) >= ${cap}`.mapWith(Boolean)
+	}).from(rsvps).where(and(invite, inArray(rsvps.phone, phones)));
+	// D1 runs the batch in one transaction, so a concurrent delete can't change why the insert failed.
+	const [[row], matches] = await db.batch([insert, matching]);
+	if (row) return done(row);
+	if (matches.some(({ phone }) => phone === input.phone)) return { ok: false, reason: 'taken' };
+	if (matches[0] && !matches[0].atCap) return { ok: false, reason: 'phone_country' };
+	return { ok: false, reason: 'full' };
 }
 
 /** The reply this device sent (its cookie matches), if any. */
@@ -285,9 +317,8 @@ export function rsvpCsv(c: InvitationContent, rows: RsvpRow[]): string {
 		r.message ?? '',
 		r.updatedAt.toISOString().replace('T', ' ').slice(0, 16)
 	]);
-	// The phone (column 1) is written as ="+91 …" so spreadsheets keep it as text (a bare +91… turns
-	// into a number or formula). Stored numbers are validated digits, so nothing else reaches that formula.
-	const phoneCell = (v: string) => (/^\+[\d ]+$/.test(v) ? `"=""${v}"""` : csvCell(v));
+	// Keep the leading plus in spreadsheets. Only digits and phone-format punctuation may enter the string literal.
+	const phoneCell = (v: string) => (/^\+[\d ()-]+$/.test(v) ? `"=""${v}"""` : csvCell(v));
 	const line = (l: string[]) => l.map((v, i) => (i === 1 ? phoneCell(v) : csvCell(v))).join(',');
 	// BOM so Excel reads UTF-8 names (Telugu, Hindi) correctly.
 	return '\uFEFF' + [header, ...lines].map(line).join('\r\n') + '\r\n';
