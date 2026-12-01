@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { googleCalendarUrl, icsFile, type CalendarEntry } from '../calendar.ts';
 	import { ui } from '../i18n.ts';
 	import type { Lang } from '../schema.ts';
@@ -17,13 +18,28 @@
 	let open = $state(false);
 	let root = $state<HTMLElement>();
 	let trigger = $state<HTMLButtonElement>();
+	let panel = $state<HTMLUListElement>();
+	let topLayer = $state(false);
 	const panelId = $derived(`cal-${filename}`);
 	let pointerInside = false;
 
 	function close(returnFocus = false) {
 		open = false;
+		topLayer = false;
 		pointerInside = false;
 		if (returnFocus) trigger?.focus();
+	}
+
+	async function toggle() {
+		if (open) {
+			close();
+			return;
+		}
+		topLayer = window.matchMedia('(max-width: 40rem)').matches && typeof panel?.showPopover === 'function';
+		open = true;
+		// The panel must have its popover attribute and be visible before entering the top layer.
+		await tick();
+		if (open && topLayer && panel?.isConnected) panel.showPopover();
 	}
 
 	function downloadIcs() {
@@ -76,12 +92,12 @@
 		bind:this={trigger}
 		aria-expanded={open}
 		aria-controls={panelId}
-		onclick={() => (open = !open)}
+		onclick={toggle}
 	>
 		<CalendarPlusIcon size={16} />
 		{ui('addToCalendar', lang)}
 	</button>
-	<ul class="panel" id={panelId} hidden={!open}>
+	<ul class="panel" id={panelId} bind:this={panel} hidden={!open} popover={topLayer ? 'manual' : undefined}>
 		<li>
 			<a href={googleCalendarUrl(entry)} target="_blank" rel="noopener noreferrer" onclick={() => close()}
 				><GoogleLogoIcon size={16} /> {ui('googleCalendar', lang)}</a
@@ -113,6 +129,27 @@
 	}
 	.panel[hidden] {
 		display: none;
+	}
+	@media (max-width: 40rem) {
+		.panel {
+			position: fixed;
+			inset: auto max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+			z-index: 46;
+			min-width: 0;
+			max-width: 24rem;
+			max-height: calc(100dvh - 2rem);
+			margin-inline: auto;
+			overflow-y: auto;
+		}
+	}
+	/* A touch-opened popover stays viewport-bound if the window is resized while it is open. */
+	@media (width > 40rem) {
+		.panel[popover] {
+			position: fixed;
+			inset: auto 1rem 1rem;
+			max-width: 24rem;
+			margin-inline: auto;
+		}
 	}
 	.panel a,
 	.panel button {
