@@ -76,7 +76,8 @@ function guestFields(form: FormData): GuestFields {
 	};
 }
 
-const fullMessage = `The guest list can hold up to ${MAX_GUESTS.toLocaleString('en-US')} entries. Remove some guests or import a smaller batch.`;
+const guestLimit = MAX_GUESTS.toLocaleString('en-US');
+const fullMessage = `The guest list can hold up to ${guestLimit} entries. Remove some guests or import a smaller batch.`;
 
 export const actions = {
 	add: async (event) => {
@@ -101,6 +102,9 @@ export const actions = {
 		const { entries, issues, rejected, retryPaste } = parseGuestPaste(paste, region, inputRegion);
 		if (!entries.length) {
 			return fail(400, { action: 'import' as const, error: 'No guest entries could be imported.', paste, issues, rejected, inputRegion });
+		}
+		if (entries.length > MAX_GUESTS) {
+			return fail(400, { action: 'import' as const, error: `Paste up to ${guestLimit} guests at a time.`, paste, issues, rejected, inputRegion });
 		}
 		const added = await addGuests(host.db, invitation.id, host.id, entries);
 		if (!added) return fail(409, { action: 'import' as const, error: fullMessage, paste, issues, rejected, inputRegion });

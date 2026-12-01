@@ -210,6 +210,16 @@ describe('guest list page', () => {
 		expect(await listGuests(db, invitation.id, 'test-host')).toEqual([]);
 	});
 
+	it('distinguishes a batch too large to import from an invitation at capacity', async () => {
+		const { db, invitation } = await setup();
+		const paste = Array.from({ length: MAX_GUESTS + 1 }, (_, index) => `Fable Guest ${index + 1}`).join('\n');
+		const attempt = event(db, invitation.id, { fields: { paste } });
+		expect(await actions.import(attempt as never)).toMatchObject({
+			status: 400, data: { error: 'Paste up to 3,000 guests at a time.', paste }
+		});
+		expect(await listGuests(db, invitation.id, 'test-host')).toEqual([]);
+	});
+
 	it('imports valid rows and keeps only skipped rows in the retry field', async () => {
 		const { db, invitation } = await setup();
 		const attempt = event(db, invitation.id, { fields: { paste: 'Nyla Reed\nOrin,invalid' } });

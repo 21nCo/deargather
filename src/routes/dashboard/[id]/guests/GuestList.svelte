@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { untrack } from 'svelte';
-	import { SvelteMap } from 'svelte/reactivity';
+	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import type { Region } from '#lib/invitation/schema.ts';
 	import Badge from '#lib/ui/Badge.svelte';
 	import Button from '#lib/ui/Button.svelte';
@@ -19,6 +19,7 @@
 	// Keep the dialing rules with unsaved input when a different form refreshes the page.
 	const draftRegions = new SvelteMap<string, Region>();
 	const rejectedFields = new SvelteMap<string, GuestValues>();
+	const openPanels = new SvelteSet<string>();
 	const draftKey = (formId: string) => `${data.invitation.id}:${formId}`;
 	const dialingRegion = (formId: string, previous?: Region) =>
 		draftRegions.get(draftKey(formId)) ?? previous ?? data.invitation.region;
@@ -38,7 +39,19 @@
 		}
 	}
 
+	function setPanelOpen(id: string, open: boolean) {
+		if (open) openPanels.add(id);
+		else openPanels.delete(id);
+	}
+
+	function openRetryPanel(result: ActionData | undefined) {
+		if (result?.action === 'add' && result.error) openPanels.add('add');
+		if (result?.action === 'edit' && result.error) openPanels.add(result.id);
+		if (result?.action === 'import' && (result.error || result.rejected)) openPanels.add('import');
+	}
+
 	keepRejectedFields(initialResult);
+	openRetryPanel(initialResult);
 	if (initialResult?.action === 'import' && initialResult.inputRegion) {
 		draftRegions.set(draftKey('import'), initialResult.inputRegion);
 	}
@@ -56,6 +69,7 @@
 				// Native resets blank unchanged edit fields. Update only the submitted
 				// draft so other forms keep what the host has already entered.
 				await update({ reset: false });
+				if (result.type === 'success' || result.type === 'failure') openRetryPanel(result.data);
 				if (result.type === 'failure') keepRejectedFields(result.data);
 				if (result.type !== 'success' || !result.data) return;
 				switch (result.data.action) {
@@ -95,6 +109,7 @@
 	const editForm = $derived(form?.action === 'edit' ? form : undefined);
 	const overview = $derived(`/dashboard/${data.invitation.id}`);
 	const phoneExample = (region: Region) => region === 'US' ? '(415) 555-0123' : '+91 90000 00000';
+
 
 	type GuestValues = {
 		name?: string;
@@ -162,7 +177,7 @@
 {/if}
 
 <div class="mt-5 grid items-start gap-3 sm:grid-cols-2">
-	<details class="group rounded-2xl border border-line bg-card" open={!!addForm?.error}>
+	<details class="group rounded-2xl border border-line bg-card" bind:open={() => openPanels.has('add'), (open) => setPanelOpen('add', open)}>
 		<summary class="flex cursor-pointer list-none items-center gap-2 p-4 font-medium [&::-webkit-details-marker]:hidden">
 			<PlusIcon size={18} /> Add a guest
 			<CaretDownIcon size={16} class="ml-auto text-muted group-open:rotate-180" />
@@ -174,7 +189,7 @@
 		</form>
 	</details>
 
-	<details class="group rounded-2xl border border-line bg-card" open={!!(importForm?.error || importForm?.rejected)}>
+	<details class="group rounded-2xl border border-line bg-card" bind:open={() => openPanels.has('import'), (open) => setPanelOpen('import', open)}>
 		<summary class="flex cursor-pointer list-none items-center gap-2 p-4 font-medium [&::-webkit-details-marker]:hidden">
 			<ClipboardTextIcon size={18} /> Paste guest list
 			<CaretDownIcon size={16} class="ml-auto text-muted group-open:rotate-180" />
@@ -223,7 +238,7 @@
 		{#each data.entries as guest (guest.id)}
 			{@const failed = editForm?.id === guest.id ? editForm : undefined}
 			<li class="px-4 py-3.5">
-				<details class="group" open={!!failed}>
+				<details class="group" bind:open={() => openPanels.has(guest.id), (open) => setPanelOpen(guest.id, open)}>
 					<summary class="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto_auto] items-start gap-x-2 gap-y-0.5 [&::-webkit-details-marker]:hidden">
 						<span class="font-medium wrap-break-word">{guest.name}</span>
 						<Badge tone={guest.replied ? 'live' : 'neutral'}>{guest.replied ? 'Replied' : 'Not replied'}</Badge>
