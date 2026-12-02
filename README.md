@@ -117,7 +117,7 @@ pnpm deploy:prod    # build + smoke:worker + wrangler deploy --env production
 
 Migrations normally go first. Migration 0012 is the exception where production still runs a Worker from before 0011 (after the December 2026 rollback): deploy the new Worker first, then apply 0012, because the older Worker reads the tables it drops.
 
-`pnpm smoke:worker` (also run in CI after the build) starts the built Worker locally in workerd with a throwaway D1 and fails if a page errors or hangs, which unit tests, running the source in Node, can’t see. It runs on macOS and Linux.
+`pnpm smoke:worker` (also run in CI after the build) starts the built Worker locally in workerd with a throwaway D1 and fails if a page errors or hangs, which unit tests, running the source in Node, can’t see.
 
 Dev runs at deargather.21n.dev. Until December 2026 that host redirected to deargather.co with a permanent (308) redirect, which browsers cache: if a browser that visited it before still lands on deargather.co, clear its cached data for deargather.21n.dev or use a fresh profile.
 
