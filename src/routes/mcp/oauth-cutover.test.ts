@@ -193,3 +193,25 @@ it('the /auth/oauth endpoints keep the body limit, and a rate-limited answer is 
 	expect(limited.headers.get('access-control-allow-origin')).toBe('*');
 	expect(limited.headers.get('access-control-expose-headers')).toBe('retry-after');
 });
+
+it('an OAuth body that takes longer than 5 seconds to arrive is refused', async () => {
+	const harness = await oauthHarness();
+	Object.assign(worker.env, { DB: harness.d1, PUBLIC_ORIGIN: TEST_ORIGIN });
+	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+	try {
+		const url = new URL('/oauth/register', TEST_ORIGIN);
+		const slow = new ReadableStream({ start: (controller) => controller.enqueue(new TextEncoder().encode('{')) });
+		const pending = legacyOAuthPost({
+			request: new Request(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: slow, duplex: 'half' } as RequestInit),
+			url,
+			locals: { auth: harness.server, db: harness.db }
+		} as never);
+		let settled = false;
+		void pending.finally(() => (settled = true));
+		// Steps of fake time until the read gives up (the request awaits other work before reading).
+		for (let i = 0; i < 20 && !settled; i++) await vi.advanceTimersByTimeAsync(1000);
+		expect((await pending).status).toBe(408);
+	} finally {
+		vi.useRealTimers();
+	}
+});

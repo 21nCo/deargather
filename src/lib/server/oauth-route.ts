@@ -49,6 +49,8 @@ export function withCors(response: Response, endpoint: string | undefined): Resp
 
 /** The largest OAuth request body passed on. */
 const MAX_BODY_BYTES = 64 * 1024;
+/** How long an OAuth request body may take to arrive. */
+const BODY_DEADLINE_MS = 5000;
 
 /** Hand a request to the provider at `pathname` (under the AuthFn router), keeping method, headers and body. */
 async function forward(event: RequestEvent, pathname: string): Promise<Response> {
@@ -56,30 +58,42 @@ async function forward(event: RequestEvent, pathname: string): Promise<Response>
 	const target = new URL(pathname + url.search, url.origin);
 	const init: RequestInit = { method: request.method, headers: request.headers, redirect: 'manual' };
 	if (request.method !== 'GET' && request.method !== 'HEAD') {
-		// The provider takes at most 64 KB; stop reading as soon as a body is larger.
-		const body = await readLimited(request, MAX_BODY_BYTES);
-		if (!body) return json({ error: 'invalid_request', error_description: 'The request body is too large.' }, { status: 413 });
+		// The provider takes at most 64 KB, arriving within 5 seconds; it can't time a body read here,
+		// so the same limits apply while reading it.
+		const body = await readLimited(request, MAX_BODY_BYTES, BODY_DEADLINE_MS);
+		if (body === 'too-large') return json({ error: 'invalid_request', error_description: 'The request body is too large.' }, { status: 413 });
+		if (body === 'too-slow') return json({ error: 'invalid_request', error_description: 'The request body took too long to arrive.' }, { status: 408 });
 		init.body = body;
 	}
 	return locals.auth!.router.handle(new Request(target, init));
 }
 
-/** A body up to `max` bytes, or null as soon as it's larger (declared or sent). */
-async function readLimited(request: Request, max: number): Promise<Uint8Array<ArrayBuffer> | null> {
-	if (Number(request.headers.get('content-length') ?? 0) > max) return null;
+/** A body up to `max` bytes that arrives within `deadlineMs`; stops as soon as it's larger or late. */
+async function readLimited(request: Request, max: number, deadlineMs: number): Promise<Uint8Array<ArrayBuffer> | 'too-large' | 'too-slow'> {
+	if (Number(request.headers.get('content-length') ?? 0) > max) return 'too-large';
 	if (!request.body) return new Uint8Array();
 	const reader = request.body.getReader();
 	const chunks: Uint8Array[] = [];
 	let total = 0;
-	for (;;) {
-		const { done, value } = await reader.read();
-		if (done) break;
-		total += value.byteLength;
-		if (total > max) {
-			await reader.cancel().catch(() => undefined);
-			return null;
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const late = new Promise<'late'>((resolve) => (timer = setTimeout(() => resolve('late'), deadlineMs)));
+	try {
+		for (;;) {
+			const next = await Promise.race([reader.read(), late]);
+			if (next === 'late') {
+				await reader.cancel().catch(() => undefined);
+				return 'too-slow';
+			}
+			if (next.done) break;
+			total += next.value.byteLength;
+			if (total > max) {
+				await reader.cancel().catch(() => undefined);
+				return 'too-large';
+			}
+			chunks.push(next.value);
 		}
-		chunks.push(value);
+	} finally {
+		clearTimeout(timer);
 	}
 	const out = new Uint8Array(total);
 	let offset = 0;

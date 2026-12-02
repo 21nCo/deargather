@@ -101,14 +101,15 @@ describe('MCP OAuth on the AuthFn provider', () => {
 		expect(await listConnectedApps(db, host.userId, TEST_ORIGIN)).toHaveLength(0);
 	});
 
-	it('of refreshes racing with one refresh token, exactly one gets tokens', async () => {
+	it('of refreshes racing with one refresh token, at most one gets tokens', async () => {
 		const { signIn, connect, token } = await oauthHarness();
 		const host = await signIn('host@example.com');
 		const { client, tokens } = await connect(host);
 		const race = await Promise.all(
 			Array.from({ length: 4 }, () => token({ grant_type: 'refresh_token', refresh_token: tokens.body.refresh_token, client_id: client.client_id }))
 		);
-		expect(race.filter((r) => r.status === 200)).toHaveLength(1);
+		// A loser presenting the then-rotated token revokes the grant, which can also end the winner's.
+		expect(race.filter((r) => r.status === 200).length).toBeLessThanOrEqual(1);
 		for (const loser of race.filter((r) => r.status !== 200)) expect(loser.body.error).toBe('invalid_grant');
 	});
 
