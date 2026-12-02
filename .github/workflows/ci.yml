@@ -24,5 +24,7 @@ jobs:
       - run: pnpm check
       - run: pnpm test
       - run: pnpm build
+      # Boots the built Worker in workerd and fails if pages error or hang (unit tests can't see that).
+      - run: pnpm smoke:worker
       # Brand files come from the pinned brand version at build time; no committed copies or hard-coded brand colours.
       - run: pnpm check:brand

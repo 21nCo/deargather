@@ -9,3 +9,8 @@ minimumReleaseAgeExclude:
   - '@authfn/oauth-provider@0.4.0'
 overrides:
   '@hono/node-server': 2.1.9
+  # 0.0.1 to 0.0.3 load AsyncLocalStorage with a top-level await. In the Worker bundle that makes every
+  # module importing it start asynchronously, and the import cycle in @authfn/oauth-provider 0.4.0
+  # (store.js and device/store.js) then waits on itself, so the Worker never starts. 0.0.4 loads it
+  # on first use. Remove once nothing resolves an earlier version.
+  '@superfunctions/observability': 0.0.4

@@ -110,10 +110,12 @@ The maintainers deploy deargather.co by hand from the `dev` and `production` env
 
 ```sh
 pnpm db:migrate:dev # apply migrations to the dev D1 database
-pnpm deploy:dev     # check env.dev can't serve a production host, then build + wrangler deploy --env dev
+pnpm deploy:dev     # check env.dev can't serve a production host, then build + smoke:worker + wrangler deploy --env dev
 pnpm db:migrate:prod
-pnpm deploy:prod    # build + wrangler deploy --env production
+pnpm deploy:prod    # build + smoke:worker + wrangler deploy --env production
 ```
+
+`pnpm smoke:worker` (also run in CI after the build) starts the built Worker locally in workerd with a throwaway D1 and fails if a page errors or hangs, which unit tests, running the source in Node, can't see.
 
 Dev runs at deargather.21n.dev. Until December 2026 that host redirected to deargather.co with a permanent (308) redirect, which browsers cache: if a browser that visited it before still lands on deargather.co, clear its cached data for deargather.21n.dev or use a fresh profile.
 

@@ -1,7 +1,7 @@
 // Fails when wrangler.jsonc's env.dev could serve a production hostname (see scripts/dev-hosts.mjs).
 //
 //   node scripts/check-dev-hosts.mjs            check only
-//   node scripts/check-dev-hosts.mjs --deploy   check, build, then copy wrangler.jsonc to a snapshot beside it, check
+//   node scripts/check-dev-hosts.mjs --deploy   check, build, start the build locally (scripts/smoke-worker.mjs), then copy wrangler.jsonc to a snapshot beside it, check
 //                                               the snapshot and run `wrangler deploy --env dev --config <snapshot>`
 //                                               (`pnpm deploy:dev`), so the deploy uses exactly the config that was
 //                                               checked. Any other argument is refused, so no flag can change the
@@ -70,6 +70,8 @@ if (deploy) {
     process.exit(1);
   }
   await run(pnpm, ["run", "build"]);
+  // A Worker that builds can still fail to start; refuse to deploy one whose pages error or hang.
+  await run(pnpm, ["run", "smoke:worker"]);
   // Beside wrangler.jsonc, so the paths in it resolve the same way. Removed on any exit.
   const snapshot = fileURLToPath(new URL(`../.wrangler-deploy-dev-${process.pid}.jsonc`, import.meta.url));
   process.on("exit", () => rmSync(snapshot, { force: true }));
