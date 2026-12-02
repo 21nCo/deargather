@@ -110,10 +110,14 @@ The maintainers deploy deargather.co by hand from the `dev` and `production` env
 
 ```sh
 pnpm db:migrate:dev # apply migrations to the dev D1 database
-pnpm deploy:dev     # check env.dev can't serve a production host, then build + wrangler deploy --env dev
-pnpm db:migrate:prod
-pnpm deploy:prod    # build + wrangler deploy --env production
+pnpm deploy:dev     # check env.dev can't serve a production host, then build + smoke:worker + wrangler deploy --env dev
+pnpm db:migrate:prod # migrations first, except for 0012 on an environment still running a Worker from before 0011 (below)
+pnpm deploy:prod    # build + smoke:worker + wrangler deploy --env production
 ```
+
+Migrations normally go first. Migration 0012 is the exception on any environment that still runs a Worker from before 0011 (production after the December 2026 rollback, or dev if it was rolled back the same way): there, deploy the new Worker first and apply 0012 after it, because the older Worker reads the tables 0012 drops.
+
+`pnpm smoke:worker` (also run in CI after the build) starts the built Worker locally in workerd with a throwaway D1 and fails if a page doesn't answer 200 or hangs, which unit tests, running the source in Node, can’t see.
 
 Dev runs at deargather.21n.dev. Until December 2026 that host redirected to deargather.co with a permanent (308) redirect, which browsers cache: if a browser that visited it before still lands on deargather.co, clear its cached data for deargather.21n.dev or use a fresh profile.
 
