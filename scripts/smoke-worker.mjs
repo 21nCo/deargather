@@ -23,6 +23,13 @@ const STEP_TIMEOUT_MS = 90_000;
 // Wrangler's usage telemetry stays off, so the script makes no call to Cloudflare at all.
 const childEnv = { ...process.env, CI: "1", WRANGLER_SEND_METRICS: "false" };
 
+// It stops wrangler and workerd through their process group, which Windows doesn't have. CI runs on Linux and
+// deploys are made from macOS.
+if (process.platform === "win32") {
+  console.error("smoke:worker runs on macOS and Linux only.");
+  process.exit(1);
+}
+
 if (!existsSync(join(root, entry))) {
   console.error(`No ${entry}: run \`pnpm build\` first.`);
   process.exit(1);
@@ -30,8 +37,9 @@ if (!existsSync(join(root, entry))) {
 
 const state = mkdtempSync(join(tmpdir(), "deargather-smoke-"));
 /**
- * Every wrangler process started. Each leads its own process group (off Windows), so stopping one stops workerd with
- * it. Kept after the leader exits, since its group may outlive it.
+ * Wrangler processes whose group may still run. Each leads its own process group, so stopping one stops workerd
+ * with it. A group is kept after its leader exits (it may outlive it) and dropped once it is confirmed gone, so a
+ * reused group id is never signalled.
  */
 const children = new Set();
 /** Set at once by Ctrl-C or SIGTERM, so no step starts after cleanup has begun. */
@@ -43,7 +51,7 @@ function start(args, { onOutput, onMessage, onExit }) {
   const child = spawn(process.execPath, [wrangler, ...args], {
     cwd: root,
     env: childEnv,
-    detached: process.platform !== "win32",
+    detached: true,
     stdio: ["ignore", "pipe", "pipe", "ipc"]
   });
   children.add(child);
@@ -64,10 +72,9 @@ function start(args, { onOutput, onMessage, onExit }) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Whether anything of this wrangler process tree may still run. */
+/** Whether anything of this wrangler process group may still run. */
 function treeAlive(child) {
   if (!child.pid) return false;
-  if (process.platform === "win32") return child.exitCode === null && child.signalCode === null;
   try {
     process.kill(-child.pid, 0);
     return true;
@@ -76,24 +83,14 @@ function treeAlive(child) {
   }
 }
 
-/** Asks the tree to stop (force: kill it); resolves once the request is made. */
+/** Signals the whole process group. */
 function stopTree(child, force) {
-  if (!child.pid) return Promise.resolve();
-  if (process.platform === "win32") {
-    // No process groups on Windows: taskkill ends the whole tree.
-    const taskkill = join(process.env.SystemRoot ?? "C:\\Windows", "System32", "taskkill.exe");
-    return new Promise((resolve) => {
-      const kill = spawn(taskkill, ["/pid", String(child.pid), "/T", ...(force ? ["/F"] : [])], { stdio: "ignore" });
-      kill.on("error", resolve);
-      kill.on("exit", resolve);
-    });
-  }
+  if (!children.has(child) || !child.pid) return;
   try {
     process.kill(-child.pid, force ? "SIGKILL" : "SIGTERM");
   } catch {
     // The group is already gone.
   }
-  return Promise.resolve();
 }
 
 /** Waits up to `ms` for the tree to be gone; true when it is. */
@@ -103,21 +100,22 @@ async function gone(child, ms) {
     if (Date.now() >= deadline) return false;
     await sleep(100);
   }
+  children.delete(child);
   // Output pipes are drained before the state goes.
   await Promise.race([child.closed, sleep(2_000)]);
   return true;
 }
 
 /**
- * Stops every wrangler process tree: gracefully, then forcibly after 10 s. True only when every tree is confirmed
+ * Stops every wrangler process group: gracefully, then forcibly after 10 s. True only when every tree is confirmed
  * gone within 20 s.
  */
 async function stopAll() {
   const results = await Promise.all(
     [...children].map(async (child) => {
-      await stopTree(child, false);
+      stopTree(child, false);
       if (await gone(child, 10_000)) return true;
-      await stopTree(child, true);
+      stopTree(child, true);
       return gone(child, 10_000);
     })
   );
@@ -153,8 +151,17 @@ function run(args) {
     let timer;
     const child = start(args, {
       onOutput: (text) => (output += text),
-      onExit: (code, error) => {
+      onExit: async (code, error) => {
         clearTimeout(timer);
+        // Retire the step's group at once if it is gone; stop anything it left running (a group id can't be reused
+        // while a member is alive).
+        if (!(await gone(child, 0))) {
+          stopTree(child, false);
+          if (!(await gone(child, 10_000))) {
+            stopTree(child, true);
+            await gone(child, 10_000);
+          }
+        }
         if (code === 0) resolve(output);
         else reject(new Error(`wrangler ${args.slice(0, 3).join(" ")} failed${error ? ` to start: ${error.message}` : ""}:\n${output}`));
       }
