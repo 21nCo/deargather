@@ -201,11 +201,11 @@ it('an OAuth body that takes longer than 5 seconds to arrive is refused', async 
 	try {
 		const url = new URL('/oauth/register', TEST_ORIGIN);
 		const slow = new ReadableStream({ start: (controller) => controller.enqueue(new TextEncoder().encode('{')) });
-		const pending = legacyOAuthPost({
+		const pending = Promise.resolve(legacyOAuthPost({
 			request: new Request(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: slow, duplex: 'half' } as RequestInit),
 			url,
 			locals: { auth: harness.server, db: harness.db }
-		} as never);
+		} as never));
 		let settled = false;
 		void pending.finally(() => (settled = true));
 		// Steps of fake time until the read gives up (the request awaits other work before reading).

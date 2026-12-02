@@ -81,13 +81,15 @@ async function readLimited(request: Request, max: number, deadlineMs: number): P
 		for (;;) {
 			const next = await Promise.race([reader.read(), late]);
 			if (next === 'late') {
-				await reader.cancel().catch(() => undefined);
+				// Not awaited: cancelling may wait on the source, and the answer shouldn't.
+				void reader.cancel().catch(() => undefined);
 				return 'too-slow';
 			}
 			if (next.done) break;
 			total += next.value.byteLength;
 			if (total > max) {
-				await reader.cancel().catch(() => undefined);
+				// Not awaited: cancelling may wait on the source, and the answer shouldn't.
+				void reader.cancel().catch(() => undefined);
 				return 'too-large';
 			}
 			chunks.push(next.value);
