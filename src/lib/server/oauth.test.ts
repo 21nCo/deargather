@@ -44,6 +44,11 @@ describe('MCP OAuth on the AuthFn provider', () => {
 		const login = new URL(res.headers.get('location')!, TEST_ORIGIN);
 		expect(login.pathname).toBe('/login');
 		expect(login.searchParams.get('next')).toMatch(/^\/auth\/oauth\/authorize\?/);
+		// A request without resource returns to exactly what the app sent (no longer).
+		const query = authorizeQuery(client.client_id, generatePkcePair().codeChallenge);
+		query.delete('resource');
+		const bare = await authorize(query);
+		expect(new URL(bare.headers.get('location')!, TEST_ORIGIN).searchParams.get('next')).toBe(`/auth/oauth/authorize?${query}`);
 	});
 
 	it('treats a request without resource as one for this server’s /mcp (older MCP clients)', async () => {

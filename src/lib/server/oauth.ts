@@ -213,6 +213,13 @@ export async function authorizeEndpoint(router: AuthRouter, request: Request, mc
 		// oauthProviderRuntime); the provider's redirects to an app are absolute registered URIs.
 		const ours = location.startsWith('/login?') || location.startsWith('/oauth/consent?');
 		if (!ours) return cantConnect('The sign-in request isn’t valid. Start connecting again from the app.');
+		// After signing in, come back to the request as the app sent it (the default resource is
+		// added again then), so the return path is no longer than the app's own.
+		if (location.startsWith('/login?')) {
+			const headers = new Headers(response.headers);
+			headers.set('location', `/login?next=${encodeURIComponent(url.pathname + url.search)}`);
+			return new Response(null, { status: response.status, headers });
+		}
 	}
 	if (response.status === 400 && response.headers.get('content-type')?.includes('json')) {
 		return cantConnect('This app isn’t registered, or the sign-in request isn’t valid. Start connecting again from the app.');

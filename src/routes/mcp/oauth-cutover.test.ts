@@ -153,3 +153,14 @@ it('the older /oauth paths keep the body limit and never redirect off DearGather
 	expect(res.status).toBe(400);
 	expect(res.headers.get('location')).toBeNull();
 });
+
+it('an unknown OAuth path is not rate-limited or counted', async () => {
+	const harness = await oauthHarness();
+	Object.assign(worker.env, { DB: harness.d1, PUBLIC_ORIGIN: TEST_ORIGIN });
+	const url = new URL('/oauth/constructor', TEST_ORIGIN);
+	const res = await legacyOAuthPost({ request: new Request(url, { method: 'POST' }), url, locals: { auth: harness.server, db: harness.db } } as never);
+	expect(res.status).toBe(404);
+	const { oauthRateLimit } = await import('#lib/server/oauth-route.ts');
+	expect(await oauthRateLimit(new Request(new URL('/auth/oauth/constructor', TEST_ORIGIN), { method: 'POST' }), 'constructor')).toBeNull();
+	expect((await harness.d1.prepare('SELECT count(*) AS n FROM rate_limits').first<{ n: number }>())!.n).toBe(0);
+});

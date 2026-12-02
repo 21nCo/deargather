@@ -25,7 +25,7 @@ export function oauthEndpoint(pathname: string): string | undefined {
 
 /** A 429 when this IP has used up its hourly limit for the endpoint; otherwise null (and counted). */
 export async function oauthRateLimit(request: Request, endpoint: string): Promise<Response | null> {
-	const limit = request.method === 'POST' ? LIMITS[endpoint] : undefined;
+	const limit = request.method === 'POST' && Object.hasOwn(LIMITS, endpoint) ? LIMITS[endpoint] : undefined;
 	if (!limit) return null;
 	const allowed = (await hit(env.DB, await limitKey(limit[0], ipBucket(request.headers.get('cf-connecting-ip'))), limit[1], 3600)).allowed;
 	if (allowed) return null;
