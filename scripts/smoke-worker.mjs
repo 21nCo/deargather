@@ -29,7 +29,10 @@ if (!existsSync(join(root, entry))) {
 }
 
 const state = mkdtempSync(join(tmpdir(), "deargather-smoke-"));
-/** Running wrangler processes. Each leads its own process group, so stopping one stops workerd with it. */
+/**
+ * Every wrangler process started. Each leads its own process group (off Windows), so stopping one stops workerd with
+ * it. Kept after the leader exits, since its group may outlive it.
+ */
 const children = new Set();
 /** Set at once by Ctrl-C or SIGTERM, so no step starts after cleanup has begun. */
 let cancelled = false;
@@ -44,9 +47,9 @@ function start(args, { onOutput, onMessage, onExit }) {
     stdio: ["ignore", "pipe", "pipe", "ipc"]
   });
   children.add(child);
+  child.closed = new Promise((resolve) => child.once("close", resolve));
   let done = false;
   const finish = (code, error) => {
-    children.delete(child);
     if (done) return;
     done = true;
     onExit(code, error);
@@ -59,45 +62,79 @@ function start(args, { onOutput, onMessage, onExit }) {
   return child;
 }
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Whether anything of this wrangler process tree may still run. */
+function treeAlive(child) {
+  if (!child.pid) return false;
+  if (process.platform === "win32") return child.exitCode === null && child.signalCode === null;
+  try {
+    process.kill(-child.pid, 0);
+    return true;
+  } catch (error) {
+    return error?.code !== "ESRCH";
+  }
+}
+
+/** Asks the tree to stop (force: kill it); resolves once the request is made. */
 function stopTree(child, force) {
-  if (!child.pid) return;
+  if (!child.pid) return Promise.resolve();
   if (process.platform === "win32") {
-    // No process groups on Windows: taskkill ends the whole tree. If it can't run, the bounded wait in stopAll ends.
+    // No process groups on Windows: taskkill ends the whole tree.
     const taskkill = join(process.env.SystemRoot ?? "C:\\Windows", "System32", "taskkill.exe");
-    spawn(taskkill, ["/pid", String(child.pid), "/T", ...(force ? ["/F"] : [])], { stdio: "ignore" }).on("error", () => undefined);
-    return;
+    return new Promise((resolve) => {
+      const kill = spawn(taskkill, ["/pid", String(child.pid), "/T", ...(force ? ["/F"] : [])], { stdio: "ignore" });
+      kill.on("error", resolve);
+      kill.on("exit", resolve);
+    });
   }
   try {
     process.kill(-child.pid, force ? "SIGKILL" : "SIGTERM");
   } catch {
     // The group is already gone.
   }
+  return Promise.resolve();
+}
+
+/** Waits up to `ms` for the tree to be gone; true when it is. */
+async function gone(child, ms) {
+  const deadline = Date.now() + ms;
+  while (treeAlive(child)) {
+    if (Date.now() >= deadline) return false;
+    await sleep(100);
+  }
+  // Output pipes are drained before the state goes.
+  await Promise.race([child.closed, sleep(2_000)]);
+  return true;
 }
 
 /**
- * Stops every wrangler process tree (gracefully, then forcibly after 10 s) and waits for the wrangler processes to
- * exit, for at most 20 s, so cleanup always finishes.
+ * Stops every wrangler process tree: gracefully, then forcibly after 10 s. True only when every tree is confirmed
+ * gone within 20 s.
  */
 async function stopAll() {
-  await Promise.all(
+  const results = await Promise.all(
     [...children].map(async (child) => {
-      const exited = child.exitCode !== null || child.signalCode !== null ? Promise.resolve() : new Promise((resolve) => child.once("close", resolve));
-      stopTree(child, false);
-      const timer = setTimeout(() => stopTree(child, true), 10_000);
-      let giveUp;
-      await Promise.race([exited, new Promise((resolve) => (giveUp = setTimeout(resolve, 20_000)))]);
-      clearTimeout(timer);
-      clearTimeout(giveUp);
-      // Anything left in the tree (workerd) goes too.
-      stopTree(child, true);
+      await stopTree(child, false);
+      if (await gone(child, 10_000)) return true;
+      await stopTree(child, true);
+      return gone(child, 10_000);
     })
   );
+  return results.every(Boolean);
 }
 
 let cleaning = null;
-/** Stops wrangler and removes the temporary state, once; every caller waits for the same run. */
+/**
+ * Stops wrangler and removes the temporary state, once; every caller waits for the same run. Resolves false (keeping
+ * the state for inspection) when wrangler couldn't be confirmed stopped.
+ */
 function cleanup() {
-  cleaning ??= stopAll().then(() => rmSync(state, { recursive: true, force: true }));
+  cleaning ??= stopAll().then((stopped) => {
+    if (stopped) rmSync(state, { recursive: true, force: true });
+    else console.error(`Could not confirm wrangler stopped; left ${state} in place.`);
+    return stopped;
+  });
   return cleaning;
 }
 
@@ -213,6 +250,6 @@ try {
   failed = true;
   console.error(error instanceof Error ? error.message : error);
 } finally {
-  await cleanup();
+  if (!(await cleanup())) failed = true;
 }
 process.exit(failed ? 1 : 0);
