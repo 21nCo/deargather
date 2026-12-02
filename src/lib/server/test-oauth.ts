@@ -13,7 +13,6 @@ export interface Session {
 	userId: string;
 	cookie: string;
 	csrf: string;
-	db: Db;
 }
 
 type Json = Record<string, string>;
@@ -64,7 +63,7 @@ export async function oauthHarness(options: { d1?: D1Database; origin?: string }
 		const csrf = cookies.find((c) => c.startsWith('dg.csrf='))?.slice('dg.csrf='.length) ?? '';
 		const body = (await verified.json()) as { data?: { session?: { actorId?: string } } };
 		const userId = body.data?.session?.actorId ?? '';
-		return { userId, cookie: cookies.join('; '), csrf, db };
+		return { userId, cookie: cookies.join('; '), csrf };
 	}
 
 	async function register(metadata: Record<string, unknown> = {}) {

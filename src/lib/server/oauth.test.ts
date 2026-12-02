@@ -140,24 +140,23 @@ describe('MCP OAuth on the AuthFn provider', () => {
 		expect(await listConnectedApps(db, host.userId, TEST_ORIGIN)).toHaveLength(0);
 	});
 
-	it('reconnecting an app replaces its earlier connection, so it holds one grant per host', async () => {
-		const { db, signIn, connect, register, token, call } = await oauthHarness();
+	it('lists an app once however many grants it holds; disconnecting it revokes them all, and a failed approval changes nothing', async () => {
+		const { db, signIn, connect, register, authorize, authorizeQuery, router } = await oauthHarness();
 		const host = await signIn('host@example.com');
 		const { body: client } = await register();
 		const first = await connect(host, { client });
+		// A reconnect whose approval is refused (no CSRF token) leaves the working connection alone.
+		const res = await authorize(authorizeQuery(client.client_id, generatePkcePair().codeChallenge), host);
+		const consent = await consentInfo(router, TEST_ORIGIN, new URL(res.headers.get('location')!, TEST_ORIGIN).searchParams, host.cookie);
+		if ('error' in consent) throw new Error(consent.error);
+		expect(await decide(router, TEST_ORIGIN, consent.params, 'approve', { cookie: host.cookie, csrf: undefined })).toHaveProperty('error');
+		expect(await verifyMcpAccessToken(db, TEST_ORIGIN, first.tokens.body.access_token)).not.toBeNull();
+
 		const second = await connect(host, { client });
-		expect(await verifyMcpAccessToken(db, TEST_ORIGIN, first.tokens.body.access_token)).toBeNull();
-		expect((await token({ grant_type: 'refresh_token', refresh_token: first.tokens.body.refresh_token, client_id: client.client_id })).body.error).toBe('invalid_grant');
-		expect(await verifyMcpAccessToken(db, TEST_ORIGIN, second.tokens.body.access_token)).not.toBeNull();
-		expect(await listConnectedApps(db, host.userId, TEST_ORIGIN)).toHaveLength(1);
-		// Revoking the current refresh token ends the app's connection entirely.
-		await call('/auth/oauth/revoke', {
-			method: 'POST',
-			headers: { 'content-type': 'application/x-www-form-urlencoded' },
-			body: new URLSearchParams({ token: second.tokens.body.refresh_token, client_id: client.client_id })
-		});
-		expect(await verifyMcpAccessToken(db, TEST_ORIGIN, second.tokens.body.access_token)).toBeNull();
-		expect(await listConnectedApps(db, host.userId, TEST_ORIGIN)).toHaveLength(0);
+		const apps = await listConnectedApps(db, host.userId, TEST_ORIGIN);
+		expect(apps).toHaveLength(1);
+		expect(await disconnectApp(db, host.userId, apps[0].id)).toBe(true);
+		for (const tokens of [first.tokens, second.tokens]) expect(await verifyMcpAccessToken(db, TEST_ORIGIN, tokens.body.access_token)).toBeNull();
 	});
 
 	it('denying sends the app access_denied and issues no code', async () => {
@@ -182,8 +181,8 @@ describe('MCP OAuth on the AuthFn provider', () => {
 		const res = await authorize(authorizeQuery(client.client_id, generatePkcePair().codeChallenge), host);
 		const consent = await consentInfo(router, TEST_ORIGIN, new URL(res.headers.get('location')!, TEST_ORIGIN).searchParams, host.cookie);
 		if ('error' in consent) throw new Error(consent.error);
-		expect(await decide(router, TEST_ORIGIN, consent.params, 'approve', { ...host, csrf: undefined })).toHaveProperty('error');
-		expect(await decide(router, TEST_ORIGIN, consent.params, 'approve', { ...host, csrf: 'not-the-token' })).toHaveProperty('error');
+		expect(await decide(router, TEST_ORIGIN, consent.params, 'approve', { cookie: host.cookie, csrf: undefined })).toHaveProperty('error');
+		expect(await decide(router, TEST_ORIGIN, consent.params, 'approve', { cookie: host.cookie, csrf: 'not-the-token' })).toHaveProperty('error');
 	});
 
 	it('never redirects to an unregistered redirect URI or for an unknown app (no open redirect)', async () => {
@@ -221,6 +220,13 @@ describe('MCP OAuth on the AuthFn provider', () => {
 		const localRes = await authorize(localQuery);
 		expect(localRes.status).toBe(400);
 		expect(localRes.headers.get('location')).toBeNull();
+		// Nor to a callback registered at DearGather's own sign-in page.
+		const { body: loginCb } = await register({ redirect_uris: [`${TEST_ORIGIN}/login`] });
+		const loginQuery = authorizeQuery(loginCb.client_id, generatePkcePair().codeChallenge, `${TEST_ORIGIN}/login`);
+		loginQuery.delete('code_challenge');
+		const loginRes = await authorize(loginQuery);
+		expect(loginRes.status).toBe(400);
+		expect(loginRes.headers.get('location')).toBeNull();
 		// The consent page won't show a request the provider rejects, even for a registered app.
 		const noPkce = authorizeQuery(client.client_id, generatePkcePair().codeChallenge);
 		noPkce.delete('code_challenge');

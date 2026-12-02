@@ -6,7 +6,6 @@
  * the consent page wiring and the host's list of connected apps.
  */
 import {
-	disconnectOAuthClient,
 	revokeOAuthGrant,
 	verifyOAuthAccessToken,
 	type OAuthAccessTokenInfo,
@@ -165,21 +164,14 @@ export async function consentInfo(router: AuthRouter, origin: string, query: URL
 /**
  * Record the host's decision with the provider. Returns where to send the browser: back to the
  * app with a code (or `access_denied`), or an error for DearGather to show.
- *
- * Approving an app the host already connected replaces the earlier connection (as DearGather did
- * before the provider): its earlier grants are revoked first, so each app holds one grant per host
- * and revoking its refresh token, or disconnecting it, ends the whole connection.
  */
 export async function decide(
 	router: AuthRouter,
 	origin: string,
 	params: Record<string, string>,
 	decision: 'approve' | 'deny',
-	session: { cookie: string | null; csrf: string | undefined; db: Db; userId: string }
+	session: { cookie: string | null; csrf: string | undefined }
 ): Promise<{ redirectTo: string } | { error: string }> {
-	if (decision === 'approve' && params.client_id && params.resource) {
-		await disconnectOAuthClient(oauthStore(session.db), { userId: session.userId, clientId: params.client_id, resource: params.resource });
-	}
 	const headers = new Headers({ 'content-type': 'application/json', accept: 'application/json', origin });
 	if (session.cookie) headers.set('cookie', session.cookie);
 	if (session.csrf) headers.set('x-authfn-csrf', session.csrf);
@@ -217,13 +209,9 @@ export async function authorizeEndpoint(router: AuthRouter, request: Request, mc
 	const response = await router.handle(new Request(target, { headers: request.headers, redirect: 'manual' }));
 	const location = response.headers.get('location');
 	if (response.status >= 300 && response.status < 400 && location) {
-		let ours = false;
-		try {
-			const next = new URL(location, url.origin);
-			ours = next.origin === url.origin && (next.pathname === '/login' || next.pathname === '/oauth/consent');
-		} catch {
-			// Not a URL: refuse it.
-		}
+		// Only the relative redirects DearGather's own login and consent hooks emit (see
+		// oauthProviderRuntime); the provider's redirects to an app are absolute registered URIs.
+		const ours = location.startsWith('/login?') || location.startsWith('/oauth/consent?');
 		if (!ours) return cantConnect('The sign-in request isn’t valid. Start connecting again from the app.');
 	}
 	if (response.status === 400 && response.headers.get('content-type')?.includes('json')) {
