@@ -62,8 +62,9 @@ function start(args, { onOutput, onMessage, onExit }) {
 function stopTree(child, force) {
   if (!child.pid) return;
   if (process.platform === "win32") {
-    // No process groups on Windows: taskkill ends the whole tree.
-    spawn("taskkill", ["/pid", String(child.pid), "/T", ...(force ? ["/F"] : [])], { stdio: "ignore" }).on("error", () => undefined);
+    // No process groups on Windows: taskkill ends the whole tree. If it can't run, the bounded wait in stopAll ends.
+    const taskkill = join(process.env.SystemRoot ?? "C:\\Windows", "System32", "taskkill.exe");
+    spawn(taskkill, ["/pid", String(child.pid), "/T", ...(force ? ["/F"] : [])], { stdio: "ignore" }).on("error", () => undefined);
     return;
   }
   try {
@@ -73,15 +74,20 @@ function stopTree(child, force) {
   }
 }
 
-/** Stops every wrangler process tree (gracefully, then forcibly after 10 s) and waits for the wrangler processes to exit. */
+/**
+ * Stops every wrangler process tree (gracefully, then forcibly after 10 s) and waits for the wrangler processes to
+ * exit, for at most 20 s, so cleanup always finishes.
+ */
 async function stopAll() {
   await Promise.all(
     [...children].map(async (child) => {
       const exited = child.exitCode !== null || child.signalCode !== null ? Promise.resolve() : new Promise((resolve) => child.once("close", resolve));
       stopTree(child, false);
       const timer = setTimeout(() => stopTree(child, true), 10_000);
-      await exited;
+      let giveUp;
+      await Promise.race([exited, new Promise((resolve) => (giveUp = setTimeout(resolve, 20_000)))]);
       clearTimeout(timer);
+      clearTimeout(giveUp);
       // Anything left in the tree (workerd) goes too.
       stopTree(child, true);
     })
@@ -123,11 +129,28 @@ function run(args) {
   });
 }
 
+let startDeadline = 0;
+
+async function waitForRuntime(origin) {
+  while (Date.now() < startDeadline) {
+    try {
+      const response = await fetch(`${origin}/robots.txt`, { signal: AbortSignal.timeout(Math.max(1, startDeadline - Date.now())) });
+      await response.arrayBuffer();
+      if (response.ok) return;
+    } catch {
+      // Not ready yet.
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  throw new Error("not ready");
+}
+
 /** Starts `wrangler dev` on a port it picks itself and resolves with the address it reports over IPC once ready. */
 function startServer(onOutput) {
   return new Promise((resolve, reject) => {
     let output = "";
     let timer;
+    startDeadline = Date.now() + STEP_TIMEOUT_MS;
     start(["dev", entry, "--ip", "127.0.0.1", "--port", "0", "--persist-to", state, "--show-interactive-dev-session=false"], {
       onOutput: (text) => {
         output += text;
@@ -141,8 +164,16 @@ function startServer(onOutput) {
           return;
         }
         if (ready?.event !== "DEV_SERVER_READY" || !Number.isInteger(ready.port)) return;
-        clearTimeout(timer);
-        resolve(`http://127.0.0.1:${ready.port}`);
+        const origin = `http://127.0.0.1:${ready.port}`;
+        // The proxy is listening; wait until the runtime behind it serves a static file (which doesn't run the
+        // app's code, so a hang there is still caught by the page checks below).
+        waitForRuntime(origin).then(
+          () => {
+            clearTimeout(timer);
+            resolve(origin);
+          },
+          () => undefined
+        );
       },
       onExit: (code, error) => {
         clearTimeout(timer);
