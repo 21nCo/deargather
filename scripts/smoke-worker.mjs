@@ -42,16 +42,46 @@ function within(promise, ms, what) {
 
 const state = mkdtempSync(join(tmpdir(), "deargather-smoke-"));
 const running = [];
+/** Set when wrangler couldn't be confirmed stopped: the state is then kept for inspection. */
+let keepState = false;
 // Wrangler's own Ctrl-C handling may end the process first (stopping workerd itself); the state still goes.
-process.on("exit", () => rmSync(state, { recursive: true, force: true }));
+process.on("exit", () => {
+  if (!keepState) rmSync(state, { recursive: true, force: true });
+});
 
 let cleaning = null;
-/** Stops what was started and removes the temporary state, once; every caller waits for the same run. */
+/**
+ * Stops what was started and removes the temporary state, once; every caller waits for the same run. Resolves false,
+ * keeping the state, when stopping failed or timed out.
+ */
 function cleanup() {
-  cleaning ??= Promise.allSettled(running.map((handle) => within(handle.dispose(), 20_000, "Stopping wrangler"))).then(() =>
-    rmSync(state, { recursive: true, force: true })
-  );
+  cleaning ??= Promise.allSettled(running.map((handle) => within(handle.dispose(), 20_000, "Stopping wrangler"))).then((results) => {
+    const failures = results.filter((result) => result.status === "rejected");
+    if (failures.length) {
+      keepState = true;
+      for (const failure of failures) console.error(failure.reason instanceof Error ? failure.reason.message : failure.reason);
+      console.error(`Could not confirm wrangler stopped; left ${state} in place.`);
+      return false;
+    }
+    rmSync(state, { recursive: true, force: true });
+    return true;
+  });
   return cleaning;
+}
+
+/** Waits, until `deadline`, for the runtime to serve a static file (which doesn't run the app's code). */
+async function runtimeReady(origin, deadline) {
+  for (;;) {
+    try {
+      const response = await fetch(new URL("/robots.txt", origin), { signal: AbortSignal.timeout(Math.max(1, deadline - Date.now())) });
+      await response.arrayBuffer();
+      if (response.ok) return;
+    } catch {
+      // Not ready yet.
+    }
+    if (Date.now() >= deadline) throw new Error(`The Worker didn't start within ${STEP_TIMEOUT_MS / 1000}s`);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
 }
 
 for (const signal of ["SIGINT", "SIGTERM"]) {
@@ -74,9 +104,10 @@ try {
       .filter(Boolean);
     await within(proxy.env.DB.batch(statements.map((sql) => proxy.env.DB.prepare(sql))), STEP_TIMEOUT_MS, `Migration ${file}`);
   }
-  await proxy.dispose();
   running.splice(running.indexOf(proxy), 1);
+  await within(proxy.dispose(), 20_000, "Stopping local D1");
 
+  const startDeadline = Date.now() + STEP_TIMEOUT_MS;
   const worker = await within(
     unstable_startWorker({
       config,
@@ -87,8 +118,10 @@ try {
     "Starting the Worker"
   );
   running.push(worker);
-  await within(worker.ready, STEP_TIMEOUT_MS, "Starting the Worker");
+  await within(worker.ready, Math.max(1, startDeadline - Date.now()), "Starting the Worker");
   const origin = await worker.url;
+  // `ready` means wrangler's proxy listens; the page timings start once the runtime behind it answers.
+  await runtimeReady(origin, startDeadline);
 
   for (const path of PATHS) {
     const started = Date.now();
@@ -108,6 +141,6 @@ try {
   failed = true;
   console.error(error instanceof Error ? error.message : error);
 } finally {
-  await cleanup();
+  if (!(await cleanup())) failed = true;
 }
 process.exit(failed ? 1 : 0);
