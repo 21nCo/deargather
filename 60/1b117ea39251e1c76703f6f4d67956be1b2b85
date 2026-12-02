@@ -1,0 +1,27 @@
+src/lib/server/test-oauth.ts
+  s_7fec80a6d3c6ae::t_43cfde08985cdf 66
+src/lib/server/oauth.test.ts
+  s_7fec80a6d3c6ae::t_43cfde08985cdf 143-144,148-154,156-159,184-185,223-229
+README.md
+  s_7fec80a6d3c6ae::t_43cfde08985cdf 84
+src/lib/server/oauth.ts
+  s_7fec80a6d3c6ae::t_43cfde08985cdf 173,212-214
+src/routes/oauth/consent/decide/+server.ts
+  s_7fec80a6d3c6ae::t_43cfde08985cdf 13,19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "601b117ea39251e1c76703f6f4d67956be1b2b85",
+  "prompts": {},
+  "sessions": {
+    "s_7fec80a6d3c6ae": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f5801c31-a374-4636-9485-8ddf64159e0e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Aravind Samala <samalaaravind02@gmail.com>"
+    }
+  }
+}
