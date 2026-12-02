@@ -1,0 +1,40 @@
+migrations/meta/0012_snapshot.json
+  s_5d39ffcd4cebee::t_baed24ac5b1640 1-1628
+package.json
+  s_5d39ffcd4cebee::t_2d91d25bab9481 29,31
+scripts/check-dev-hosts.mjs
+  s_5d39ffcd4cebee::t_1fcdc596228b64 4,73-74
+src/lib/server/old-oauth-tables.test.ts
+  s_5d39ffcd4cebee::t_315b37218c6a5e 1-59
+migrations/0012_drop_old_oauth_tables.sql
+  s_5d39ffcd4cebee::t_72fd694062ba08 1-20
+.github/workflows/ci.yml
+  s_5d39ffcd4cebee::t_2d91d25bab9481 27-28
+pnpm-workspace.yaml
+  s_5d39ffcd4cebee::t_feabbf3d5dcbfc 12-16
+scripts/smoke-worker.mjs
+  s_5d39ffcd4cebee::t_b93ba820880779 1-119
+migrations/meta/_journal.json
+  s_5d39ffcd4cebee::t_baed24ac5b1640 88-94
+README.md
+  s_5d39ffcd4cebee::t_1fcdc596228b64 113,115,118
+  s_5d39ffcd4cebee::t_cc118d02438fdf 119
+pnpm-lock.yaml
+  s_5d39ffcd4cebee::t_df200cd24bbdd5 167,3658,3678,3682
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "54292c91393107fd6b31d82e8ff7db1125d0f2e3",
+  "prompts": {},
+  "sessions": {
+    "s_5d39ffcd4cebee": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "02edcfb0-6f15-4be2-9f35-d61ed9a9e05c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Aravind Samala <samalaaravind02@gmail.com>"
+    }
+  }
+}
