@@ -7,7 +7,7 @@
 // was cancelled as hung. This bundles .svelte-kit/cloudflare/_worker.js with wrangler (as a deploy
 // does), applies every migration to a throwaway local D1 and fails when a page errors or takes too
 // long. It touches no Cloudflare account, and wrangler's telemetry is off.
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -76,20 +76,36 @@ function start(args, { onOutput, onMessage, onExit }) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Whether anything of this wrangler process group may still run. */
+/**
+ * Whether this wrangler process group still runs: the group exists and one of its members is a process from this
+ * checkout (wrangler or workerd under node_modules). A group whose id was reused by something else counts as gone.
+ */
 function treeAlive(child) {
   if (!child.pid) return false;
   try {
     process.kill(-child.pid, 0);
-    return true;
   } catch (error) {
-    return error?.code !== "ESRCH";
+    if (error?.code === "ESRCH") return false;
+  }
+  try {
+    const listing = execFileSync("ps", ["-A", "-o", "pgid=", "-o", "command="], { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
+    return listing.split("\n").some((line) => {
+      const match = line.trim().match(/^(\d+)\s+(.*)$/);
+      return match !== null && Number(match[1]) === child.pid && match[2].includes(root);
+    });
+  } catch {
+    // Without a process listing, ownership can't be confirmed: treat the group as still running.
+    return true;
   }
 }
 
-/** Signals the whole process group. */
+/** Signals the whole process group, only while it is confirmed to be ours. */
 function stopTree(child, force) {
   if (!children.has(child) || !child.pid) return;
+  if (!treeAlive(child)) {
+    children.delete(child);
+    return;
+  }
   try {
     process.kill(-child.pid, force ? "SIGKILL" : "SIGTERM");
   } catch {
