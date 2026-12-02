@@ -63,7 +63,11 @@ function start(args, { onOutput, onMessage, onExit }) {
     onExit(code, error);
   };
   child.on("error", (error) => finish(null, error));
-  child.on("exit", (code) => finish(code, null));
+  child.on("exit", (code) => {
+    // Retire the group at once if nothing of it is left, so its id is never signalled after it could be reused.
+    if (!treeAlive(child)) children.delete(child);
+    finish(code, null);
+  });
   child.on("message", (message) => onMessage?.(message));
   child.stdout.on("data", (chunk) => onOutput(String(chunk)));
   child.stderr.on("data", (chunk) => onOutput(String(chunk)));
@@ -155,14 +159,17 @@ function run(args) {
         clearTimeout(timer);
         // Retire the step's group at once if it is gone; stop anything it left running (a group id can't be reused
         // while a member is alive).
-        if (!(await gone(child, 0))) {
+        let stopped = await gone(child, 0);
+        if (!stopped) {
           stopTree(child, false);
-          if (!(await gone(child, 10_000))) {
+          stopped = await gone(child, 10_000);
+          if (!stopped) {
             stopTree(child, true);
-            await gone(child, 10_000);
+            stopped = await gone(child, 10_000);
           }
         }
-        if (code === 0) resolve(output);
+        if (!stopped) reject(new Error(`wrangler ${args.slice(0, 3).join(" ")} left processes running that could not be stopped.`));
+        else if (code === 0) resolve(output);
         else reject(new Error(`wrangler ${args.slice(0, 3).join(" ")} failed${error ? ` to start: ${error.message}` : ""}:\n${output}`));
       }
     });
