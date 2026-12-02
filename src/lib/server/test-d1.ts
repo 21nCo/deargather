@@ -1,6 +1,10 @@
 // Test-only helper (imported by *.test.ts files only).
-/** D1-shaped adapter over node:sqlite with every migration applied. */
-export async function migratedD1(): Promise<D1Database> {
+/**
+ * D1-shaped adapter over node:sqlite with every migration applied. With `pause`, `seed` runs just
+ * before the first migration whose file name starts with `pause.before`, to seed data as an
+ * older schema held it (e.g. to test a cutover migration).
+ */
+export async function migratedD1(pause?: { before: string; seed: (d1: D1Database) => Promise<void> }): Promise<D1Database> {
 	const sqliteModule: string = 'node:sqlite';
 	const { DatabaseSync } = (await import(/* @vite-ignore */ sqliteModule)) as {
 		DatabaseSync: new (path: string) => {
@@ -21,9 +25,7 @@ export async function migratedD1(): Promise<D1Database> {
 	const sqlite = new DatabaseSync(':memory:');
 	// D1 enforces foreign keys; SQLite needs it switched on.
 	sqlite.exec('PRAGMA foreign_keys = ON');
-	for (const f of readdirSync('migrations').filter((f) => f.endsWith('.sql')).sort()) {
-		sqlite.exec(readFileSync(`migrations/${f}`, 'utf8').replaceAll('--> statement-breakpoint', ''));
-	}
+	const migrations = readdirSync('migrations').filter((f) => f.endsWith('.sql')).sort();
 	const bound = (sql: string, values: unknown[]) => {
 		// D1 binds numbered placeholders positionally. Early Node 22 SQLite
 		// releases accept those placeholders only as named parameters.
@@ -44,7 +46,7 @@ export async function migratedD1(): Promise<D1Database> {
 			}
 		};
 	};
-	return {
+	const d1 = {
 		prepare: (sql: string) => ({ bind: (...v: unknown[]) => bound(sql, v), ...bound(sql, []) }),
 		batch: async (statements: ReturnType<typeof bound>[]) => {
 			sqlite.exec('BEGIN');
@@ -58,4 +60,13 @@ export async function migratedD1(): Promise<D1Database> {
 			}
 		}
 	} as unknown as D1Database;
+	let seeded = false;
+	for (const f of migrations) {
+		if (pause && !seeded && f.startsWith(pause.before)) {
+			seeded = true;
+			await pause.seed(d1);
+		}
+		sqlite.exec(readFileSync(`migrations/${f}`, 'utf8').replaceAll('--> statement-breakpoint', ''));
+	}
+	return d1;
 }

@@ -1,6 +1,6 @@
 import type { RequestHandler } from '@sveltejs/kit';
-import { serveOAuth } from '#lib/server/oauth-route.ts';
+import { serveLegacyOAuth } from '#lib/server/oauth-route.ts';
 
-/** /oauth/register, /oauth/authorize, /oauth/token and /oauth/revoke (see #lib/server/oauth.ts). */
-export const GET: RequestHandler = (event) => serveOAuth(event);
-export const POST: RequestHandler = (event) => serveOAuth(event);
+/** /oauth/register, /oauth/authorize, /oauth/token and /oauth/revoke: answered by the provider under /auth/oauth. */
+export const GET: RequestHandler = (event) => serveLegacyOAuth(event);
+export const POST: RequestHandler = (event) => serveLegacyOAuth(event);

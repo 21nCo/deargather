@@ -103,52 +103,6 @@ export const guests = sqliteTable(
 );
 
 /**
- * Apps registered for OAuth sign-in to the MCP server (dynamic client registration). `metadata`
- * is the normalized registration (redirect URIs, name…). Public clients only (PKCE, no secret).
- */
-export const oauthClients = sqliteTable('oauth_clients', {
-	id: text('id').primaryKey().notNull(),
-	metadata: text('metadata', { mode: 'json' }).notNull().$type<Record<string, unknown>>(),
-	createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull()
-});
-
-/** Single-use authorization codes (only a SHA-256 of the code is stored), valid for a minute. */
-export const oauthCodes = sqliteTable('oauth_codes', {
-	codeHash: text('code_hash').primaryKey().notNull(),
-	clientId: text('client_id').notNull(),
-	ownerId: text('owner_id')
-		.notNull()
-		.references(() => users.id, { onDelete: 'cascade' }),
-	redirectUri: text('redirect_uri').notNull(),
-	codeChallenge: text('code_challenge').notNull(),
-	clientName: text('client_name').notNull(),
-	expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull()
-});
-
-/**
- * An app a host connected by signing in. Its access and refresh tokens are authfn API keys tied
- * to the grant; `refreshKeyId` is the one current refresh token, swapped atomically on refresh.
- */
-export const oauthGrants = sqliteTable(
-	'oauth_grants',
-	{
-		id: text('id').primaryKey().notNull(),
-		ownerId: text('owner_id')
-			.notNull()
-			.references(() => users.id, { onDelete: 'cascade' }),
-		clientId: text('client_id').notNull(),
-		clientName: text('client_name').notNull(),
-		refreshKeyId: text('refresh_key_id').notNull(),
-		accessKeyId: text('access_key_id').notNull(),
-		createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
-		refreshedAt: integer('refreshed_at', { mode: 'timestamp_ms' }).notNull()
-	},
-	(t) => ({ ownerIdx: index('idx_oauth_grants_owner').on(t.ownerId) })
-);
-
-export type OAuthGrantRow = typeof oauthGrants.$inferSelect;
-
-/**
  * An agent's request that the host publish an invitation (agents can't publish themselves).
  * One open request per invitation; publishing or dismissing it removes it.
  */

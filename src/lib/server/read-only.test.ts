@@ -33,7 +33,7 @@ describe('read-only mode', () => {
 	});
 
 	it('answers the OAuth client endpoints with an OAuth error, and the consent form with the message', async () => {
-		for (const path of ['/oauth/register', '/oauth/token', '/oauth/revoke']) {
+		for (const path of ['/auth/oauth/register', '/auth/oauth/token', '/auth/oauth/token/', '/auth/oauth/revoke', '/oauth/register', '/oauth/token', '/oauth/revoke']) {
 			const response = readOnlyResponse(request('POST', {}, path), '1');
 			expect(response?.status).toBe(503);
 			expect(await response?.json()).toEqual({ error: 'temporarily_unavailable', error_description: READ_ONLY_MESSAGE });

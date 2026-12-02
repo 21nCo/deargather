@@ -6,7 +6,7 @@
  * from their own servers or apps (RFC 6749), so those are exempt. They don't rely on cookies: a
  * code is redeemed with its PKCE verifier and a token with the token itself.
  */
-const EXEMPT = new Set(['/oauth/token', '/oauth/revoke']);
+const EXEMPT = new Set(['/auth/oauth/token', '/auth/oauth/revoke', '/oauth/token', '/oauth/revoke']);
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const FORM_TYPES = ['application/x-www-form-urlencoded', 'multipart/form-data', 'text/plain'];
 

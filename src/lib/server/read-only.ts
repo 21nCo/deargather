@@ -6,7 +6,7 @@
 export const isReadOnly = (value: string | undefined): boolean => value === '1';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
-const OAUTH_ENDPOINTS = new Set(['/oauth/register', '/oauth/token', '/oauth/revoke']);
+const OAUTH_ENDPOINTS = new Set(['/auth/oauth/register', '/auth/oauth/token', '/auth/oauth/revoke', '/oauth/register', '/oauth/token', '/oauth/revoke']);
 
 import { READ_ONLY_MESSAGE } from '../read-only-message.ts';
 
@@ -22,7 +22,7 @@ export function readOnlyResponse(request: Request, value: string | undefined): R
 		'access-control-allow-origin': '*'
 	};
 	const init = { status: 503, headers };
-	const path = new URL(request.url).pathname;
+	const path = new URL(request.url).pathname.replace(/\/+$/, '');
 
 	// SvelteKit form actions submitted with `use:enhance` expect an ActionResult; an error result opens the
 	// error page, which shows this message (src/routes/+error.svelte).

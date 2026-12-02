@@ -78,6 +78,13 @@
       "when": 1796162553227,
       "tag": "0010_authfn-otp-index",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1796210462837,
+      "tag": "0011_mcp_oauth_provider",
+      "breakpoints": true
     }
   ]
 }

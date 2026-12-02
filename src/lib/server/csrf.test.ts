@@ -23,6 +23,8 @@ describe('cross-site form check', () => {
 		expect(isCrossSiteForm(...req('/mcp', { type: 'application/json' }))).toBe(false);
 		expect(isCrossSiteForm(...req('/x', { method: 'GET', type: null }))).toBe(false);
 		expect(isCrossSiteForm(...req('/oauth/token'))).toBe(false);
+		expect(isCrossSiteForm(...req('/auth/oauth/token'))).toBe(false);
+		expect(isCrossSiteForm(...req('/auth/oauth/revoke', { origin: 'https://claude.ai' }))).toBe(false);
 		expect(isCrossSiteForm(...req('/oauth/revoke', { origin: 'https://claude.ai' }))).toBe(false);
 	});
 });

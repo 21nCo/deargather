@@ -90,3 +90,168 @@ export const api_keys = sqliteTable(
     idx_authfn_api_keys_user_id_created_at: index('idx_authfn_api_keys_user_id_created_at').on(table.userId, table.createdAt)
   })
 );
+
+
+export const oauth_provider_grants = sqliteTable(
+  'authfn_oauth_provider_grants',
+  {
+  claimId: text('claim_id'),
+  clientId: text('client_id').notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+  id: text('id').primaryKey().notNull(),
+  resource: text('resource').notNull(),
+  revokedAt: integer('revoked_at', { mode: 'timestamp_ms' }),
+  revokedReason: text('revoked_reason'),
+  scopes: text('scopes', { mode: 'json' }).notNull(),
+  updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+  userId: text('user_id').notNull(),
+  },
+  (table) => ({
+    idx_authfn_oauth_provider_grants_user_id: index('idx_authfn_oauth_provider_grants_user_id').on(table.userId)
+  })
+);
+
+
+export const oauth_provider_codes = sqliteTable(
+  'authfn_oauth_provider_codes',
+  {
+  claimId: text('claim_id'),
+  clientId: text('client_id').notNull(),
+  codeChallenge: text('code_challenge').notNull(),
+  codeHash: text('code_hash').notNull(),
+  consumedAt: integer('consumed_at', { mode: 'timestamp_ms' }),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+  expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+  grantId: text('grant_id').notNull(),
+  id: text('id').primaryKey().notNull(),
+  redirectUri: text('redirect_uri').notNull(),
+  resource: text('resource').notNull(),
+  scopes: text('scopes', { mode: 'json' }).notNull(),
+  userId: text('user_id').notNull(),
+  },
+  (table) => ({
+    idx_authfn_oauth_provider_codes_code_hash: uniqueIndex('idx_authfn_oauth_provider_codes_code_hash').on(table.codeHash)
+  })
+);
+
+
+export const oauth_provider_tokens = sqliteTable(
+  'authfn_oauth_provider_tokens',
+  {
+  claimId: text('claim_id'),
+  clientId: text('client_id').notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+  expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+  grantId: text('grant_id').notNull(),
+  id: text('id').primaryKey().notNull(),
+  issuingClaimId: text('issuing_claim_id').notNull(),
+  kind: text('kind').notNull(),
+  resource: text('resource').notNull(),
+  revokedAt: integer('revoked_at', { mode: 'timestamp_ms' }),
+  rotatedAt: integer('rotated_at', { mode: 'timestamp_ms' }),
+  scopes: text('scopes', { mode: 'json' }).notNull(),
+  sourceId: text('source_id').notNull(),
+  tokenHash: text('token_hash').notNull(),
+  userId: text('user_id').notNull(),
+  },
+  (table) => ({
+    idx_authfn_oauth_provider_tokens_grant_id: index('idx_authfn_oauth_provider_tokens_grant_id').on(table.grantId),
+    idx_authfn_oauth_provider_tokens_token_hash: uniqueIndex('idx_authfn_oauth_provider_tokens_token_hash').on(table.tokenHash)
+  })
+);
+
+
+export const oauth_provider_consents = sqliteTable(
+  'authfn_oauth_provider_consents',
+  {
+  clientId: text('client_id').notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+  generation: text('generation').notNull(),
+  id: text('id').primaryKey().notNull(),
+  resource: text('resource').notNull(),
+  scopes: text('scopes', { mode: 'json' }).notNull(),
+  userId: text('user_id').notNull(),
+  },
+  (table) => ({
+    idx_authfn_oauth_provider_consents_user_id: index('idx_authfn_oauth_provider_consents_user_id').on(table.userId)
+  })
+);
+
+
+export const oauth_provider_disconnects = sqliteTable(
+  'authfn_oauth_provider_disconnects',
+  {
+  clientId: text('client_id').notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+  generation: text('generation').notNull(),
+  id: text('id').primaryKey().notNull(),
+  resource: text('resource').notNull(),
+  updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+  userId: text('user_id').notNull(),
+  },
+  (table) => ({
+    idx_authfn_oauth_provider_disconnects_user_id: index('idx_authfn_oauth_provider_disconnects_user_id').on(table.userId)
+  })
+);
+
+
+export const oauth_provider_clients = sqliteTable('authfn_oauth_provider_clients', {
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+  id: text('id').primaryKey().notNull(),
+  name: text('name'),
+  redirectUris: text('redirect_uris', { mode: 'json' }).notNull(),
+});
+
+
+export const oauth_provider_document_clients = sqliteTable('authfn_oauth_provider_document_clients', {
+  claimId: text('claim_id').notNull(),
+  fetchedAt: integer('fetched_at', { mode: 'timestamp_ms' }).notNull(),
+  id: text('id').primaryKey().notNull(),
+  name: text('name'),
+  redirectUris: text('redirect_uris', { mode: 'json' }).notNull(),
+});
+
+
+export const oauth_provider_registration_events = sqliteTable(
+  'authfn_oauth_provider_registration_events',
+  {
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+  id: text('id').primaryKey().notNull(),
+  ipKey: text('ip_key').notNull(),
+  kind: text('kind').notNull(),
+  windowId: text('window_id').notNull(),
+  },
+  (table) => ({
+    idx_authfn_oauth_provider_registration_events_window: index('idx_authfn_oauth_provider_registration_events_window').on(table.kind, table.windowId)
+  })
+);
+
+
+export const oauth_provider_device_codes = sqliteTable(
+  'authfn_oauth_provider_device_codes',
+  {
+  claimId: text('claim_id'),
+  clientId: text('client_id').notNull(),
+  consumedAt: integer('consumed_at', { mode: 'timestamp_ms' }),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+  decidedAt: integer('decided_at', { mode: 'timestamp_ms' }),
+  decision: text('decision'),
+  decisionClaimId: text('decision_claim_id'),
+  deviceCodeHash: text('device_code_hash').notNull(),
+  expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+  grantId: text('grant_id'),
+  id: text('id').primaryKey().notNull(),
+  interval: integer('interval').notNull(),
+  pollClaim: text('poll_claim').notNull(),
+  pruneKey: text('prune_key').notNull(),
+  resource: text('resource').notNull(),
+  scopes: text('scopes', { mode: 'json' }).notNull(),
+  userCodeHash: text('user_code_hash').notNull(),
+  userId: text('user_id'),
+  },
+  (table) => ({
+    idx_authfn_oauth_provider_device_codes_device_code_hash: uniqueIndex('idx_authfn_oauth_provider_device_codes_device_code_hash').on(table.deviceCodeHash),
+    idx_authfn_oauth_provider_device_codes_prune_key: index('idx_authfn_oauth_provider_device_codes_prune_key').on(table.pruneKey),
+    idx_authfn_oauth_provider_device_codes_user_code_hash: uniqueIndex('idx_authfn_oauth_provider_device_codes_user_code_hash').on(table.userCodeHash)
+  })
+);

@@ -1,6 +1,7 @@
 import { error, json, type RequestHandler } from '@sveltejs/kit';
 import { hit, ipBucket, limitKey, normalizeEmailKey, SIGN_IN_LIMITS, sweep } from '#lib/server/limits.ts';
 import { env } from 'cloudflare:workers';
+import { oauthEndpoint, serveAuthorize, serveOAuthEndpoint, withCors } from '#lib/server/oauth-route.ts';
 
 const rateLimited = () =>
 	json(
@@ -9,7 +10,8 @@ const rateLimited = () =>
 	);
 
 /** authfn's router owns everything under /auth (OTP send/verify, session, sign-out). */
-export const fallback: RequestHandler = async ({ request, url, locals }) => {
+export const fallback: RequestHandler = async (event) => {
+	const { request, url, locals } = event;
 	if (!locals.auth) error(503, 'Sign-in is unavailable');
 	const path = url.pathname.replace(/\/+$/, '');
 
@@ -52,6 +54,13 @@ export const fallback: RequestHandler = async ({ request, url, locals }) => {
 			if (!result.allowed) return rateLimited();
 		}
 	}
+
+	// The MCP OAuth provider (@authfn/oauth-provider, src/lib/server/oauth.ts) keeps DearGather's
+	// per-IP limits on registration, token and revocation requests.
+	const endpoint = path.startsWith('/auth/oauth/') ? oauthEndpoint(path) : undefined;
+	if (endpoint === 'authorize' && request.method === 'GET') return serveAuthorize(event);
+	if (endpoint) return serveOAuthEndpoint(event, endpoint);
+	if (path === '/auth/.well-known/oauth-authorization-server') return withCors(await locals.auth.router.handle(request), 'metadata');
 
 	return locals.auth.router.handle(request);
 };

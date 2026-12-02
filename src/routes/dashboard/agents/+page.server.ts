@@ -2,19 +2,20 @@ import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { requireHost } from '#lib/server/guard.ts';
 import { createAgentToken, listAgentTokens, MAX_AGENT_TOKENS, revokeAgentToken } from '#lib/server/agent-tokens.ts';
-import { disconnectGrant, listGrants } from '#lib/server/oauth.ts';
+import { disconnectApp, listConnectedApps } from '#lib/server/oauth.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
 	const host = await requireHost(event);
 	event.setHeaders({ 'cache-control': 'private, no-store' });
-	const [tokens, grants] = await Promise.all([listAgentTokens(host.db, host.id), listGrants(host.db, host.id)]);
+	const origin = env?.PUBLIC_ORIGIN || event.url.origin;
+	const [tokens, apps] = await Promise.all([listAgentTokens(host.db, host.id), listConnectedApps(host.db, host.id, origin)]);
 	return {
-		mcpUrl: `${env?.PUBLIC_ORIGIN || event.url.origin}/mcp`,
+		mcpUrl: `${origin}/mcp`,
 		max: MAX_AGENT_TOKENS,
-		apps: grants.map((g) => ({
+		apps: apps.map((g) => ({
 			id: g.id,
-			name: g.clientName,
+			name: g.name,
 			createdAt: g.createdAt.toISOString(),
 			refreshedAt: g.refreshedAt.toISOString()
 		})),
@@ -50,7 +51,7 @@ export const actions: Actions = {
 		const host = await requireHost(event);
 		const form = await event.request.formData();
 		const id = String(form.get('id') ?? '');
-		if (!id || !(await disconnectGrant(host.db, host.id, id))) return fail(404, { action: 'disconnect' as const, error: 'That app was already disconnected.' });
+		if (!id || !(await disconnectApp(host.db, host.id, id))) return fail(404, { action: 'disconnect' as const, error: 'That app was already disconnected.' });
 		return { action: 'disconnect' as const, disconnected: true };
 	}
 };
