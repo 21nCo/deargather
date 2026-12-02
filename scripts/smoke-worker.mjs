@@ -5,9 +5,9 @@
 // Unit tests run the source in Node, so they can't see a Worker that never starts: in December 2026
 // a dependency's top-level await made the bundled module graph wait on itself, and every request
 // was cancelled as hung. This bundles .svelte-kit/cloudflare/_worker.js with wrangler (as a deploy
-// does), applies every migration to a throwaway local D1 and fails when a page errors or takes too
-// long. Wrangler runs in this process (its own API manages workerd), it touches no Cloudflare
-// account, and its telemetry is off.
+// does), applies every migration to a throwaway local D1 and fails when a page takes too long or
+// answers anything but 200. Wrangler runs in this process (its own API manages workerd), it
+// touches no Cloudflare account, and its telemetry is off.
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -133,7 +133,7 @@ try {
     } catch (error) {
       status = error?.name === "TimeoutError" ? `no answer in ${REQUEST_TIMEOUT_MS / 1000}s` : String(error);
     }
-    const ok = typeof status === "number" && status < 500;
+    const ok = status === 200;
     if (!ok) failed = true;
     console.log(`${ok ? "ok  " : "FAIL"} ${path} ${status} ${Date.now() - started}ms`);
   }
