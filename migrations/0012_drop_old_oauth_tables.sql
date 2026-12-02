@@ -5,6 +5,9 @@
 -- connections are revoked deliberately (as 0011 did) before the tables go.
 -- Where 0011 dropped them and nothing recreated them, they are created empty first, so the check
 -- and the drops run the same way on every database.
+-- Order on a database where 0011 is already applied and a Worker from before 0011 still serves
+-- (production after the rollback): deploy the new Worker first, then apply this migration. The
+-- older Worker reads oauth_grants for the connected-apps page, which fails once the table is gone.
 CREATE TABLE IF NOT EXISTS `oauth_clients` (`id` text PRIMARY KEY NOT NULL);--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS `oauth_codes` (`code_hash` text PRIMARY KEY NOT NULL);--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS `oauth_grants` (`id` text PRIMARY KEY NOT NULL);--> statement-breakpoint
