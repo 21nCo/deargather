@@ -14,11 +14,15 @@ import {
 	type OAuthStore
 } from '@authfn/oauth-provider';
 import { drizzleAdapter } from '@superfunctions/db/adapters/drizzle';
-import { and, desc, eq, gt, isNull } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/sqlite-core';
+import { and, desc, eq, exists, gt, isNull, or, sql } from 'drizzle-orm';
 import { authApp } from './auth-app.ts';
 import type { Db } from './db/client.ts';
-import { oauth_provider_clients, oauth_provider_grants, oauth_provider_tokens } from './db/generated/authfn-schema.ts';
+import { oauth_provider_clients, oauth_provider_codes, oauth_provider_grants, oauth_provider_tokens } from './db/generated/authfn-schema.ts';
 import { MCP_SCOPE } from './agent-tokens.ts';
+
+/** A token's source, when it was issued for a refresh token rather than a code. */
+const sourceTokens = alias(oauth_provider_tokens, 'source_tokens');
 
 /** Where AuthFn serves the provider's endpoints. */
 export const OAUTH_BASE = '/auth/oauth';
@@ -82,7 +86,9 @@ export async function clientName(db: Db, clientId: string): Promise<string> {
  * Random per isolate: nothing outside this process can set it.
  */
 const PROBE_HEADER = 'x-deargather-consent-probe';
-const PROBE = crypto.randomUUID();
+let probe: string | undefined;
+/** Made on first use: Workers refuse random values at module scope. */
+const probeValue = () => (probe ??= crypto.randomUUID());
 
 export interface ConsentInfo {
 	clientId: string;
@@ -110,7 +116,7 @@ export function oauthProviderRuntime(origin: string): OAuthProviderPluginRuntime
 			return redirect(`/login?next=${encodeURIComponent(url.pathname + url.search)}`);
 		},
 		consent: (input) => {
-			if (input.request.headers.get(PROBE_HEADER) === PROBE) {
+			if (input.request.headers.get(PROBE_HEADER) === probeValue()) {
 				const redirect = new URL(input.params.redirect_uri);
 				const info: ConsentInfo = {
 					clientId: input.client.clientId,
@@ -141,7 +147,7 @@ interface AuthRouter {
  * that URL directly.
  */
 export async function consentInfo(router: AuthRouter, origin: string, query: URLSearchParams, cookie: string | null): Promise<ConsentInfo | { error: string }> {
-	const headers = new Headers({ accept: 'application/json', [PROBE_HEADER]: PROBE });
+	const headers = new Headers({ accept: 'application/json', [PROBE_HEADER]: probeValue() });
 	if (cookie) headers.set('cookie', cookie);
 	const response = await router.handle(new Request(`${origin}${OAUTH_BASE}/authorize?${query}`, { headers, redirect: 'manual' }));
 	if (response.status === 200) {
@@ -178,6 +184,45 @@ export async function decide(
 	return { error: 'The sign-in request isn’t valid any more. Start connecting again from the app.' };
 }
 
+const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/** The page for an authorization request DearGather won't send back to the app. */
+function cantConnect(message: string): Response {
+	const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Can't connect · DearGather</title><body style="font-family:system-ui,sans-serif;max-width:32rem;margin:4rem auto;padding:0 1rem;line-height:1.5"><h1 style="font-weight:500">Can't connect</h1><p>${escapeHtml(message)}</p></body>`;
+	return new Response(html, { status: 400, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-frame-options': 'DENY' } });
+}
+
+/**
+ * The authorization endpoint (GET `/auth/oauth/authorize`, and the older `/oauth/authorize`),
+ * answered by the provider with two DearGather rules on top:
+ * - A request without `resource` (older MCP clients don't send it) is for this server's /mcp,
+ *   the only resource tokens are issued for, as DearGather accepted before the provider.
+ * - It only ever redirects within DearGather (sign-in, consent). The provider sends some invalid
+ *   requests back to the app's redirect URI, before anyone signs in; apps register their redirect
+ *   URIs without signing in, so that would make DearGather an open redirector. The app gets its
+ *   code or `access_denied` only after the host decides on the consent page.
+ */
+export async function authorizeEndpoint(router: AuthRouter, request: Request, mcpOrigin: string): Promise<Response> {
+	const url = new URL(request.url);
+	const target = new URL(`${OAUTH_BASE}/authorize${url.search}`, url.origin);
+	if (!target.searchParams.has('resource')) target.searchParams.set('resource', mcpResource(mcpOrigin));
+	const response = await router.handle(new Request(target, { headers: request.headers, redirect: 'manual' }));
+	const location = response.headers.get('location');
+	if (response.status >= 300 && response.status < 400 && location) {
+		let sameSite = false;
+		try {
+			sameSite = new URL(location, url.origin).origin === url.origin;
+		} catch {
+			// Not a URL: refuse it.
+		}
+		if (!sameSite) return cantConnect('The sign-in request isn’t valid. Start connecting again from the app.');
+	}
+	if (response.status === 400 && response.headers.get('content-type')?.includes('json')) {
+		return cantConnect('This app isn’t registered, or the sign-in request isn’t valid. Start connecting again from the app.');
+	}
+	return response;
+}
+
 export interface ConnectedApp {
 	/** One of the app's grants; disconnecting it disconnects the app (all of its grants). */
 	id: string;
@@ -208,7 +253,22 @@ export async function listConnectedApps(db: Db, ownerId: string, origin: string,
 				eq(oauth_provider_tokens.kind, 'refresh'),
 				isNull(oauth_provider_tokens.revokedAt),
 				isNull(oauth_provider_tokens.rotatedAt),
-				gt(oauth_provider_tokens.expiresAt, now)
+				gt(oauth_provider_tokens.expiresAt, now),
+				// Issued, not only staged: the code or refresh token it was issued for holds its claim.
+				or(
+					exists(
+						db
+							.select({ one: sql`1` })
+							.from(oauth_provider_codes)
+							.where(and(eq(oauth_provider_codes.id, oauth_provider_tokens.sourceId), eq(oauth_provider_codes.claimId, oauth_provider_tokens.issuingClaimId)))
+					),
+					exists(
+						db
+							.select({ one: sql`1` })
+							.from(sourceTokens)
+							.where(and(eq(sourceTokens.id, oauth_provider_tokens.sourceId), eq(sourceTokens.claimId, oauth_provider_tokens.issuingClaimId)))
+					)
+				)
 			)
 		)
 		.leftJoin(oauth_provider_clients, eq(oauth_provider_clients.id, oauth_provider_grants.clientId))

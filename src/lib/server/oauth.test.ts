@@ -46,6 +46,19 @@ describe('MCP OAuth on the AuthFn provider', () => {
 		expect(login.searchParams.get('next')).toMatch(/^\/auth\/oauth\/authorize\?/);
 	});
 
+	it('treats a request without resource as one for this server’s /mcp (older MCP clients)', async () => {
+		const { signIn, register, authorize, authorizeQuery } = await oauthHarness();
+		const host = await signIn('host@example.com');
+		const { body: client } = await register();
+		const query = authorizeQuery(client.client_id, generatePkcePair().codeChallenge);
+		query.delete('resource');
+		const res = await authorize(query, host);
+		expect(res.status).toBe(302);
+		const consent = new URL(res.headers.get('location')!, TEST_ORIGIN);
+		expect(consent.pathname).toBe('/oauth/consent');
+		expect(consent.searchParams.get('resource')).toBe(`${TEST_ORIGIN}/mcp`);
+	});
+
 	it('refuses a replayed code, another app’s code, a wrong verifier and a different redirect', async () => {
 		const { db, signIn, connect, register, token, authorize, authorizeQuery, router } = await oauthHarness();
 		const host = await signIn('host@example.com');
@@ -107,6 +120,26 @@ describe('MCP OAuth on the AuthFn provider', () => {
 		expect(await verifyMcpAccessToken(db, TEST_ORIGIN, second.tokens.body.access_token)).toBeNull();
 	});
 
+	it('lists only apps whose tokens were issued, not ones staged by an exchange that never committed', async () => {
+		const { d1, db, signIn, register, authorize, authorizeQuery, router } = await oauthHarness();
+		const host = await signIn('host@example.com');
+		const { body: client } = await register();
+		const res = await authorize(authorizeQuery(client.client_id, generatePkcePair().codeChallenge), host);
+		const consent = await consentInfo(router, TEST_ORIGIN, new URL(res.headers.get('location')!, TEST_ORIGIN).searchParams, host.cookie);
+		if ('error' in consent) throw new Error(consent.error);
+		await decide(router, TEST_ORIGIN, consent.params, 'approve', host);
+		const code = (await d1.prepare('SELECT id, grant_id FROM authfn_oauth_provider_codes').first()) as { id: string; grant_id: string };
+		const now = Date.now();
+		await d1
+			.prepare(
+				`INSERT INTO authfn_oauth_provider_tokens (id, kind, token_hash, grant_id, client_id, user_id, resource, scopes, expires_at, source_id, issuing_claim_id, created_at)
+				VALUES ('test-staged-token', 'refresh', 'test-staged-hash', ?, ?, ?, ?, '["deargather:mcp"]', ?, ?, 'test-unclaimed', ?)`
+			)
+			.bind(code.grant_id, client.client_id, host.userId, `${TEST_ORIGIN}/mcp`, now + 3600_000, code.id, now)
+			.run();
+		expect(await listConnectedApps(db, host.userId, TEST_ORIGIN)).toHaveLength(0);
+	});
+
 	it('denying sends the app access_denied and issues no code', async () => {
 		const { db, signIn, register, authorize, authorizeQuery, router } = await oauthHarness();
 		const host = await signIn('host@example.com');
@@ -145,6 +178,21 @@ describe('MCP OAuth on the AuthFn provider', () => {
 			expect(res.status).toBe(400);
 			expect(res.headers.get('location')).toBeNull();
 			expect(await consentInfo(router, TEST_ORIGIN, query, host.cookie)).toHaveProperty('error');
+		}
+		// A registered app and redirect URI with an otherwise invalid request: the provider would send
+		// it back to the app before anyone signs in; DearGather shows its own error page instead.
+		const noPkceGet = authorizeQuery(client.client_id, generatePkcePair().codeChallenge);
+		noPkceGet.delete('code_challenge');
+		for (const [query, session] of [
+			[noPkceGet, undefined],
+			[noPkceGet, host],
+			[authorizeQuery(client.client_id, generatePkcePair().codeChallenge, TEST_REDIRECT, { response_type: 'token' }), undefined],
+			[authorizeQuery(client.client_id, generatePkcePair().codeChallenge, TEST_REDIRECT, { resource: 'https://other.example/mcp' }), undefined]
+		] as const) {
+			const res = await authorize(query, session);
+			expect(res.status).toBe(400);
+			expect(res.headers.get('location')).toBeNull();
+			expect(await res.text()).toMatch(/Can't connect/);
 		}
 		// The consent page won't show a request the provider rejects, even for a registered app.
 		const noPkce = authorizeQuery(client.client_id, generatePkcePair().codeChallenge);

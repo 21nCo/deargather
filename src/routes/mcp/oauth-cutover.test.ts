@@ -18,7 +18,7 @@ const worker = vi.hoisted(() => {
 	return platform;
 });
 const { POST: mcpPost } = await import('./+server.ts');
-const { POST: legacyOAuthPost } = await import('../oauth/[endpoint]/+server.ts');
+const { GET: legacyOAuthGet, POST: legacyOAuthPost } = await import('../oauth/[endpoint]/+server.ts');
 
 const OWNER = 'test-host';
 const OLD_CLIENT = '00000000-0000-4000-8000-000000000001';
@@ -127,4 +127,29 @@ it('revokes every pre-cutover OAuth grant, token and client, and keeps personal 
 	expect(reconnected.tokens.status).toBe(200);
 	expect(await verifyMcpAccessToken(db, TEST_ORIGIN, reconnected.tokens.body.access_token)).not.toBeNull();
 	expect((await call(reconnected.tokens.body.access_token)).status).toBe(200);
+});
+
+it('the older /oauth paths keep the body limit and never redirect off DearGather on authorize', async () => {
+	const harness = await oauthHarness();
+	Object.assign(worker.env, { DB: harness.d1, PUBLIC_ORIGIN: TEST_ORIGIN });
+	const call = (path: string, init?: RequestInit) => {
+		const url = new URL(path, TEST_ORIGIN);
+		return legacyOAuthPost({ request: new Request(url, init), url, locals: { auth: harness.server, db: harness.db } } as never);
+	};
+	// A streamed body with no Content-Length is cut off at 64 KB.
+	const big = new ReadableStream({
+		start(controller) {
+			for (let i = 0; i < 20; i++) controller.enqueue(new Uint8Array(8 * 1024));
+			controller.close();
+		}
+	});
+	const tooLarge = await call('/oauth/register', { method: 'POST', headers: { 'content-type': 'application/json' }, body: big, duplex: 'half' } as RequestInit);
+	expect(tooLarge.status).toBe(413);
+
+	const { body: client } = await harness.register();
+	const query = harness.authorizeQuery(client.client_id, generatePkcePair().codeChallenge, TEST_REDIRECT, { response_type: 'token' });
+	const url = new URL(`/oauth/authorize?${query}`, TEST_ORIGIN);
+	const res = await legacyOAuthGet({ request: new Request(url), url, locals: { auth: harness.server, db: harness.db } } as never);
+	expect(res.status).toBe(400);
+	expect(res.headers.get('location')).toBeNull();
 });

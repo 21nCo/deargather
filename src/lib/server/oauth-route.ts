@@ -1,7 +1,7 @@
 import { json, type RequestEvent } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { hit, ipBucket, limitKey } from './limits.ts';
-import { LEGACY_OAUTH_PREFIX, OAUTH_BASE } from './oauth.ts';
+import { authorizeEndpoint, LEGACY_OAUTH_PREFIX, OAUTH_BASE } from './oauth.ts';
 
 /** App registrations per IP address per hour (registration needs no sign-in). */
 const REGISTRATIONS_PER_HOUR = 20;
@@ -52,11 +52,43 @@ async function forward(event: RequestEvent, pathname: string): Promise<Response>
 	const target = new URL(pathname + url.search, url.origin);
 	const init: RequestInit = { method: request.method, headers: request.headers, redirect: 'manual' };
 	if (request.method !== 'GET' && request.method !== 'HEAD') {
-		// The provider takes at most 64 KB; refuse a larger declared body before reading it.
-		if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) return json({ error: 'invalid_request' }, { status: 413 });
-		init.body = await request.arrayBuffer();
+		// The provider takes at most 64 KB; stop reading as soon as a body is larger.
+		const body = await readLimited(request, MAX_BODY_BYTES);
+		if (!body) return json({ error: 'invalid_request', error_description: 'The request body is too large.' }, { status: 413 });
+		init.body = body;
 	}
 	return locals.auth!.router.handle(new Request(target, init));
+}
+
+/** A body up to `max` bytes, or null as soon as it's larger (declared or sent). */
+async function readLimited(request: Request, max: number): Promise<Uint8Array<ArrayBuffer> | null> {
+	if (Number(request.headers.get('content-length') ?? 0) > max) return null;
+	if (!request.body) return new Uint8Array();
+	const reader = request.body.getReader();
+	const chunks: Uint8Array[] = [];
+	let total = 0;
+	for (;;) {
+		const { done, value } = await reader.read();
+		if (done) break;
+		total += value.byteLength;
+		if (total > max) {
+			await reader.cancel().catch(() => undefined);
+			return null;
+		}
+		chunks.push(value);
+	}
+	const out = new Uint8Array(total);
+	let offset = 0;
+	for (const c of chunks) {
+		out.set(c, offset);
+		offset += c.byteLength;
+	}
+	return out;
+}
+
+/** GET authorize, on either path (see authorizeEndpoint). */
+export function serveAuthorize(event: RequestEvent): Promise<Response> {
+	return authorizeEndpoint(event.locals.auth!.router, event.request, env.PUBLIC_ORIGIN || event.url.origin);
 }
 
 /**
@@ -68,6 +100,7 @@ export async function serveLegacyOAuth(event: RequestEvent): Promise<Response> {
 	if (!event.locals.auth) return json({ error: 'temporarily_unavailable' }, { status: 503 });
 	const endpoint = oauthEndpoint(event.url.pathname);
 	if (!endpoint || (!Object.hasOwn(LIMITS, endpoint) && endpoint !== 'authorize')) return json({ error: 'not_found' }, { status: 404 });
+	if (endpoint === 'authorize' && event.request.method === 'GET') return serveAuthorize(event);
 	const limited = await oauthRateLimit(event.request, endpoint);
 	if (limited) return limited;
 	return withCors(await forward(event, `${OAUTH_BASE}/${endpoint}`), endpoint);

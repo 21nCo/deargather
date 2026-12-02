@@ -3,7 +3,7 @@ import { generatePkcePair } from '@superfunctions/oauth-core';
 import { drizzleAdapter } from '@superfunctions/db/adapters/drizzle';
 import { authApp } from './auth-app.ts';
 import { getDb, type Db } from './db/client.ts';
-import { consentInfo, decide, oauthProviderRuntime } from './oauth.ts';
+import { authorizeEndpoint, consentInfo, decide, oauthProviderRuntime } from './oauth.ts';
 import { migratedD1 } from './test-d1.ts';
 
 export const TEST_ORIGIN = 'https://deargather.test';
@@ -98,9 +98,9 @@ export async function oauthHarness(options: { d1?: D1Database; origin?: string }
 		});
 	}
 
-	/** The provider's authorize endpoint, as the host's browser opens it. */
+	/** DearGather's authorize endpoint (the provider's, see authorizeEndpoint), as the host's browser opens it. */
 	const authorize = (query: URLSearchParams, session?: Session) =>
-		call(`/auth/oauth/authorize?${query}`, { headers: session ? { cookie: session.cookie } : {}, redirect: 'manual' });
+		authorizeEndpoint(router, new Request(`${origin}/auth/oauth/authorize?${query}`, { headers: session ? { cookie: session.cookie } : {} }), origin);
 
 	/**
 	 * What a client and host do to connect: register (unless `client` is given), authorize, approve
