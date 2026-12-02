@@ -31,35 +31,59 @@ if (!existsSync(join(root, entry))) {
 const state = mkdtempSync(join(tmpdir(), "deargather-smoke-"));
 /** Running wrangler processes. Each leads its own process group, so stopping one stops workerd with it. */
 const children = new Set();
+/** Set at once by Ctrl-C or SIGTERM, so no step starts after cleanup has begun. */
+let cancelled = false;
 
-function start(args, onOutput) {
-  const child = spawn(process.execPath, [wrangler, ...args], { cwd: root, env: childEnv, detached: true });
+/** Starts wrangler; `onExit(code, error)` runs once, on exit or when it couldn't be started. */
+function start(args, { onOutput, onMessage, onExit }) {
+  if (cancelled) throw new Error("Cancelled.");
+  const child = spawn(process.execPath, [wrangler, ...args], {
+    cwd: root,
+    env: childEnv,
+    detached: process.platform !== "win32",
+    stdio: ["ignore", "pipe", "pipe", "ipc"]
+  });
   children.add(child);
-  child.on("exit", () => children.delete(child));
+  let done = false;
+  const finish = (code, error) => {
+    children.delete(child);
+    if (done) return;
+    done = true;
+    onExit(code, error);
+  };
+  child.on("error", (error) => finish(null, error));
+  child.on("exit", (code) => finish(code, null));
+  child.on("message", (message) => onMessage?.(message));
   child.stdout.on("data", (chunk) => onOutput(String(chunk)));
   child.stderr.on("data", (chunk) => onOutput(String(chunk)));
   return child;
 }
 
-function signalGroup(child, signal) {
+function stopTree(child, force) {
+  if (!child.pid) return;
+  if (process.platform === "win32") {
+    // No process groups on Windows: taskkill ends the whole tree.
+    spawn("taskkill", ["/pid", String(child.pid), "/T", ...(force ? ["/F"] : [])], { stdio: "ignore" }).on("error", () => undefined);
+    return;
+  }
   try {
-    process.kill(-child.pid, signal);
+    process.kill(-child.pid, force ? "SIGKILL" : "SIGTERM");
   } catch {
     // The group is already gone.
   }
 }
 
-/** Stops every wrangler process group (SIGTERM, then SIGKILL after 10 s) and waits for the leaders to exit. */
+/** Stops every wrangler process tree (gracefully, then forcibly after 10 s) and waits for the wrangler processes to exit. */
 async function stopAll() {
   await Promise.all(
     [...children].map(async (child) => {
-      const exited = child.exitCode !== null || child.signalCode !== null ? Promise.resolve() : new Promise((resolve) => child.once("exit", resolve));
-      signalGroup(child, "SIGTERM");
-      const timer = setTimeout(() => signalGroup(child, "SIGKILL"), 10_000);
+      const exited = child.exitCode !== null || child.signalCode !== null ? Promise.resolve() : new Promise((resolve) => child.once("close", resolve));
+      stopTree(child, false);
+      const timer = setTimeout(() => stopTree(child, true), 10_000);
       await exited;
       clearTimeout(timer);
-      // Anything left in the group (workerd) goes too.
-      signalGroup(child, "SIGKILL");
+      // Anything left in the tree (workerd) goes too.
+      stopTree(child, true);
     })
   );
 }
@@ -74,6 +98,7 @@ function cleanup() {
 // Ctrl-C or SIGTERM stops wrangler and removes the temporary state before exiting.
 for (const signal of ["SIGINT", "SIGTERM"]) {
   process.once(signal, async () => {
+    cancelled = true;
     await cleanup();
     process.exit(1);
   });
@@ -82,41 +107,49 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
 function run(args) {
   return new Promise((resolve, reject) => {
     let output = "";
-    const child = start(args, (text) => (output += text));
-    const timer = setTimeout(() => {
-      signalGroup(child, "SIGKILL");
+    let timer;
+    const child = start(args, {
+      onOutput: (text) => (output += text),
+      onExit: (code, error) => {
+        clearTimeout(timer);
+        if (code === 0) resolve(output);
+        else reject(new Error(`wrangler ${args.slice(0, 3).join(" ")} failed${error ? ` to start: ${error.message}` : ""}:\n${output}`));
+      }
+    });
+    timer = setTimeout(() => {
+      stopTree(child, true);
       reject(new Error(`wrangler ${args.slice(0, 3).join(" ")} took over ${STEP_TIMEOUT_MS / 1000}s:\n${output}`));
     }, STEP_TIMEOUT_MS);
-    child.on("error", reject);
-    child.on("exit", (code) => {
-      clearTimeout(timer);
-      if (code === 0) resolve(output);
-      else reject(new Error(`wrangler ${args.slice(0, 3).join(" ")} failed:\n${output}`));
-    });
   });
 }
 
-/** Starts `wrangler dev` on a port it picks itself and resolves with the address it reports. */
+/** Starts `wrangler dev` on a port it picks itself and resolves with the address it reports over IPC once ready. */
 function startServer(onOutput) {
   return new Promise((resolve, reject) => {
     let output = "";
-    const server = start(
-      ["dev", entry, "--ip", "127.0.0.1", "--port", "0", "--persist-to", state, "--show-interactive-dev-session=false"],
-      (text) => {
+    let timer;
+    start(["dev", entry, "--ip", "127.0.0.1", "--port", "0", "--persist-to", state, "--show-interactive-dev-session=false"], {
+      onOutput: (text) => {
         output += text;
         onOutput(text);
-        const ready = output.match(/Ready on (http:\/\/[^\s]+)/);
-        if (ready) {
-          clearTimeout(timer);
-          resolve(ready[1].replace(/\/$/, ""));
+      },
+      onMessage: (message) => {
+        let ready;
+        try {
+          ready = JSON.parse(String(message));
+        } catch {
+          return;
         }
+        if (ready?.event !== "DEV_SERVER_READY" || !Number.isInteger(ready.port)) return;
+        clearTimeout(timer);
+        resolve(`http://127.0.0.1:${ready.port}`);
+      },
+      onExit: (code, error) => {
+        clearTimeout(timer);
+        reject(new Error(`wrangler dev ${error ? `failed to start: ${error.message}` : "exited early"}:\n${output}`));
       }
-    );
-    const timer = setTimeout(() => reject(new Error(`wrangler dev did not start within ${STEP_TIMEOUT_MS / 1000}s:\n${output}`)), STEP_TIMEOUT_MS);
-    server.on("exit", () => {
-      clearTimeout(timer);
-      reject(new Error(`wrangler dev exited early:\n${output}`));
     });
+    timer = setTimeout(() => reject(new Error(`wrangler dev did not start within ${STEP_TIMEOUT_MS / 1000}s:\n${output}`)), STEP_TIMEOUT_MS);
   });
 }
 
