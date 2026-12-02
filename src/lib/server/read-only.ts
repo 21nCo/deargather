@@ -22,7 +22,7 @@ export function readOnlyResponse(request: Request, value: string | undefined): R
 		'access-control-allow-origin': '*'
 	};
 	const init = { status: 503, headers };
-	const path = new URL(request.url).pathname;
+	const path = new URL(request.url).pathname.replace(/\/+$/, '');
 
 	// SvelteKit form actions submitted with `use:enhance` expect an ActionResult; an error result opens the
 	// error page, which shows this message (src/routes/+error.svelte).

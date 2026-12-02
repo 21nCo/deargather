@@ -4,8 +4,8 @@ import { consentInfo } from '#lib/server/oauth.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
-	const host = await requireHost(event);
 	if (!event.locals.auth) error(503, 'Sign-in is unavailable');
+	const host = await requireHost(event);
 	event.setHeaders({ 'cache-control': 'private, no-store', 'x-frame-options': 'DENY', 'content-security-policy': "frame-ancestors 'none'" });
 	// The provider checks the request again (client, redirect URI, PKCE, resource, scope).
 	const consent = await consentInfo(event.locals.auth.router, event.url.origin, event.url.searchParams, event.request.headers.get('cookie'));

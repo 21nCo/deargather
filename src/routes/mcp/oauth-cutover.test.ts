@@ -164,3 +164,32 @@ it('an unknown OAuth path is not rate-limited or counted', async () => {
 	expect(await oauthRateLimit(new Request(new URL('/auth/oauth/constructor', TEST_ORIGIN), { method: 'POST' }), 'constructor')).toBeNull();
 	expect((await harness.d1.prepare('SELECT count(*) AS n FROM rate_limits').first<{ n: number }>())!.n).toBe(0);
 });
+
+it('the /auth/oauth endpoints keep the body limit, and a rate-limited answer is readable cross-origin', async () => {
+	const harness = await oauthHarness();
+	Object.assign(worker.env, { DB: harness.d1, PUBLIC_ORIGIN: TEST_ORIGIN });
+	const { fallback } = await import('../auth/[...path]/+server.ts');
+	const call = (path: string, init: RequestInit) => {
+		const url = new URL(path, TEST_ORIGIN);
+		return fallback({ request: new Request(url, init), url, locals: { auth: harness.server, db: harness.db } } as never);
+	};
+	const big = new ReadableStream({
+		start(controller) {
+			for (let i = 0; i < 20; i++) controller.enqueue(new Uint8Array(8 * 1024));
+			controller.close();
+		}
+	});
+	expect((await call('/auth/oauth/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: big, duplex: 'half' } as RequestInit)).status).toBe(413);
+
+	const register = () =>
+		call('/auth/oauth/register', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json', 'cf-connecting-ip': '192.0.2.1' },
+			body: JSON.stringify({ client_name: 'Test', redirect_uris: [TEST_REDIRECT] })
+		});
+	for (let i = 0; i < 20; i++) expect((await register()).status).toBe(201);
+	const limited = await register();
+	expect(limited.status).toBe(429);
+	expect(limited.headers.get('access-control-allow-origin')).toBe('*');
+	expect(limited.headers.get('access-control-expose-headers')).toBe('retry-after');
+});

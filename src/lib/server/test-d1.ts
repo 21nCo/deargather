@@ -60,8 +60,12 @@ export async function migratedD1(pause?: { before: string; seed: (d1: D1Database
 			}
 		}
 	} as unknown as D1Database;
+	let seeded = false;
 	for (const f of migrations) {
-		if (pause && f.startsWith(pause.before)) await pause.seed(d1);
+		if (pause && !seeded && f.startsWith(pause.before)) {
+			seeded = true;
+			await pause.seed(d1);
+		}
 		sqlite.exec(readFileSync(`migrations/${f}`, 'utf8').replaceAll('--> statement-breakpoint', ''));
 	}
 	return d1;

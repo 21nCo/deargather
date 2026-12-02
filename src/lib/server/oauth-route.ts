@@ -29,9 +29,13 @@ export async function oauthRateLimit(request: Request, endpoint: string): Promis
 	if (!limit) return null;
 	const allowed = (await hit(env.DB, await limitKey(limit[0], ipBucket(request.headers.get('cf-connecting-ip'))), limit[1], 3600)).allowed;
 	if (allowed) return null;
+	// Readable by browser-based clients on other origins, Retry-After included.
 	return json(
 		{ error: 'slow_down', error_description: 'Too many requests. Try again later.' },
-		{ status: 429, headers: { 'retry-after': '600', 'cache-control': 'no-store' } }
+		{
+			status: 429,
+			headers: { 'retry-after': '600', 'cache-control': 'no-store', 'access-control-allow-origin': '*', 'access-control-expose-headers': 'retry-after' }
+		}
 	);
 }
 
@@ -101,6 +105,14 @@ export async function serveLegacyOAuth(event: RequestEvent): Promise<Response> {
 	const endpoint = oauthEndpoint(event.url.pathname);
 	if (!endpoint || (!Object.hasOwn(LIMITS, endpoint) && endpoint !== 'authorize')) return json({ error: 'not_found' }, { status: 404 });
 	if (endpoint === 'authorize' && event.request.method === 'GET') return serveAuthorize(event);
+	return serveOAuthEndpoint(event, endpoint);
+}
+
+/**
+ * Any other OAuth endpoint, on either path: DearGather's per-IP limit, then the provider at
+ * `/auth/oauth/<endpoint>` with the body read up to 64 KB.
+ */
+export async function serveOAuthEndpoint(event: RequestEvent, endpoint: string): Promise<Response> {
 	const limited = await oauthRateLimit(event.request, endpoint);
 	if (limited) return limited;
 	return withCors(await forward(event, `${OAUTH_BASE}/${endpoint}`), endpoint);

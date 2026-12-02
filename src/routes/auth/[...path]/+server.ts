@@ -1,7 +1,7 @@
 import { error, json, type RequestHandler } from '@sveltejs/kit';
 import { hit, ipBucket, limitKey, normalizeEmailKey, SIGN_IN_LIMITS, sweep } from '#lib/server/limits.ts';
 import { env } from 'cloudflare:workers';
-import { oauthEndpoint, oauthRateLimit, serveAuthorize, withCors } from '#lib/server/oauth-route.ts';
+import { oauthEndpoint, serveAuthorize, serveOAuthEndpoint, withCors } from '#lib/server/oauth-route.ts';
 
 const rateLimited = () =>
 	json(
@@ -59,11 +59,7 @@ export const fallback: RequestHandler = async (event) => {
 	// per-IP limits on registration, token and revocation requests.
 	const endpoint = path.startsWith('/auth/oauth/') ? oauthEndpoint(path) : undefined;
 	if (endpoint === 'authorize' && request.method === 'GET') return serveAuthorize(event);
-	if (endpoint) {
-		const limited = await oauthRateLimit(request, endpoint);
-		if (limited) return limited;
-		return withCors(await locals.auth.router.handle(request), endpoint);
-	}
+	if (endpoint) return serveOAuthEndpoint(event, endpoint);
 	if (path === '/auth/.well-known/oauth-authorization-server') return withCors(await locals.auth.router.handle(request), 'metadata');
 
 	return locals.auth.router.handle(request);
