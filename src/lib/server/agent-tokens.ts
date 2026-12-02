@@ -1,8 +1,10 @@
 /**
- * Credentials for the MCP server, stored as authfn API keys (hashed, with expiry and revocation):
- * - `token`: a personal token a host creates in the dashboard and pastes into an agent's config;
- * - `access` / `refresh`: OAuth tokens issued to a connected app (see ./oauth.ts), tied to a grant.
- * The kind is kept in the key's metadata.
+ * Personal agent tokens for the MCP server: authfn API keys (hashed, revocable) a host creates in
+ * the dashboard and pastes into an agent's config. Their metadata records `kind: 'token'`.
+ *
+ * Apps that connect with OAuth get their tokens from AuthFn's OAuth provider instead (./oauth.ts).
+ * Before that, OAuth access and refresh tokens were API keys of kind `access` / `refresh`; the
+ * cutover migration revoked them all, and they never authenticate here.
  */
 import { drizzleAdapter } from '@superfunctions/db/adapters/drizzle';
 import { authenticateApiKey, createApiKey, findApiKeyById, listApiKeysForUser, revokeApiKeyById } from 'authfn/core/api-keys';
@@ -18,7 +20,7 @@ export const MCP_SCOPE = 'deargather:mcp';
 
 export const TOKEN_PREFIX = 'dg_';
 
-export type KeyKind = 'token' | 'access' | 'refresh';
+export type KeyKind = 'token';
 
 type KeyConfig = Parameters<typeof createApiKey>[0];
 
@@ -61,7 +63,7 @@ export function clampBytes(text: string, max: number): string {
 export async function issueKey(
 	db: Db,
 	ownerId: string,
-	input: { name: string; kind: KeyKind; expiresAt?: Date; grantId?: string },
+	input: { name: string; kind: KeyKind; expiresAt?: Date },
 	now = new Date()
 ): Promise<IssuedKey> {
 	const created = await createApiKey(
@@ -71,7 +73,7 @@ export async function issueKey(
 			name: clampBytes(input.name, MAX_NAME_BYTES).trim() || 'AI agent',
 			scopes: [MCP_SCOPE],
 			// The name is repeated here so authenticating needs no second lookup.
-			metadata: { kind: input.kind, label: input.name, ...(input.grantId ? { grantId: input.grantId } : {}) },
+			metadata: { kind: input.kind, label: input.name },
 			expiresAt: input.expiresAt
 		},
 		{ now: () => now, secretPrefix: TOKEN_PREFIX }
@@ -129,12 +131,12 @@ export function revokeAgentToken(db: Db, ownerId: string, id: string): Promise<b
 }
 
 export interface Agent {
-	/** What rate limits count against: the personal token, or the app's grant. */
+	/** What rate limits count against: the personal token, or the connected app's grant. */
 	limitId: string;
 	ownerId: string;
 	/** Shown to the host (publish requests, emails). */
 	name: string;
-	/** Seconds since the epoch; only OAuth access tokens expire. */
+	/** Seconds since the epoch; only OAuth access tokens expire (personal tokens don't). */
 	expiresAt?: number;
 }
 
@@ -143,11 +145,10 @@ export interface KeySession {
 	ownerId: string;
 	name: string;
 	kind: KeyKind;
-	grantId?: string;
 	expiresAt?: Date;
 }
 
-/** The current key behind a secret (any kind), or undefined when unknown, revoked or expired. */
+/** The personal token behind a secret, or undefined when unknown, revoked, expired or of another kind. */
 export async function authenticateKey(db: Db, secret: string, now = new Date()): Promise<KeySession | undefined> {
 	if (!secret.startsWith(TOKEN_PREFIX) || secret.length > 200) return undefined;
 	let session;
@@ -160,25 +161,23 @@ export async function authenticateKey(db: Db, secret: string, now = new Date()):
 	}
 	if (!session || session.type !== 'api-key' || session.actorType !== 'user' || !session.scopes.includes(MCP_SCOPE)) return undefined;
 	const meta = session.metadata ?? {};
-	const kind = meta.kind;
-	if (kind !== 'token' && kind !== 'access' && kind !== 'refresh') return undefined;
+	// Only personal tokens: pre-cutover OAuth access and refresh keys never authenticate.
+	if (meta.kind !== 'token') return undefined;
 	return {
 		keyId: session.credential.id,
 		ownerId: session.actorId,
 		name: typeof meta.label === 'string' && meta.label ? meta.label : 'AI agent',
-		kind,
-		grantId: typeof meta.grantId === 'string' ? meta.grantId : undefined,
+		kind: 'token',
 		expiresAt: session.expiresAt
 	};
 }
 
-/** The agent behind a bearer secret for the MCP server: a personal token or an OAuth access token. */
+/** The agent behind a personal token for the MCP server. */
 export async function authenticateAgent(db: Db, secret: string, now = new Date()): Promise<Agent | undefined> {
 	const key = await authenticateKey(db, secret, now);
-	if (!key || key.kind === 'refresh') return undefined;
-	if (key.kind === 'access' && (!key.grantId || !key.expiresAt)) return undefined;
+	if (!key) return undefined;
 	return {
-		limitId: key.kind === 'access' ? `grant:${key.grantId}` : key.keyId,
+		limitId: key.keyId,
 		ownerId: key.ownerId,
 		name: key.name,
 		expiresAt: key.expiresAt ? Math.floor(key.expiresAt.getTime() / 1000) : undefined

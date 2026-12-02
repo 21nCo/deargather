@@ -1,6 +1,7 @@
 import { authfn, authFnPlugins } from 'authfn';
 import { authFnEmailOtpPlugin } from '@authfn/email-otp';
 import { authFnApiKeyPlugin } from '@authfn/api-keys';
+import { authFnOAuthProviderPlugin } from '@authfn/oauth-provider';
 
 /**
  * Side-effect-free auth declaration. The superfunctions CLI reads it to generate the
@@ -12,7 +13,8 @@ export const authApp = authfn({
 	cookie: { prefix: 'dg', sameSite: 'lax' },
 	// The emailed code proves control of the address, so "sign up" with an existing email signs in.
 	accountLinking: { otpSignUpExistingUser: true },
-	// Agent tokens and OAuth access tokens for the MCP server are authfn API keys (src/lib/server/agent-tokens.ts).
+	// MCP credentials: personal agent tokens are authfn API keys (src/lib/server/agent-tokens.ts);
+	// apps that connect with OAuth get tokens from the OAuth provider (src/lib/server/oauth.ts).
 	scopes: { deargather: ['mcp'] },
-	plugins: authFnPlugins(authFnEmailOtpPlugin(), authFnApiKeyPlugin({ secretPrefix: 'dg_' }))
+	plugins: authFnPlugins(authFnEmailOtpPlugin(), authFnApiKeyPlugin({ secretPrefix: 'dg_' }), authFnOAuthProviderPlugin())
 });

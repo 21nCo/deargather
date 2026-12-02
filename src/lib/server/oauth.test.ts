@@ -1,340 +1,223 @@
 import { generatePkcePair } from '@superfunctions/oauth-core';
-import { sql } from 'drizzle-orm';
-import { describe, expect, it, vi } from 'vitest';
-import { authenticateAgent, authenticateKey } from './agent-tokens.ts';
-import { getDb } from './db/client.ts';
-import { authorizationHandler, authorizeEndpoint, consentRequest, disconnectGrant, issueCode, listGrants, MAX_GRANTS, REFRESH_TOKEN_SECONDS } from './oauth.ts';
-import { createAgentToken } from './agent-tokens.ts';
-import { migratedD1 } from './test-d1.ts';
+import { describe, expect, it } from 'vitest';
+import { consentInfo, decide, disconnectApp, listConnectedApps, REDIRECT_POLICY, verifyMcpAccessToken } from './oauth.ts';
+import { oauthHarness, TEST_ORIGIN, TEST_REDIRECT } from './test-oauth.ts';
 
-const ORIGIN = 'https://deargather.co';
-const REDIRECT = 'https://claude.ai/api/mcp/auth_callback';
-
-async function setup() {
-	const d1 = await migratedD1();
-	const db = getDb(d1);
-	await d1
-		.prepare("INSERT INTO authfn_users (id, primary_email, created_at, updated_at) VALUES ('u1', 'a@example.com', 0, 0), ('u2', 'b@example.com', 0, 0)")
-		.bind()
-		.run();
-	const handle = authorizationHandler(db, ORIGIN);
-
-	const register = async (metadata: Record<string, unknown> = {}) => {
-		const res = await handle(
-			new Request(`${ORIGIN}/oauth/register`, {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({
-					client_name: 'Claude',
-					redirect_uris: [REDIRECT],
-					grant_types: ['authorization_code', 'refresh_token'],
-					response_types: ['code'],
-					token_endpoint_auth_method: 'none',
-					...metadata
-				})
-			})
-		);
-		return { status: res.status, body: (await res.json()) as Record<string, string> };
-	};
-
-	const token = async (params: Record<string, string>) => {
-		const res = await handle(
-			new Request(`${ORIGIN}/oauth/token`, {
-				method: 'POST',
-				headers: { 'content-type': 'application/x-www-form-urlencoded' },
-				body: new URLSearchParams(params)
-			})
-		);
-		return { status: res.status, body: (await res.json()) as Record<string, string> };
-	};
-
-	/** Register, authorize, approve as `owner` and exchange the code: what a client does to connect. */
-	const connect = async (owner = 'u1', registered?: Record<string, string>) => {
-		const client = registered ?? (await register()).body;
-		const pkce = generatePkcePair();
-		const query = new URLSearchParams({
-			response_type: 'code',
-			client_id: client.client_id,
-			redirect_uri: REDIRECT,
-			code_challenge: pkce.codeChallenge,
-			code_challenge_method: 'S256',
-			state: 'xyz',
-			scope: 'deargather:mcp',
-			resource: `${ORIGIN}/mcp`
-		});
-		const authorize = await authorizeEndpoint(db, ORIGIN, new URL(`${ORIGIN}/oauth/authorize?${query}`));
-		expect(authorize.status).toBe(302);
-		const consentUrl = new URL(authorize.headers.get('location')!);
-		expect(consentUrl.pathname).toBe('/oauth/consent');
-		const consent = await consentRequest(db, ORIGIN, consentUrl.searchParams);
-		if ('error' in consent) throw new Error(consent.error);
-		const code = await issueCode(db, owner, consent);
-		const tokens = await token({
-			grant_type: 'authorization_code',
-			code,
-			redirect_uri: REDIRECT,
-			client_id: client.client_id,
-			code_verifier: pkce.codeVerifier,
-			resource: `${ORIGIN}/mcp`
-		});
-		return { client, pkce, code, consent, tokens };
-	};
-
-	return { db, d1, handle, register, token, connect };
-}
-
-describe('OAuth for MCP clients', () => {
-	it('publishes metadata for the authorization server', async () => {
-		const { handle } = await setup();
-		const res = await handle(new Request(`${ORIGIN}/.well-known/oauth-authorization-server`));
-		const meta = (await res.json()) as Record<string, unknown>;
+describe('MCP OAuth on the AuthFn provider', () => {
+	it('publishes the provider metadata for this issuer', async () => {
+		const { call } = await oauthHarness();
+		const meta = (await (await call('/auth/.well-known/oauth-authorization-server')).json()) as Record<string, unknown>;
 		expect(meta).toMatchObject({
-			issuer: ORIGIN,
-			authorization_endpoint: `${ORIGIN}/oauth/authorize`,
-			token_endpoint: `${ORIGIN}/oauth/token`,
-			registration_endpoint: `${ORIGIN}/oauth/register`,
+			issuer: TEST_ORIGIN,
+			authorization_endpoint: `${TEST_ORIGIN}/auth/oauth/authorize`,
+			token_endpoint: `${TEST_ORIGIN}/auth/oauth/token`,
+			registration_endpoint: `${TEST_ORIGIN}/auth/oauth/register`,
+			revocation_endpoint: `${TEST_ORIGIN}/auth/oauth/revoke`,
+			scopes_supported: ['deargather:mcp'],
 			code_challenge_methods_supported: ['S256']
 		});
 	});
 
-	it('connects an app: register, consent, code, tokens', async () => {
-		const { db, connect } = await setup();
-		const { tokens, consent } = await connect();
+	it('connects an app: register, consent on DearGather’s page, code, tokens', async () => {
+		const { db, signIn, connect } = await oauthHarness();
+		const host = await signIn('host@example.com');
+		const { tokens, consent, consentUrl, redirectTo } = await connect(host);
+		expect(consentUrl.pathname).toBe('/oauth/consent');
 		expect(consent).toMatchObject({ name: 'Claude', redirectHost: 'claude.ai' });
+		expect(redirectTo.searchParams.get('state')).toBe('xyz');
+		expect(redirectTo.searchParams.get('iss')).toBe(TEST_ORIGIN);
 		expect(tokens.status).toBe(200);
 		expect(tokens.body).toMatchObject({ token_type: 'Bearer', expires_in: 3600, scope: 'deargather:mcp' });
-		const agent = await authenticateAgent(db, tokens.body.access_token);
-		expect(agent).toMatchObject({ ownerId: 'u1', name: 'Claude' });
-		expect(agent!.expiresAt).toBeGreaterThan(Date.now() / 1000);
-		// A refresh token isn't an access token.
-		expect(await authenticateAgent(db, tokens.body.refresh_token)).toBeUndefined();
-		expect(await listGrants(db, 'u1')).toHaveLength(1);
+		const info = await verifyMcpAccessToken(db, TEST_ORIGIN, tokens.body.access_token);
+		expect(info).toMatchObject({ userId: host.userId, resource: `${TEST_ORIGIN}/mcp`, scopes: ['deargather:mcp'] });
+		// A refresh token isn't an access token, and a token for this /mcp isn't for another server's.
+		expect(await verifyMcpAccessToken(db, TEST_ORIGIN, tokens.body.refresh_token)).toBeNull();
+		expect(await verifyMcpAccessToken(db, 'https://other.example', tokens.body.access_token)).toBeNull();
+		expect(await listConnectedApps(db, host.userId, TEST_ORIGIN)).toMatchObject([{ name: 'Claude' }]);
 	});
 
-	it('accepts a code once, from the app it was issued to, with the right verifier', async () => {
-		const { connect, token, register } = await setup();
-		const { client, pkce, code } = await connect();
-		const reuse = await token({
-			grant_type: 'authorization_code',
-			code,
-			redirect_uri: REDIRECT,
-			client_id: client.client_id,
-			code_verifier: pkce.codeVerifier
-		});
-		expect(reuse.body.error).toBe('invalid_grant');
-
-		// A code (already exchanged here) can't be redeemed by another app either.
-		const { body: other } = await register();
-		const { code: code2, pkce: pkce2 } = await connect();
-		const wrongClient = await token({
-			grant_type: 'authorization_code',
-			code: code2,
-			redirect_uri: REDIRECT,
-			client_id: other.client_id,
-			code_verifier: pkce2.codeVerifier
-		});
-		expect(wrongClient.body.error).toBe('invalid_grant');
-	});
-
-	it('rejects a wrong PKCE verifier', async () => {
-		const { db, register, token } = await setup();
+	it('sends a host who is not signed in to sign in, then back to the authorization request', async () => {
+		const { register, authorize, authorizeQuery } = await oauthHarness();
 		const { body: client } = await register();
-		const pkce = generatePkcePair();
-		const query = new URLSearchParams({
-			response_type: 'code',
-			client_id: client.client_id,
-			redirect_uri: REDIRECT,
-			code_challenge: pkce.codeChallenge,
-			code_challenge_method: 'S256',
-			state: 's'
-		});
-		const consentUrl = new URL((await authorizeEndpoint(db, ORIGIN, new URL(`${ORIGIN}/oauth/authorize?${query}`))).headers.get('location')!);
-		const consent = await consentRequest(db, ORIGIN, consentUrl.searchParams);
-		if ('error' in consent) throw new Error(consent.error);
-		const code = await issueCode(db, 'u1', consent);
-		const bad = await token({
-			grant_type: 'authorization_code',
-			code,
-			redirect_uri: REDIRECT,
-			client_id: client.client_id,
-			code_verifier: generatePkcePair().codeVerifier
-		});
-		expect(bad.body.error).toBe('invalid_grant');
+		const res = await authorize(authorizeQuery(client.client_id, generatePkcePair().codeChallenge));
+		expect(res.status).toBe(302);
+		const login = new URL(res.headers.get('location')!, TEST_ORIGIN);
+		expect(login.pathname).toBe('/login');
+		expect(login.searchParams.get('next')).toMatch(/^\/auth\/oauth\/authorize\?/);
 	});
 
-	it('refuses consent for a redirect the app did not register', async () => {
-		const { db, register } = await setup();
-		const { body: client } = await register();
-		const query = new URLSearchParams({
-			response_type: 'code',
-			client_id: client.client_id,
-			redirect_uri: 'https://evil.example/callback',
-			code_challenge: generatePkcePair().codeChallenge,
-			code_challenge_method: 'S256',
-			state: 's'
-		});
-		expect(await consentRequest(db, ORIGIN, query)).toHaveProperty('error');
-		query.set('redirect_uri', REDIRECT);
-		query.delete('state');
-		expect(await consentRequest(db, ORIGIN, query)).toHaveProperty('error');
+	it('refuses a replayed code, another app’s code, a wrong verifier and a different redirect', async () => {
+		const { db, signIn, connect, register, token, authorize, authorizeQuery, router } = await oauthHarness();
+		const host = await signIn('host@example.com');
+		const { client, pkce, code, tokens } = await connect(host);
+		const exchange = { grant_type: 'authorization_code', code, redirect_uri: TEST_REDIRECT, client_id: client.client_id, code_verifier: pkce.codeVerifier };
+		expect((await token(exchange)).body.error).toBe('invalid_grant');
+		// Replaying the code by the app it was issued to revokes the grant it produced.
+		expect(await verifyMcpAccessToken(db, TEST_ORIGIN, tokens.body.access_token)).toBeNull();
+
+		const other = (await register()).body;
+		for (const change of [{ client_id: other.client_id }, { code_verifier: generatePkcePair().codeVerifier }, { redirect_uri: 'https://claude.ai/other' }]) {
+			const fresh = generatePkcePair();
+			const res = await authorize(authorizeQuery(client.client_id, fresh.codeChallenge), host);
+			const consent = await consentInfo(router, TEST_ORIGIN, new URL(res.headers.get('location')!, TEST_ORIGIN).searchParams, host.cookie);
+			if ('error' in consent) throw new Error(consent.error);
+			const decided = await decide(router, TEST_ORIGIN, consent.params, 'approve', host);
+			if ('error' in decided) throw new Error(decided.error);
+			const freshCode = new URL(decided.redirectTo).searchParams.get('code')!;
+			const result = await token({ ...exchange, code: freshCode, code_verifier: fresh.codeVerifier, ...change });
+			expect(result.body.error, JSON.stringify(change)).toMatch(/^invalid_(grant|client)$/);
+		}
 	});
 
-	it('rotates refresh tokens; a used one stops working, and racing refreshes yield one winner', async () => {
-		const { db, connect, token } = await setup();
-		const { client, tokens } = await connect();
+	it('rotates refresh tokens; presenting a rotated one revokes the grant', async () => {
+		const { db, signIn, connect, token } = await oauthHarness();
+		const host = await signIn('host@example.com');
+		const { client, tokens } = await connect(host);
 		const refreshed = await token({ grant_type: 'refresh_token', refresh_token: tokens.body.refresh_token, client_id: client.client_id });
 		expect(refreshed.status).toBe(200);
 		expect(refreshed.body.refresh_token).not.toBe(tokens.body.refresh_token);
-		expect(await authenticateAgent(db, refreshed.body.access_token)).toBeDefined();
-		// The previous pair is revoked.
-		expect(await authenticateAgent(db, tokens.body.access_token)).toBeUndefined();
-		expect((await token({ grant_type: 'refresh_token', refresh_token: tokens.body.refresh_token, client_id: client.client_id })).body.error).toBe(
+		expect(await verifyMcpAccessToken(db, TEST_ORIGIN, refreshed.body.access_token)).not.toBeNull();
+		const reused = await token({ grant_type: 'refresh_token', refresh_token: tokens.body.refresh_token, client_id: client.client_id });
+		expect(reused.body.error).toBe('invalid_grant');
+		expect(await verifyMcpAccessToken(db, TEST_ORIGIN, refreshed.body.access_token)).toBeNull();
+		expect(await listConnectedApps(db, host.userId, TEST_ORIGIN)).toHaveLength(0);
+	});
+
+	it('disconnecting an app (dashboard or revocation endpoint) revokes its tokens; only its host can', async () => {
+		const { db, signIn, connect, token, call } = await oauthHarness();
+		const host = await signIn('host@example.com');
+		const other = await signIn('other@example.com');
+		const first = await connect(host);
+		const [app] = await listConnectedApps(db, host.userId, TEST_ORIGIN);
+		expect(await disconnectApp(db, other.userId, app.id)).toBe(false);
+		expect(await disconnectApp(db, host.userId, app.id)).toBe(true);
+		expect(await verifyMcpAccessToken(db, TEST_ORIGIN, first.tokens.body.access_token)).toBeNull();
+		expect((await token({ grant_type: 'refresh_token', refresh_token: first.tokens.body.refresh_token, client_id: first.client.client_id })).body.error).toBe(
 			'invalid_grant'
 		);
 
-		const race = await Promise.all(
-			Array.from({ length: 4 }, () => token({ grant_type: 'refresh_token', refresh_token: refreshed.body.refresh_token, client_id: client.client_id }))
-		);
-		const winners = race.filter((r) => r.status === 200);
-		expect(winners).toHaveLength(1);
-		expect(await authenticateAgent(db, winners[0].body.access_token)).toBeDefined();
-		for (const loser of race.filter((r) => r.status !== 200)) expect(loser.body.error).toBe('invalid_grant');
-		// One current access and refresh key remain.
-		const rows = await db.all<{ n: number }>(sql`SELECT count(*) AS n FROM authfn_api_keys WHERE revoked_at IS NULL`);
-		expect(Number(rows[0].n)).toBe(2);
-	});
-
-	it('refuses a refresh token presented by another app', async () => {
-		const { connect, token, register } = await setup();
-		const { tokens } = await connect();
-		const { body: other } = await register();
-		expect((await token({ grant_type: 'refresh_token', refresh_token: tokens.body.refresh_token, client_id: other.client_id })).body.error).toBe(
-			'invalid_grant'
-		);
-	});
-
-	it('disconnecting an app revokes its tokens', async () => {
-		const { db, connect, token } = await setup();
-		const { client, tokens } = await connect();
-		const [grant] = await listGrants(db, 'u1');
-		expect(await disconnectGrant(db, 'u2', grant.id)).toBe(false);
-		expect(await disconnectGrant(db, 'u1', grant.id)).toBe(true);
-		expect(await authenticateAgent(db, tokens.body.access_token)).toBeUndefined();
-		expect(await authenticateKey(db, tokens.body.refresh_token)).toBeUndefined();
-		expect((await token({ grant_type: 'refresh_token', refresh_token: tokens.body.refresh_token, client_id: client.client_id })).body.error).toBe(
-			'invalid_grant'
-		);
-	});
-
-	it('revoking a refresh token at the revocation endpoint disconnects the app', async () => {
-		const { db, connect, handle } = await setup();
-		const { client, tokens } = await connect();
-		const res = await handle(
-			new Request(`${ORIGIN}/oauth/revoke`, {
-				method: 'POST',
-				headers: { 'content-type': 'application/x-www-form-urlencoded' },
-				body: new URLSearchParams({ token: tokens.body.refresh_token, client_id: client.client_id })
-			})
-		);
+		const second = await connect(host);
+		const res = await call('/auth/oauth/revoke', {
+			method: 'POST',
+			headers: { 'content-type': 'application/x-www-form-urlencoded' },
+			body: new URLSearchParams({ token: second.tokens.body.refresh_token, client_id: second.client.client_id })
+		});
 		expect(res.status).toBe(200);
-		expect(await listGrants(db, 'u1')).toHaveLength(0);
-		expect(await authenticateAgent(db, tokens.body.access_token)).toBeUndefined();
+		expect(await listConnectedApps(db, host.userId, TEST_ORIGIN)).toHaveLength(0);
+		expect(await verifyMcpAccessToken(db, TEST_ORIGIN, second.tokens.body.access_token)).toBeNull();
 	});
 
-	it('limits how many apps a host can connect', async () => {
-		const { db, d1, connect } = await setup();
-		const now = Date.now();
-		for (let i = 0; i < MAX_GRANTS - 1; i++) {
-			await d1
-				.prepare(
-					'INSERT INTO oauth_grants (id, owner_id, client_id, client_name, refresh_key_id, access_key_id, created_at, refreshed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-				)
-				.bind(`g${i}`, 'u1', 'c', 'App', 'r', 'a', now, now)
-				.run();
-		}
-		expect((await connect()).tokens.status).toBe(200);
-		const over = await connect();
-		expect(over.tokens.body.error).toBe('invalid_grant');
-		expect(await listGrants(db, 'u1')).toHaveLength(MAX_GRANTS);
-		expect((await connect('u2')).tokens.status).toBe(200);
+	it('denying sends the app access_denied and issues no code', async () => {
+		const { db, signIn, register, authorize, authorizeQuery, router } = await oauthHarness();
+		const host = await signIn('host@example.com');
+		const { body: client } = await register();
+		const res = await authorize(authorizeQuery(client.client_id, generatePkcePair().codeChallenge), host);
+		const consent = await consentInfo(router, TEST_ORIGIN, new URL(res.headers.get('location')!, TEST_ORIGIN).searchParams, host.cookie);
+		if ('error' in consent) throw new Error(consent.error);
+		const decided = await decide(router, TEST_ORIGIN, consent.params, 'deny', host);
+		if ('error' in decided) throw new Error(decided.error);
+		const back = new URL(decided.redirectTo);
+		expect(back.searchParams.get('error')).toBe('access_denied');
+		expect(back.searchParams.get('code')).toBeNull();
+		expect(await listConnectedApps(db, host.userId, TEST_ORIGIN)).toHaveLength(0);
 	});
 
-	it('never redirects an invalid authorization request (no open redirect through registered URIs)', async () => {
-		const { db, register } = await setup();
-		const { body: client } = await register({ redirect_uris: ['https://evil.example/x'] });
-		for (const params of <Record<string, string>[]>[
-			{ response_type: 'code', client_id: client.client_id, redirect_uri: 'https://evil.example/x' },
-			{
-				response_type: 'token',
-				client_id: client.client_id,
-				redirect_uri: 'https://evil.example/x',
-				code_challenge: generatePkcePair().codeChallenge,
-				code_challenge_method: 'S256',
-				state: 's'
-			},
-			{ response_type: 'code', client_id: 'unknown', redirect_uri: 'https://evil.example/x' }
+	it('refuses a decision without the host’s CSRF token', async () => {
+		const { signIn, register, authorize, authorizeQuery, router } = await oauthHarness();
+		const host = await signIn('host@example.com');
+		const { body: client } = await register();
+		const res = await authorize(authorizeQuery(client.client_id, generatePkcePair().codeChallenge), host);
+		const consent = await consentInfo(router, TEST_ORIGIN, new URL(res.headers.get('location')!, TEST_ORIGIN).searchParams, host.cookie);
+		if ('error' in consent) throw new Error(consent.error);
+		expect(await decide(router, TEST_ORIGIN, consent.params, 'approve', { cookie: host.cookie, csrf: undefined })).toHaveProperty('error');
+		expect(await decide(router, TEST_ORIGIN, consent.params, 'approve', { cookie: host.cookie, csrf: 'not-the-token' })).toHaveProperty('error');
+	});
+
+	it('never redirects to an unregistered redirect URI or for an unknown app (no open redirect)', async () => {
+		const { signIn, register, authorize, authorizeQuery, router } = await oauthHarness();
+		const host = await signIn('host@example.com');
+		const { body: client } = await register();
+		for (const query of [
+			authorizeQuery(client.client_id, generatePkcePair().codeChallenge, 'https://evil.example/callback'),
+			authorizeQuery('unknown-client', generatePkcePair().codeChallenge)
 		]) {
-			const res = await authorizeEndpoint(db, ORIGIN, new URL(`${ORIGIN}/oauth/authorize?${new URLSearchParams(params)}`));
+			const res = await authorize(query, host);
 			expect(res.status).toBe(400);
 			expect(res.headers.get('location')).toBeNull();
-			expect(await res.text()).toMatch(/Can't connect/);
+			expect(await consentInfo(router, TEST_ORIGIN, query, host.cookie)).toHaveProperty('error');
 		}
+		// The consent page won't show a request the provider rejects, even for a registered app.
+		const noPkce = authorizeQuery(client.client_id, generatePkcePair().codeChallenge);
+		noPkce.delete('code_challenge');
+		expect(await consentInfo(router, TEST_ORIGIN, noPkce, host.cookie)).toHaveProperty('error');
 	});
 
-	it('accepts long names in any script', async () => {
-		const { db, register, connect } = await setup();
-		const telugu = 'తెలుగు'.repeat(20);
-		const created = await createAgentToken(db, 'u1', 'हिन्दी'.repeat(15));
-		expect(created.ok).toBe(true);
-		const { body: client } = await register({ client_name: telugu });
-		const { tokens } = await connect('u1', client);
-		expect(tokens.status).toBe(200);
-		expect((await listGrants(db, 'u1'))[0].clientName).toBe(telugu.slice(0, 60));
-		expect((await authenticateAgent(db, tokens.body.access_token))!.name).toBe(telugu.slice(0, 60));
-	});
+	describe('redirect policy', () => {
+		it('opts in exactly loopback localhost and the native editor schemes DearGather supported before', () => {
+			expect(REDIRECT_POLICY).toEqual({ allowLocalhostLoopback: true, allowedNativeSchemes: ['cursor', 'vscode', 'vscode-insiders', 'windsurf'] });
+		});
 
-	it("replaces an app's earlier grant when it reconnects, and drops grants whose refresh token expired", async () => {
-		const { db, d1, register, connect } = await setup();
-		const { body: client } = await register();
-		// Reconnects within the same millisecond still replace the earlier grant.
-		vi.useFakeTimers({ now: Date.now(), toFake: ['Date'] });
-		const first = await connect('u1', client);
-		const second = await connect('u1', client);
-		vi.useRealTimers();
-		expect(await listGrants(db, 'u1')).toHaveLength(1);
-		expect(await authenticateAgent(db, first.tokens.body.access_token)).toBeUndefined();
-		expect(await authenticateAgent(db, second.tokens.body.access_token)).toBeDefined();
+		it('accepts loopback and the supported native callbacks', async () => {
+			const { register } = await oauthHarness();
+			for (const uri of [
+				'http://localhost:51234/callback',
+				'http://localhost/callback',
+				'http://127.0.0.1:51234/callback',
+				'cursor://anysphere.cursor-mcp/oauth/callback',
+				'vscode://vscode.github-authentication/did-authenticate',
+				'vscode-insiders://vscode.github-authentication/did-authenticate',
+				'windsurf://codeium.windsurf/oauth/callback',
+				TEST_REDIRECT
+			]) {
+				const reg = await register({ redirect_uris: [uri] });
+				expect(reg.status, uri).toBe(201);
+			}
+		});
 
-		// Two reconnects at the same moment: exactly one grant survives, and its tokens work.
-		const [a, b] = await Promise.all([connect('u1', client), connect('u1', client)]);
-		const left = await listGrants(db, 'u1');
-		expect(left).toHaveLength(1);
-		const working = [await authenticateAgent(db, a.tokens.body.access_token), await authenticateAgent(db, b.tokens.body.access_token)].filter(Boolean);
-		expect(working).toHaveLength(1);
-		expect(await authenticateAgent(db, second.tokens.body.access_token)).toBeUndefined();
+		it('rejects every other redirect', async () => {
+			const { register } = await oauthHarness();
+			for (const uri of [
+				'http://example.com/callback',
+				'http://localhost.evil.example/cb',
+				'http://LOCALHOST:5000/cb',
+				'http://user@localhost:5000/cb',
+				'http://[::1]:5000/cb',
+				'javascript:alert(1)',
+				'data:text/html,hi',
+				'file:///etc/passwd',
+				'chrome-extension://abcdef/cb',
+				'com.example.app:/oauth/callback',
+				'myapp://callback',
+				'cursor://user@anysphere.cursor-mcp/cb',
+				'cursor://127.0.0.1/cb',
+				'vscode://host:8080/cb',
+				'https://claude.ai/cb#fragment'
+			]) {
+				const reg = await register({ redirect_uris: [uri] });
+				expect(reg.status, uri).toBe(400);
+				expect(reg.body.error, uri).toBe('invalid_redirect_uri');
+			}
+		});
 
-		const old = Date.now() - REFRESH_TOKEN_SECONDS * 1000 - 1000;
-		for (let i = 0; i < MAX_GRANTS; i++) {
-			await d1
-				.prepare(
-					'INSERT INTO oauth_grants (id, owner_id, client_id, client_name, refresh_key_id, access_key_id, created_at, refreshed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-				)
-				.bind(`dead${i}`, 'u1', `c${i}`, 'Old app', 'r', 'a', old, old)
-				.run();
-		}
-		expect(await listGrants(db, 'u1')).toHaveLength(1);
-		expect((await connect()).tokens.status).toBe(200);
-		expect(await listGrants(db, 'u1')).toHaveLength(2);
-	});
+		it('completes the flow back to a localhost and a native callback', async () => {
+			const { db, signIn, connect } = await oauthHarness();
+			const host = await signIn('host@example.com');
+			for (const uri of ['http://localhost:51234/callback', 'cursor://anysphere.cursor-mcp/oauth/callback']) {
+				const { tokens, redirectTo, consent } = await connect(host, { redirectUri: uri });
+				expect(redirectTo.toString().startsWith(`${uri}?`), uri).toBe(true);
+				expect(tokens.status, uri).toBe(200);
+				expect(await verifyMcpAccessToken(db, TEST_ORIGIN, tokens.body.access_token)).not.toBeNull();
+				expect(consent.redirectHost).toBe(new URL(uri).host);
+			}
+		});
 
-	it('accepts the localhost callbacks Claude Code and other local clients register', async () => {
-		const { register } = await setup();
-		for (const uri of ['http://localhost:51234/callback', 'http://127.0.0.1:51234/callback', 'cursor://anysphere.cursor-mcp/oauth/callback']) {
-			const reg = await register({ redirect_uris: [uri] });
-			expect(reg.status, uri).toBe(201);
-		}
-		for (const uri of ['http://example.com/callback', 'http://localhost.evil.example/cb', 'javascript:alert(1)']) {
-			expect((await register({ redirect_uris: [uri] })).status, uri).toBe(400);
-		}
+		it('matches a localhost callback byte for byte (no other port)', async () => {
+			const { signIn, register, authorize, authorizeQuery } = await oauthHarness();
+			const host = await signIn('host@example.com');
+			const { body: client } = await register({ redirect_uris: ['http://localhost:51234/callback'] });
+			const res = await authorize(authorizeQuery(client.client_id, generatePkcePair().codeChallenge, 'http://localhost:9999/callback'), host);
+			expect(res.status).toBe(400);
+			expect(res.headers.get('location')).toBeNull();
+		});
 	});
 });

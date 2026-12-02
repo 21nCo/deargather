@@ -1,12 +1,12 @@
 import { json, type RequestHandler } from '@sveltejs/kit';
-import { createOAuthResourceServerHandler } from '@mcpfn/auth';
+import { createAuthFnTokenAuthority, createOAuthResourceServerHandler } from '@mcpfn/auth';
 import { env } from 'cloudflare:workers';
 import { eq } from 'drizzle-orm';
-import { authenticateAgent, MCP_SCOPE, type Agent } from '#lib/server/agent-tokens.ts';
+import { authenticateAgent, MCP_SCOPE, TOKEN_PREFIX, type Agent } from '#lib/server/agent-tokens.ts';
 import { users } from '#lib/server/db/schema.ts';
 import { hit, limitKey } from '#lib/server/limits.ts';
 import { sendPublishRequestEmail } from '#lib/server/mail.ts';
-import { isLoopbackOrigin, mcpResource } from '#lib/server/oauth.ts';
+import { clientName, isLoopbackOrigin, mcpResource, verifyMcpAccessToken } from '#lib/server/oauth.ts';
 import { CONTEXT_KEY, mcpHandler } from '#lib/server/mcp/server.ts';
 import type { McpContext } from '#lib/server/mcp/tools.ts';
 
@@ -46,6 +46,9 @@ async function readLimited(request: Request, max: number): Promise<Uint8Array | 
 	return out;
 }
 
+/** Rejects a token the AuthFn OAuth provider doesn't report active for /mcp (answered 401 with a challenge). */
+class InvalidTokenError extends Error {}
+
 /** MCP over Streamable HTTP (@mcpfn/core). Agents authenticate with a host's personal token or an OAuth access token. */
 export const POST: RequestHandler = async ({ request, url, locals, fetch }) => {
 	// Browsers must not be able to drive this endpoint from other sites (DNS rebinding / CSRF).
@@ -55,6 +58,12 @@ export const POST: RequestHandler = async ({ request, url, locals, fetch }) => {
 	if (!db) return json({ error: 'Unavailable' }, { status: 503 });
 	const origin = env.PUBLIC_ORIGIN || url.origin;
 	const resource = mcpResource(origin);
+	// Access tokens from AuthFn's OAuth provider, checked against its tables on every request, so
+	// a disconnected app or revoked token stops working at once.
+	const oauthTokens = createAuthFnTokenAuthority({
+		issuer: origin,
+		verifyAccessToken: (token) => verifyMcpAccessToken(db, origin, token)
+	}).verifier(resource, { invalidTokenError: InvalidTokenError, allowInsecureLoopbackResource: isLoopbackOrigin(origin) });
 
 	const serve = createOAuthResourceServerHandler(
 		async (req, options) => {
@@ -140,9 +149,17 @@ export const POST: RequestHandler = async ({ request, url, locals, fetch }) => {
 			allowTokensWithoutExpiry: true,
 			verifier: {
 				async verifyAccessToken(token) {
-					const agent = await authenticateAgent(db, token);
-					if (!agent) throw new Error('Invalid token');
-					return { token, clientId: agent.limitId, scopes: [MCP_SCOPE], expiresAt: agent.expiresAt, resource: new URL(resource), extra: { agent } };
+					if (token.startsWith(TOKEN_PREFIX)) {
+						const agent = await authenticateAgent(db, token);
+						if (!agent) throw new InvalidTokenError('Invalid token');
+						return { token, clientId: agent.limitId, scopes: [MCP_SCOPE], expiresAt: agent.expiresAt, resource: new URL(resource), extra: { agent } };
+					}
+					const info = await oauthTokens.verifyAccessToken(token);
+					const ownerId = info.extra?.subject;
+					const grantId = info.extra?.grantId;
+					if (typeof ownerId !== 'string' || typeof grantId !== 'string') throw new InvalidTokenError('Invalid token');
+					const agent: Agent = { limitId: `grant:${grantId}`, ownerId, name: await clientName(db, info.clientId), expiresAt: info.expiresAt };
+					return { ...info, extra: { ...info.extra, agent } };
 				}
 			}
 		}

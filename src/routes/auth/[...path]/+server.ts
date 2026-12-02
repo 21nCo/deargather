@@ -1,6 +1,7 @@
 import { error, json, type RequestHandler } from '@sveltejs/kit';
 import { hit, ipBucket, limitKey, normalizeEmailKey, SIGN_IN_LIMITS, sweep } from '#lib/server/limits.ts';
 import { env } from 'cloudflare:workers';
+import { oauthEndpoint, oauthRateLimit, withCors } from '#lib/server/oauth-route.ts';
 
 const rateLimited = () =>
 	json(
@@ -52,6 +53,16 @@ export const fallback: RequestHandler = async ({ request, url, locals }) => {
 			if (!result.allowed) return rateLimited();
 		}
 	}
+
+	// The MCP OAuth provider (@authfn/oauth-provider, src/lib/server/oauth.ts) keeps DearGather's
+	// per-IP limits on registration, token and revocation requests.
+	const endpoint = path.startsWith('/auth/oauth/') ? oauthEndpoint(path) : undefined;
+	if (endpoint) {
+		const limited = await oauthRateLimit(request, endpoint);
+		if (limited) return limited;
+		return withCors(await locals.auth.router.handle(request), endpoint);
+	}
+	if (path === '/auth/.well-known/oauth-authorization-server') return withCors(await locals.auth.router.handle(request), 'metadata');
 
 	return locals.auth.router.handle(request);
 };

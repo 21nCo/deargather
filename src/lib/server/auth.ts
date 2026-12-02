@@ -3,6 +3,7 @@ import type { AuthFnServer } from 'authfn';
 import { authApp } from './auth-app.ts';
 import { getDb } from './db/client.ts';
 import { sendSignInEmail, type MailEnv } from './mail.ts';
+import { oauthProviderRuntime } from './oauth.ts';
 import { safeNext } from '../redirect.ts';
 
 export { safeNext };
@@ -33,6 +34,8 @@ export function getAuth(env: AuthEnv): AuthFnServer {
 		// (src/routes/auth/[...path]/+server.ts, src/lib/server/limits.ts). authfn's own limiter
 		// shares one counter across routes and needs per-request KV writes, so it stays off.
 		pluginRuntime: {
+			// MCP clients sign in through AuthFn's OAuth provider (src/lib/server/oauth.ts).
+			oauthProvider: oauthProviderRuntime(env.PUBLIC_ORIGIN),
 			emailOtp: {
 				challengeTtlSeconds: 600,
 				maxAttempts: 5,

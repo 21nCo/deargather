@@ -6,7 +6,7 @@
 export const isReadOnly = (value: string | undefined): boolean => value === '1';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
-const OAUTH_ENDPOINTS = new Set(['/oauth/register', '/oauth/token', '/oauth/revoke']);
+const OAUTH_ENDPOINTS = new Set(['/auth/oauth/register', '/auth/oauth/token', '/auth/oauth/revoke', '/oauth/register', '/oauth/token', '/oauth/revoke']);
 
 import { READ_ONLY_MESSAGE } from '../read-only-message.ts';
 
