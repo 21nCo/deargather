@@ -102,7 +102,9 @@ try {
       .split("--> statement-breakpoint")
       .map((sql) => sql.trim())
       .filter(Boolean);
-    await within(proxy.env.DB.batch(statements.map((sql) => proxy.env.DB.prepare(sql))), STEP_TIMEOUT_MS, `Migration ${file}`);
+    await within(proxy.env.DB.batch(statements.map((sql) => proxy.env.DB.prepare(sql))), STEP_TIMEOUT_MS, `Migration ${file}`).catch((error) => {
+      throw new Error(`Migration ${file} failed: ${error instanceof Error ? error.message : error}`);
+    });
   }
   running.splice(running.indexOf(proxy), 1);
   await within(proxy.dispose(), 20_000, "Stopping local D1");

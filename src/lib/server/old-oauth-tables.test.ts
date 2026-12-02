@@ -47,13 +47,20 @@ describe('migration 0012', () => {
 			oauth_codes: "INSERT INTO oauth_codes VALUES ('test-code-hash', 'test-client', 'test-host', 'http://localhost/cb', 'test-challenge', 'Test app', 0)",
 			oauth_grants: "INSERT INTO oauth_grants VALUES ('test-grant', 'test-host', 'test-client', 'Test app', 'test-refresh', 'test-access', 0, 0)"
 		};
+		let seeded: D1Database | undefined;
 		const migrate = migratedD1({
 			before: '0012',
 			async seed(d1) {
+				seeded = d1;
 				await recreateOldTables(d1);
 				await d1.prepare(rows[table]).run();
 			}
 		});
 		await expect(migrate).rejects.toThrow(/old_oauth_tables_empty/);
+		// Nothing was dropped: the old tables, their index and the row are still there. (D1 also rolls the whole file
+		// back, scratch table included; this harness runs migrations without a transaction, so it can't show that.)
+		expect((await remaining(seeded!)).filter((name) => name !== 'old_oauth_tables_check')).toEqual(['idx_oauth_grants_owner', ...OLD_TABLES]);
+		const { results } = await seeded!.prepare(`SELECT count(*) AS n FROM ${table}`).all<{ n: number }>();
+		expect(results[0].n).toBe(1);
 	});
 });
