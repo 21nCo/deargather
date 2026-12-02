@@ -131,7 +131,7 @@ export function revokeAgentToken(db: Db, ownerId: string, id: string): Promise<b
 }
 
 export interface Agent {
-	/** What rate limits count against: the personal token, or the connected app's grant. */
+	/** What rate limits count against: the personal token, or the connected app (host and client). */
 	limitId: string;
 	ownerId: string;
 	/** Shown to the host (publish requests, emails). */

@@ -158,7 +158,8 @@ export const POST: RequestHandler = async ({ request, url, locals, fetch }) => {
 					const ownerId = info.extra?.subject;
 					const grantId = info.extra?.grantId;
 					if (typeof ownerId !== 'string' || typeof grantId !== 'string') throw new InvalidTokenError('Invalid token');
-					const agent: Agent = { limitId: `grant:${grantId}`, ownerId, name: await clientName(db, info.clientId), expiresAt: info.expiresAt };
+					// One rate-limit bucket per connected app (host and client), however many grants it holds.
+					const agent: Agent = { limitId: `app:${ownerId}:${info.clientId}`, ownerId, name: await clientName(db, info.clientId), expiresAt: info.expiresAt };
 					return { ...info, extra: { ...info.extra, agent } };
 				}
 			}
