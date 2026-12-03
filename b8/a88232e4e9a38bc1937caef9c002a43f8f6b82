@@ -1,0 +1,22 @@
+scripts/smoke-worker.mjs
+  s_5d39ffcd4cebee::t_4e1bd4626cf181 156-163
+  s_5d39ffcd4cebee::t_f10cb693188ff3 26-32,40-42,54,75,86,88,103,110,116,118,154,164
+README.md
+  s_5d39ffcd4cebee::t_92097054368295 120
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b8a88232e4e9a38bc1937caef9c002a43f8f6b82",
+  "prompts": {},
+  "sessions": {
+    "s_5d39ffcd4cebee": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "02edcfb0-6f15-4be2-9f35-d61ed9a9e05c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Aravind Samala <samalaaravind02@gmail.com>"
+    }
+  }
+}

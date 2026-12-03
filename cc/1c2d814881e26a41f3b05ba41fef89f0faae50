@@ -1,0 +1,45 @@
+src/lib/invitation/edit.test.ts
+  s_6d0c1d78b400e1::t_385901fa08ceed 75-76
+src/lib/invitation/edit.ts
+  s_6d0c1d78b400e1::t_76058429d1833e 98,103
+src/lib/invitation/i18n.ts
+  s_6d0c1d78b400e1::t_49f5356d430a5a 27
+src/lib/invitation/share.ts
+  s_6d0c1d78b400e1::t_b91237f5142e8f 12-18,36-37
+src/lib/server/invitations.ts
+  s_6d0c1d78b400e1::t_8cd8a6a1cb6c5d 66-70
+src/lib/server/publishing.test.ts
+  s_6d0c1d78b400e1::t_ffea7aa4ebb925 70-74,84-87
+src/lib/server/server.test.ts
+  s_6d0c1d78b400e1::t_7097b45d353c3c 26-32
+src/lib/templates/cinematic/Cinematic.svelte
+  s_6d0c1d78b400e1::t_f058cc677af989 179
+src/lib/templates/floral/Floral.svelte
+  s_6d0c1d78b400e1::t_2ffc414369e7bb 149
+src/lib/templates/minimal/Minimal.svelte
+  s_6d0c1d78b400e1::t_b1c5809de9d0d0 125
+src/lib/templates/shared/view.svelte.ts
+  s_6d0c1d78b400e1::t_d2e549bcec2fb8 3,6,51-53
+src/lib/templates/templates.test.ts
+  s_6d0c1d78b400e1::t_9ae7ae0a7b7398 35,38,85,97
+src/lib/templates/traditional/Traditional.svelte
+  s_6d0c1d78b400e1::t_d1a8ef60d42fc9 141
+src/routes/dashboard/[id]/edit/+page.svelte
+  s_6d0c1d78b400e1::t_d492a0d04dbcc4 56,516,540
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cc1c2d814881e26a41f3b05ba41fef89f0faae50",
+  "prompts": {},
+  "sessions": {
+    "s_6d0c1d78b400e1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a232d5-aaa2-7521-bec5-d6e85cf11b16",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Aravind Samala <samalaaravind02@gmail.com>"
+    }
+  }
+}

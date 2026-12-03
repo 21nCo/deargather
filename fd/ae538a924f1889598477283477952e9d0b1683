@@ -1,0 +1,37 @@
+src/routes/dashboard/+page.svelte
+  s_6d0c1d78b400e1::t_d75b9d4b56cf43 7,24
+src/lib/invitation/time.ts
+  s_6d0c1d78b400e1::t_d75b9d4b56cf43 3-17,94-95,99-122,134,139,145
+src/lib/invitation/schema.ts
+  s_6d0c1d78b400e1::t_d75b9d4b56cf43 2
+src/routes/dashboard/[id]/rsvps/+page.svelte
+  s_6d0c1d78b400e1::t_d75b9d4b56cf43 5,23
+src/lib/invitation/invitation.test.ts
+  s_6d0c1d78b400e1::t_2a1dc493f51041 1,3,121-132,152-161
+  s_6d0c1d78b400e1::t_daf98b484bd6fa 162
+src/routes/dashboard/[id]/edit/+page.svelte
+  s_6d0c1d78b400e1::t_732906bd7b5c9a 42,368-389,392,394,397,399,401-402,406-409,694
+  s_6d0c1d78b400e1::t_12d8162ebda88d 403-405
+src/lib/invitation/components/EventTime.svelte
+  s_6d0c1d78b400e1::t_d75b9d4b56cf43 4,16
+src/routes/dashboard/[id]/+page.svelte
+  s_6d0c1d78b400e1::t_d75b9d4b56cf43 5,49
+src/routes/dashboard/[id]/edit/editor.test.ts
+  s_6d0c1d78b400e1::t_2a1dc493f51041 6,11,37-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fdae538a924f1889598477283477952e9d0b1683",
+  "prompts": {},
+  "sessions": {
+    "s_6d0c1d78b400e1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a232d5-aaa2-7521-bec5-d6e85cf11b16",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Aravind Samala <samalaaravind02@gmail.com>"
+    }
+  }
+}

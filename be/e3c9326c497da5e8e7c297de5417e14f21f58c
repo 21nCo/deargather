@@ -1,0 +1,21 @@
+src/routes/[slug]/rsvp/phone.test.ts
+  s_6d0c1d78b400e1::t_bc68a9c3f74979 44-51
+src/routes/dashboard/[id]/+page.server.ts
+  s_6d0c1d78b400e1::t_12774c11a55b8f 57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bee3c9326c497da5e8e7c297de5417e14f21f58c",
+  "prompts": {},
+  "sessions": {
+    "s_6d0c1d78b400e1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a232d5-aaa2-7521-bec5-d6e85cf11b16",
+        "model": "unknown"
+      },
+      "human_author": "Aravind Samala <samalaaravind02@gmail.com>"
+    }
+  }
+}
