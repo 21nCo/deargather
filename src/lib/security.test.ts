@@ -50,6 +50,7 @@ describe('/security disclosure policy', () => {
 			'postmortem within {POSTMORTEM_DAYS} days of any incident that affects users',
 			'In scope: deargather.co and the code in 21nCo/deargather.',
 			'Test only against invitations and accounts you own',
+			"Don't run denial-of-service tests or send spam.",
 			'Out of scope: third-party services we use, and social engineering.',
 			'Safe harbour'
 		]) {

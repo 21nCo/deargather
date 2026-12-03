@@ -40,7 +40,7 @@
 		<h2 class={heading}>Scope</h2>
 		<p class={body}>
 			In scope: deargather.co and the code in 21nCo/deargather. Test only against invitations and accounts you own, and stop and report as
-			soon as you reach data that isn't yours. Out of scope: third-party services we use, and social engineering.
+			soon as you reach data that isn't yours. Don't run denial-of-service tests or send spam. Out of scope: third-party services we use, and social engineering.
 		</p>
 
 		<h2 class={heading}>Safe harbour</h2>
