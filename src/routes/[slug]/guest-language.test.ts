@@ -1,6 +1,7 @@
 import { render } from 'svelte/server';
 import { expect, it, vi } from 'vitest';
 import { SEED_INVITATIONS } from '#lib/server/seed.ts';
+import { TEST_SITE_KEY } from '#lib/server/turnstile.ts';
 import GuestPage from './+page.svelte';
 import type { PageData } from './$types';
 
@@ -16,7 +17,7 @@ const data: PageData = {
 	requestedLang: null,
 	skipGate: true,
 	ogVersion: 'test',
-	turnstileSiteKey: undefined,
+	turnstileSiteKey: TEST_SITE_KEY,
 	noindex: false
 };
 
