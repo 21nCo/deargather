@@ -1,0 +1,69 @@
+SECURITY.md
+  s_535c7a0f3ea7cd::t_579d9144669021 5-6
+src/app.d.ts
+  s_b279a0f1e2db62::t_b9947dfad133b0 6-8
+src/lib/security.test.ts
+  s_535c7a0f3ea7cd::t_1174552cb67a36 1-67
+src/lib/security.ts
+  s_c3520ac7222e82::t_6a7758ae12b4aa 1-25
+src/lib/server/slugs.ts
+  s_8c780f3dd20586::t_f929a15a42ec69 26
+src/lib/ui/SiteFooter.svelte
+  s_c3520ac7222e82::t_4898c1fb8f1e22 1-7
+src/routes/+page.svelte
+  s_c3520ac7222e82::t_3c1a0961afcc31 9,129-130
+src/routes/.well-known/security.txt/+server.ts
+  s_9b2195727c0d0d::t_a23209642fb2f9 1-11
+src/routes/security/+page.svelte
+  s_c3520ac7222e82::t_b5e5d4de8c9b07 1-62
+vite.config.ts
+  s_c3520ac7222e82::t_48f534a83fae3e 7-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "088b88d0cade951554bca5b32b2b8b6d653235c4",
+  "prompts": {},
+  "sessions": {
+    "s_535c7a0f3ea7cd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23cb5-ac98-7f33-b3c2-50119181e60c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    },
+    "s_8c780f3dd20586": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23cb1-372f-7683-ba35-a18f61c28083",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    },
+    "s_9b2195727c0d0d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23cd8-208a-7903-902c-62fabce7ba99",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    },
+    "s_b279a0f1e2db62": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4152545c-504e-4181-a06c-f5e96b804d39",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    },
+    "s_c3520ac7222e82": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23ca5-2421-7c92-bd10-a3c2fa5d3db3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
