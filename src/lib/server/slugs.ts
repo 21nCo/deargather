@@ -23,6 +23,7 @@ export const RESERVED_SLUGS = new Set([
 	'pricing',
 	'privacy',
 	'rsvp',
+	'security',
 	'seed',
 	'settings',
 	'signin',

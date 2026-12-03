@@ -104,6 +104,8 @@ DearGather runs on one Cloudflare Worker. To run your own copy (under your own n
 
 The link-preview image (`/<slug>/og.png`) needs the Workers Paid plan's CPU time. Sign-in codes go out through Cloudflare Email Service: check its current [plan limits](https://developers.cloudflare.com/email-service/), since on the free plan it may deliver only to verified addresses, which is enough for private testing but not for other hosts. `TURNSTILE_SECRET` is the only secret.
 
+`/security` and `/.well-known/security.txt` name security@21n.co, the DearGather maintainers, and the page's scope names deargather.co. If your copy needs its own policy, change the contact and commitments in `src/lib/security.ts`, the scope in `src/routes/security/+page.svelte`, and the expectations in `src/lib/security.test.ts`, which pin the hosted policy. Top-level routes can't be invitation links (`RESERVED_SLUGS` in `src/lib/server/slugs.ts`), so when an upgrade adds one, check first that none of your invitations already uses it, since the new route would take over that link. For the `/security` route: `npx wrangler d1 execute DB --remote --env <env> --command "SELECT slug FROM invitations WHERE slug = 'security'"` lists any invitation that already uses the link. If it returns a row, stop: change that invitation's link in the dashboard and run the query again. Upgrade only once it returns no rows.
+
 ## Deploying deargather.co
 
 The maintainers deploy deargather.co by hand from the `dev` and `production` environments in `wrangler.jsonc`; each environment's `routes` say which hostnames it serves. CI only runs the checks.
@@ -114,6 +116,8 @@ pnpm deploy:dev     # check env.dev can't serve a production host, then build + 
 pnpm db:migrate:prod # migrations first, except for 0012 on an environment still running a Worker from before 0011 (below)
 pnpm deploy:prod    # build + smoke:worker + wrangler deploy --env production
 ```
+
+Before deploying a change that adds a top-level route (one that joins `RESERVED_SLUGS`), run the existing-link check from [Self-hosting](#self-hosting) against that environment's D1 (`deargather-dev` with `--env dev`, `deargather` with `--env production`) and change any invitation it lists first.
 
 Migrations normally go first. Migration 0012 is the exception on any environment that still runs a Worker from before 0011 (production after the December 2026 rollback, or dev if it was rolled back the same way): there, deploy the new Worker first and apply 0012 after it, because the older Worker reads the tables 0012 drops.
 
