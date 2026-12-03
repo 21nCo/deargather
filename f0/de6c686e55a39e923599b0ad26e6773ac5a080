@@ -1,0 +1,21 @@
+README.md
+  s_b279a0f1e2db62::t_78bddc5cc3ed70 107
+SECURITY.md
+  s_b279a0f1e2db62::t_a41ee42889384a 17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f0de6c686e55a39e923599b0ad26e6773ac5a080",
+  "prompts": {},
+  "sessions": {
+    "s_b279a0f1e2db62": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4152545c-504e-4181-a06c-f5e96b804d39",
+        "model": "unknown"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
