@@ -1,0 +1,25 @@
+scripts/smoke-worker.mjs
+  s_eee63374ffb4cf::t_c79bbe56e2dfaa 56,94,109,123,129,139,151,154,158,160,170,175-180,187
+scripts/smoke-worker-check.mjs
+  s_eee63374ffb4cf::t_c79bbe56e2dfaa 37-38,45-49
+.github/workflows/ci.yml
+  s_eee63374ffb4cf::t_c79bbe56e2dfaa 26
+scripts/fixtures/smoke-wrangler.mjs
+  s_eee63374ffb4cf::t_c79bbe56e2dfaa 10-11,18-24,31,34,41,53-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b110025a25dd151624ad5d3871a9f35b02447c1f",
+  "prompts": {},
+  "sessions": {
+    "s_eee63374ffb4cf": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239db-f4ab-70e2-b32a-b3bfd65f97c7",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
