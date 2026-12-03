@@ -1,0 +1,21 @@
+scripts/fixtures/smoke-wrangler.mjs
+  s_eee63374ffb4cf::t_c5dda8c0966371 50,52,56-59
+scripts/smoke-worker-check.mjs
+  s_eee63374ffb4cf::t_c5dda8c0966371 57-58,66-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "827f5ffad2c6ea505598289e0b01c2ffb07aeceb",
+  "prompts": {},
+  "sessions": {
+    "s_eee63374ffb4cf": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239db-f4ab-70e2-b32a-b3bfd65f97c7",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
