@@ -32,7 +32,6 @@ function smoke(t, scenario) {
 for (const [scenario, code, stdout] of [
   ["success", 0, /ok\s+\/login 200/],
   ["bad-page", 1, /FAIL \/login 500/],
-  ["worker-ready-timeout", 1, /dispose Worker/],
   ["interrupt-start", 1, /dispose D1/],
   ["interrupt-dispose", 1, /dispose D1/],
   ["interrupt-worker-dispose", 1, /dispose Worker/]
@@ -55,7 +54,8 @@ for (const [scenario, error, disposals] of [
   ["d1-start-timeout", /Starting local D1 took over/, 0],
   ["d1-stop-timeout", /Stopping local D1 took over/, 1],
   ["d1-stop-failure", /synthetic stop failure/, 1],
-  ["worker-start-timeout", /Starting the Worker took over/, 1]
+  ["worker-start-timeout", /Starting the Worker took over/, 1],
+  ["worker-ready-timeout", /Stopping the Worker took over/, 1]
 ]) {
   test(`${scenario} preserves the state with an unconfirmed stop`, (t) => {
     const child = smoke(t, scenario);
@@ -63,6 +63,10 @@ for (const [scenario, error, disposals] of [
     assert.match(child.stderr, error);
     assert.match(child.stderr, /Could not confirm wrangler stopped/);
     assert.equal((child.stdout.match(/dispose D1/g) ?? []).length, disposals);
+    if (scenario === "worker-ready-timeout") {
+      assert.match(child.stderr, /Starting the Worker took over/);
+      assert.equal(child.stdout.match(/dispose Worker/g)?.length, 1);
+    }
     assert.equal(child.state.length, 1);
     assert.equal(readFileSync(join(child.tmp, child.state[0], "v3", "fixture-state"), "utf8"), "synthetic D1 state");
   });
