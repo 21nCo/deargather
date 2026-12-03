@@ -62,18 +62,23 @@ it.each(TEMPLATE_IDS)('%s has a readable heading when names are missing', (templ
 	expect(hero).not.toContain('aria-label="and"');
 });
 
-it.each(['wedding', 'engagement'] as const)('uses a standalone heading for a %s without names', (occasion) => {
+it.each([
+	['wedding', 'en', 'You are invited to celebrate'],
+	['engagement', 'en', 'You are invited to celebrate'],
+	['celebration', 'es', 'Te invitamos a celebrar']
+] as const)('uses a standalone %s heading in %s without names', (occasion, lang, heading) => {
 	const { body } = render(templateComponent('minimal'), {
 		props: {
 			content: { ...sample.content, occasion, hosts: { partner1: { name: {} } } },
 			design: { template: 'minimal', animations: 'none' },
-			lang: 'en', slug: sample.slug, skipGate: true, hideLanguageSwitch: true
+			lang, slug: sample.slug, skipGate: true, hideLanguageSwitch: true
 		}
 	});
-	expect(body).toMatch(/<h1[^>]*>You are invited to celebrate<\/h1>/);
+	expect(body).toMatch(new RegExp(`<h1[^>]*>${heading}</h1>`));
 });
 
 it.each([
+	['es', 'A quién celebramos'],
 	['hi', 'जिनके लिए यह जश्न है'],
 	['te', 'ఈ వేడుక ఎవరి కోసం']
 ] as const)('localizes the celebration people heading in %s', (lang, heading) => {
@@ -85,6 +90,7 @@ it.each([
 		}
 	});
 	expect(body.match(/<h2 id="mn-couple"[^>]*>([^<]*)<\/h2>/)?.[1]).toBe(heading);
+	if (lang === 'es') expect(body).toContain('Te invitamos a celebrar con');
 });
 
 it('renders the US wedding sample in Minimal', () => {

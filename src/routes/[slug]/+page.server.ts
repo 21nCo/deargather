@@ -30,6 +30,7 @@ export const load: PageServerLoad = async ({ params, url, setHeaders, locals }) 
 		title: invitation.title,
 		design: invitation.design,
 		content,
+		requestedLang: url.searchParams.get('lang'),
 		skipGate: url.searchParams.get('gate') === '0',
 		ogVersion: ogVersion(content, invitation.design),
 		turnstileSiteKey: env?.TURNSTILE_SITE_KEY,

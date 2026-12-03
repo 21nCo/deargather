@@ -38,7 +38,7 @@ export const UI = {
 	youAreInvitedBabyShower: { en: 'Please join us for a baby shower honoring', es: 'Acompáñanos al baby shower de' },
 	youAreInvitedBridalShower: { en: 'Please join us for a bridal shower honoring', es: 'Acompáñanos a la despedida de soltera de' },
 	youAreInvitedGraduation: { en: 'Join us to celebrate the graduation of', es: 'Ven a celebrar la graduación de' },
-	youAreInvitedCelebration: { en: 'You are invited to celebrate', hi: 'आप सादर आमंत्रित हैं', te: 'మీకు సాదర ఆహ్వానం', es: 'Te invitamos a celebrar' },
+	youAreInvitedCelebration: { en: 'You are invited to celebrate', hi: 'आप सादर आमंत्रित हैं', te: 'మీకు సాదర ఆహ్వానం', es: 'Te invitamos a celebrar con' },
 	families: { en: 'The Families', hi: 'परिवार', te: 'కుటుంబాలు', es: 'Las familias' },
 	withBlessings: { en: 'With the blessings of', hi: 'के आशीर्वाद से', te: 'ఆశీస్సులతో', es: 'Con la bendición de' },
 	celebratedPeople: {
@@ -69,7 +69,7 @@ export const UI = {
 	previous: { en: 'Previous', hi: 'पिछला', te: 'మునుపటి', es: 'Anterior' },
 	next: { en: 'Next', hi: 'अगला', te: 'తదుపరి', es: 'Siguiente' },
 	rsvp: { en: 'RSVP', hi: 'उत्तर दें', te: 'స్పందించండి', es: 'Confirmar asistencia' },
-	rsvpBy: { en: 'Kindly respond by', hi: 'कृपया उत्तर दें', te: 'దయచేసి స్పందించండి', es: 'Confirma tu asistencia antes del' },
+	rsvpBy: { en: 'Kindly respond by', hi: 'कृपया उत्तर दें', te: 'దయచేసి స్పందించండి', es: 'Responde a más tardar el' },
 	rsvpTitle: { en: 'Will you join us?', hi: 'क्या आप शामिल होंगे?', te: 'మీరు వస్తారా?', es: '¿Nos acompañas?' },
 	rsvpName: { en: 'Your name', hi: 'आपका नाम', te: 'మీ పేరు', es: 'Tu nombre' },
 	rsvpPhone: { en: 'Phone number', hi: 'फ़ोन नंबर', te: 'ఫోన్ నంబర్', es: 'Número de teléfono' },
@@ -161,7 +161,8 @@ export const UI = {
 	graduationWithoutName: { en: 'Join us for a graduation celebration', es: 'Acompáñanos a celebrar una graduación' },
 	invitedTitle: { en: "You're invited", es: 'Te invitamos' },
 	and: { en: 'and', es: 'y' },
-	madeWith: { en: 'Made with DearGather', es: 'Creado con DearGather' }
+	madeWith: { en: 'Made with DearGather', es: 'Creado con DearGather' },
+	celebrationWithoutName: { en: 'You are invited to celebrate', hi: 'आप सादर आमंत्रित हैं', te: 'మీకు సాదర ఆహ్వానం', es: 'Te invitamos a celebrar' }
 } satisfies Record<string, Partial<Record<Lang, string>> & { en: string; es: string }>;
 
 export type UiKey = keyof typeof UI;

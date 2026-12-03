@@ -15,7 +15,7 @@
 	onMount(() => {
 		preferred = navigator.languages?.length ? navigator.languages : [navigator.language];
 	});
-	const lang = $derived(guestLanguage(c.languages, page.url.searchParams.get('lang'), preferred));
+	const lang = $derived(guestLanguage(c.languages, data.requestedLang, preferred));
 	const title = $derived(`${data.title} · ${ui('invitedTitle', lang)}`);
 	const description = $derived(
 		[tx(c.welcome, lang, c.languages.default), formatEventDate(mainEvent(c), c.timezone, locale(lang, c.region))]

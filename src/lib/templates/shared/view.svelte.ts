@@ -51,7 +51,7 @@ export class InvitationView {
 	occasionLine = $derived(
 		this.hasNames
 			? occasionHeading(this.c.occasion, this.lang)
-			: occasionHeadingWithoutName(this.c.occasion, this.lang) ?? ui('youAreInvitedCelebration', this.lang)
+			: occasionHeadingWithoutName(this.c.occasion, this.lang) ?? ui('celebrationWithoutName', this.lang)
 	);
 	peopleHeading = $derived(ui(isCoupleOccasion(this.c.occasion) ? 'theCouple' : 'celebratedPeople', this.lang));
 
