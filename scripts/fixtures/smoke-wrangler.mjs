@@ -47,12 +47,16 @@ export async function getPlatformProxy({ persist: { path } }) {
 export async function unstable_startWorker() {
   console.log("start Worker");
   if (scenario === "worker-start-timeout") return never;
+  const ready = scenario === "worker-ready-timeout" ? never : Promise.resolve();
   return {
-    ready: scenario === "worker-ready-timeout" ? never : Promise.resolve(),
+    ready,
     url: "http://127.0.0.1",
     dispose() {
       console.log("dispose Worker");
-      if (scenario === "interrupt-worker-dispose") return interrupt("SIGTERM");
+      // Wrangler waits for proxy readiness before teardown.
+      return ready.then(() => {
+        if (scenario === "interrupt-worker-dispose") return interrupt("SIGTERM");
+      });
     }
   };
 }
