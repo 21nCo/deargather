@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DISCLOSURE_DAYS, POSTMORTEM_DAYS, SECURITY_CONTACT, SECURITY_TXT_EXPIRES, securityOrigin, securityTxt } from './security.ts';
+import { DISCLOSURE_DAYS, POSTMORTEM_DAYS, SECURITY_CONTACT, SECURITY_TXT_EXPIRES, securityTxt } from './security.ts';
 import { RESERVED_SLUGS } from './server/slugs.ts';
 import { GET as wellKnown } from '../routes/.well-known/security.txt/+server.ts';
 import landingSource from '../routes/+page.svelte?raw';
@@ -36,11 +36,16 @@ describe('security.txt (RFC 9116)', () => {
 		expect(await response.text()).toBe(securityTxt('https://deargather.co'));
 	});
 
-	it('names https URIs even when fetched over plain http, except on local hosts', () => {
-		expect(securityOrigin(new URL('http://deargather.co/.well-known/security.txt'))).toBe('https://deargather.co');
-		expect(securityOrigin(new URL('https://deargather.21n.dev/.well-known/security.txt'))).toBe('https://deargather.21n.dev');
-		expect(securityOrigin(new URL('http://localhost:5173/.well-known/security.txt'))).toBe('http://localhost:5173');
-		expect(securityOrigin(new URL('http://127.0.0.1:4173/.well-known/security.txt'))).toBe('http://127.0.0.1:4173');
+	it('redirects plain http to https, except on local hosts', async () => {
+		const get = (href: string) => wellKnown({ url: new URL(href) } as never) as Promise<Response>;
+		const insecure = await get('http://deargather.co/.well-known/security.txt');
+		expect(insecure.status).toBe(308);
+		expect(insecure.headers.get('location')).toBe('https://deargather.co/.well-known/security.txt');
+		for (const local of ['http://localhost:5173', 'http://127.0.0.1:4173', 'http://[::1]:5173']) {
+			const response = await get(`${local}/.well-known/security.txt`);
+			expect(response.status).toBe(200);
+			expect(await response.text()).toBe(securityTxt(local));
+		}
 	});
 });
 

@@ -15,11 +15,11 @@ export const SECURITY_TXT_EXPIRES = __SECURITY_TXT_EXPIRES__;
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 /**
- * The origin security.txt names for a request. RFC 9116 wants its URIs on https, and a plain-http request (the
- * hosts don't all redirect it) must still advertise the https policy; local development keeps its own origin.
+ * Where a plain-http request for security.txt goes instead: RFC 9116 wants the file served over https, and the hosts
+ * don't all redirect http themselves. Undefined for https and for local development.
  */
-export function securityOrigin(url: URL): string {
-	return url.protocol === 'http:' && !LOCAL_HOSTS.has(url.hostname) ? `https://${url.host}` : url.origin;
+export function httpsLocation(url: URL): string | undefined {
+	return url.protocol === 'http:' && !LOCAL_HOSTS.has(url.hostname) ? `https://${url.host}${url.pathname}` : undefined;
 }
 
 /** The RFC 9116 security.txt body for the site at `origin` (no trailing slash). */
