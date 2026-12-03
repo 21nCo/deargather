@@ -1,0 +1,144 @@
+import { beforeEach, expect, it, vi } from 'vitest';
+import { getDb } from '#lib/server/db/client.ts';
+import { rsvps } from '#lib/server/db/app-schema.ts';
+import { users } from '#lib/server/db/generated/authfn-schema.ts';
+import { createInvitation, publishInvitation } from '#lib/server/invitations.ts';
+import { migratedD1 } from '#lib/server/test-d1.ts';
+import { GET } from './+server.ts';
+
+const worker = vi.hoisted(() => {
+	const platform = { env: { MEDIA: { get: vi.fn(), list: vi.fn() } } };
+	(globalThis as Record<string, unknown>).__sveltekit_cloudflare_platform = platform;
+	return platform;
+});
+const bucket = worker.env.MEDIA;
+
+const alice = 'test-host-alice';
+const bob = 'test-host-bob';
+const date = new Date('2027-02-13T10:00:00Z');
+let db: ReturnType<typeof getDb>;
+let ownedId: string;
+let secondId: string;
+let otherId: string;
+
+beforeEach(async () => {
+	vi.resetAllMocks();
+	db = getDb(await migratedD1());
+	await db.insert(users).values([alice, bob].map((id) => ({
+		id, primaryEmail: `${id}@example.test`, createdAt: date, updatedAt: date,
+		metadata: { internal: 'test-internal-account-data' }
+	}))).run();
+	const create = (actorId: string, partner1: string) =>
+		createInvitation(db, actorId, { partner1, partner2: '', date: '2027-02-13' });
+	ownedId = (await create(alice, 'Avery')).id;
+	secondId = (await create(alice, 'Sam')).id;
+	otherId = (await create(bob, 'Jordan')).id;
+	await publishInvitation(db, ownedId, alice);
+	await db.insert(rsvps).values([
+		{ id: 'test-owned-reply', invitationId: ownedId, name: 'Morgan' },
+		{ id: 'test-other-reply', invitationId: otherId, name: 'Taylor' }
+	].map((reply) => ({
+		...reply, phone: '+12025550123', events: { wedding: 2, 'old-event': 1 },
+		editTokenHash: 'test-edit-token-hash', createdAt: date, updatedAt: date
+	}))).run();
+});
+
+function download(id: string, query = '', actorId = alice, type: string | null = 'session') {
+	const url = new URL(`https://example.test/dashboard/${id}/rsvps.csv${query}`);
+	return GET({
+		url, params: { id }, locals: {
+			db, getSession: async () => type ? { type, actorId, subject: { email: 'session@example.test' } } : null
+		}
+	} as Parameters<typeof GET>[0]);
+}
+
+const mediaKey = (id: string, digit: string) => `inv/${id}/${digit.repeat(32)}.png`;
+const mediaQuery = (key: string) => `?${new URLSearchParams({ export: 'media', key })}`;
+
+it('exports the signed-in account fields and links only to its invitations', async () => {
+	const response = await download(ownedId, `?export=account&owner=${bob}`);
+	expect(response.headers.get('cache-control')).toBe('private, no-store');
+	expect(response.headers.get('content-disposition')).toBe('attachment; filename="deargather-account.json"');
+	const body = await response.json() as { account: unknown; invitations: unknown[] };
+	expect(body.account).toEqual({
+		id: alice, email: `${alice}@example.test`, emailVerifiedAt: null,
+		createdAt: date.toISOString(), updatedAt: date.toISOString()
+	});
+	expect(body.invitations).toHaveLength(2);
+	expect(body.invitations).toEqual(expect.arrayContaining([
+		{ id: ownedId, title: 'Avery', data: `/dashboard/${ownedId}/rsvps.csv?export=invitation` },
+		{ id: secondId, title: 'Sam', data: `/dashboard/${secondId}/rsvps.csv?export=invitation` }
+	]));
+	expect(bucket.list).not.toHaveBeenCalled();
+});
+
+it('preserves published and draft data, exports the full safe RSVP record and leaves the CSV interface intact', async () => {
+	const response = await download(ownedId, '?export=invitation');
+	const body = await response.json() as { invitation: unknown; rsvps: unknown; media: string; rsvpCsv: string };
+	expect(body.invitation).toMatchObject({
+		id: ownedId, content: { occasion: 'wedding' }, design: { template: 'cinematic' },
+		publishedContent: { occasion: 'wedding' }, publishedDesign: { template: 'cinematic' }
+	});
+	expect(body.invitation).not.toHaveProperty('lastSaveId');
+	expect(body.rsvps).toEqual([{
+		id: 'test-owned-reply', name: 'Morgan', phone: '+12025550123', events: { wedding: 2, 'old-event': 1 },
+		meal: null, message: null, createdAt: date.toISOString(), updatedAt: date.toISOString()
+	}]);
+	expect(body.media).toBe(`/dashboard/${ownedId}/rsvps.csv?export=media-index`);
+	expect(body.rsvpCsv).toBe(`/dashboard/${ownedId}/rsvps.csv`);
+	const csv = await download(ownedId);
+	expect(csv.headers.get('content-type')).toBe('text/csv; charset=utf-8');
+	const text = await csv.text();
+	expect(text).toContain('Morgan');
+	expect(text).not.toContain('Taylor');
+	expect(text).not.toContain('test-edit-token-hash');
+});
+
+it('requires a host session and an owned invitation before accessing export data', async () => {
+	await expect(download(ownedId, '?export=account', alice, null)).rejects.toMatchObject({ status: 303 });
+	await expect(download(ownedId, '?export=account', alice, 'api-key')).rejects.toMatchObject({ status: 303 });
+	for (const query of ['', '?export=account', '?export=invitation', '?export=media-index', mediaQuery(mediaKey(otherId, 'a'))]) {
+		await expect(download(otherId, query)).rejects.toMatchObject({ status: 404 });
+	}
+	await expect(download(ownedId, mediaQuery(mediaKey(otherId, 'a')))).rejects.toMatchObject({ status: 404 });
+	expect(bucket.list).not.toHaveBeenCalled();
+	expect(bucket.get).not.toHaveBeenCalled();
+});
+
+it('pages media within the owned prefix and downloads the original bytes as a private attachment', async () => {
+	const key = mediaKey(ownedId, 'a');
+	const wrongOwner = { key: mediaKey(ownedId, 'b'), size: 3, customMetadata: { owner: bob } };
+	bucket.list.mockResolvedValueOnce({
+		objects: [{ key, size: 3 }, wrongOwner, { key: mediaKey(otherId, 'a'), size: 3 }],
+		truncated: true, cursor: 'test-next+page='
+	}).mockResolvedValueOnce({ objects: [], truncated: false });
+	const response = await download(ownedId, '?export=media-index');
+	const page = await response.json() as { files: unknown; next: string };
+	expect(page.files).toEqual([{
+		path: `/media/${key}`, bytes: 3,
+		download: `/dashboard/${ownedId}/rsvps.csv${mediaQuery(key)}`
+	}]);
+	const next = new URL(page.next, 'https://example.test');
+	const following = await download(ownedId, next.search);
+	expect(await following.json()).toEqual({ version: 1, files: [], next: null });
+	expect(bucket.list).toHaveBeenLastCalledWith({
+		prefix: `inv/${ownedId}/`, cursor: 'test-next+page=', include: ['customMetadata']
+	});
+
+	const bytes = new Uint8Array([1, 2, 3]);
+	bucket.get.mockResolvedValueOnce({ key, size: 3, body: new Response(bytes).body });
+	const attachment = await download(ownedId, mediaQuery(key));
+	expect(await attachment.arrayBuffer()).toEqual(bytes.buffer);
+	expect(attachment.headers.get('content-disposition')).toMatch(/^attachment;/);
+	expect(attachment.headers.get('cache-control')).toBe('private, no-store');
+	expect(attachment.headers.get('content-type')).toBe('image/png');
+	expect(bucket.get).toHaveBeenCalledWith(key);
+
+	const cancel = vi.fn();
+	const body = new ReadableStream({ cancel });
+	bucket.get.mockResolvedValueOnce({ ...wrongOwner, body });
+	await expect(download(ownedId, mediaQuery(wrongOwner.key))).rejects.toMatchObject({ status: 404 });
+	expect(cancel).toHaveBeenCalledOnce();
+	bucket.get.mockResolvedValueOnce(null);
+	await expect(download(ownedId, mediaQuery(key))).rejects.toMatchObject({ status: 404 });
+});
