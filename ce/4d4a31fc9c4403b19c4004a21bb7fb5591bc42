@@ -1,0 +1,26 @@
+scripts/fixtures/smoke-wrangler.mjs
+  s_a03c3f2aee0963::t_8a9dba85b5b5fb 1-10,13-23,25-34,36-51
+  s_a03c3f2aee0963::t_f1971b7d393523 11-12,24,35
+scripts/smoke-worker-check.mjs
+  s_a03c3f2aee0963::t_f1971b7d393523 1-64
+scripts/smoke-worker.mjs
+  s_a03c3f2aee0963::t_b9ec714a0e18ce 10,163
+  s_a03c3f2aee0963::t_591aecbdd8613b 17,27,46,48-52,56-76,78-84,86,107,125-126,136,139-140,145,147
+  s_a03c3f2aee0963::t_f1971b7d393523 113-120
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ce4d4a31fc9c4403b19c4004a21bb7fb5591bc42",
+  "prompts": {},
+  "sessions": {
+    "s_a03c3f2aee0963": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239cd-634e-70f1-b9c2-956d121881af",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
