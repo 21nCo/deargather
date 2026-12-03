@@ -173,7 +173,10 @@ async function smoke() {
   if (interrupted) return false;
   // `ready` means wrangler's proxy listens; the page timings start once the runtime behind it answers.
   await runtimeReady(origin, startDeadline);
+  return checkPages(origin);
+}
 
+async function checkPages(origin) {
   let failed = false;
   for (const path of PATHS) {
     if (interrupted) return false;

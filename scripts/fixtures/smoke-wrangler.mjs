@@ -10,14 +10,17 @@ const never = new Promise(() => {});
 const setTimer = globalThis.setTimeout;
 let releaseLateD1;
 // The remaining Worker readiness budget may already have lost a few milliseconds.
-globalThis.setTimeout = (callback, ms, ...args) => setTimer(() => {
-  callback(...args);
-  if (ms === 20_000 && releaseLateD1) {
-    // Deliver the handle one event-loop turn after the first shutdown deadline.
-    setImmediate(releaseLateD1);
-    releaseLateD1 = undefined;
-  }
-}, ms >= 60_000 ? 300 : ms === 20_000 ? 200 : ms);
+globalThis.setTimeout = (callback, ms, ...args) => {
+  const delay = ms >= 60_000 ? 300 : ms;
+  return setTimer(() => {
+    callback(...args);
+    if (ms === 20_000 && releaseLateD1) {
+      // Deliver the handle one event-loop turn after the first shutdown deadline.
+      setImmediate(releaseLateD1);
+      releaseLateD1 = undefined;
+    }
+  }, ms === 20_000 ? 200 : delay);
+};
 
 globalThis.fetch = async (url) => {
   assert.equal(url.origin, "http://127.0.0.1");
