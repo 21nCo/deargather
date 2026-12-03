@@ -53,6 +53,7 @@ process.on("exit", () => {
 });
 
 let cleaning = null;
+let interrupted = false;
 
 function start(create, name) {
   if (cleaning) throw new Error("Wrangler cleanup has started");
@@ -90,7 +91,7 @@ function cleanup() {
 
 /** Waits, until `deadline`, for the runtime to serve a static file (which doesn't run the app's code). */
 async function runtimeReady(origin, deadline) {
-  for (;;) {
+  while (!interrupted) {
     try {
       const response = await fetch(new URL("/robots.txt", origin), { signal: AbortSignal.timeout(Math.max(1, deadline - Date.now())) });
       await response.arrayBuffer();
@@ -105,6 +106,7 @@ async function runtimeReady(origin, deadline) {
 
 for (const signal of ["SIGINT", "SIGTERM"]) {
   process.on(signal, async () => {
+    interrupted = true;
     await cleanup();
     process.exit(1);
   });
@@ -118,13 +120,13 @@ process.on("newListener", (signal, listener) => {
   }
 });
 
-let failed = false;
-try {
+async function smoke() {
   // Every migration, in order, as `wrangler d1 migrations apply --local` would. The proxy keeps D1 under
   // <state>/v3, where `wrangler dev` with persistence at <state> reads it.
   const d1Resource = start(() => getPlatformProxy({ configPath: config, persist: { path: join(state, "v3") } }), "local D1");
   const proxy = await within(d1Resource.startup, STEP_TIMEOUT_MS, "Starting local D1");
   for (const file of readdirSync(migrations).filter((name) => name.endsWith(".sql")).sort()) {
+    if (interrupted) return false;
     const statements = readFileSync(join(migrations, file), "utf8")
       .split("--> statement-breakpoint")
       .map((sql) => sql.trim())
@@ -134,6 +136,7 @@ try {
     });
   }
   await stop(d1Resource);
+  if (interrupted) return false;
 
   const startDeadline = Date.now() + STEP_TIMEOUT_MS;
   const workerResource = start(
@@ -145,12 +148,16 @@ try {
     "the Worker"
   );
   const worker = await within(workerResource.startup, STEP_TIMEOUT_MS, "Starting the Worker");
+  if (interrupted) return false;
   await within(worker.ready, Math.max(1, startDeadline - Date.now()), "Starting the Worker");
   const origin = await worker.url;
+  if (interrupted) return false;
   // `ready` means wrangler's proxy listens; the page timings start once the runtime behind it answers.
   await runtimeReady(origin, startDeadline);
 
+  let failed = false;
   for (const path of PATHS) {
+    if (interrupted) return false;
     const started = Date.now();
     let status;
     try {
@@ -160,15 +167,21 @@ try {
     } catch (error) {
       status = error?.name === "TimeoutError" ? `no answer in ${REQUEST_TIMEOUT_MS / 1000}s` : String(error);
     }
-    if (cleaning) break;
+    if (interrupted) return false;
     const ok = status === 200;
     if (!ok) failed = true;
     console.log(`${ok ? "ok  " : "FAIL"} ${path} ${status} ${Date.now() - started}ms`);
   }
+  return !failed;
+}
+
+let failed = false;
+try {
+  failed = !(await smoke());
 } catch (error) {
   failed = true;
   console.error(error instanceof Error ? error.message : error);
 } finally {
   if (!(await cleanup())) failed = true;
 }
-process.exit(failed ? 1 : 0);
+process.exit(failed || interrupted ? 1 : 0);

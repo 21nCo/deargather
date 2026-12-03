@@ -23,6 +23,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm test
+      - run: node --test --test-timeout=10000 scripts/smoke-worker-check.mjs
       - run: pnpm build
       # Boots the built Worker in workerd and fails if pages error or hang (unit tests can't see that).
       - run: pnpm smoke:worker
