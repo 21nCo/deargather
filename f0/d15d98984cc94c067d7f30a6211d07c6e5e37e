@@ -1,0 +1,29 @@
+SECURITY.md
+  s_535c7a0f3ea7cd::t_8f6ce3fccd5d05 5
+README.md
+  s_6616a03b5b0d59::t_b9ce9b7ee9a448 107-108
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f0d15d98984cc94c067d7f30a6211d07c6e5e37e",
+  "prompts": {},
+  "sessions": {
+    "s_535c7a0f3ea7cd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23cb5-ac98-7f33-b3c2-50119181e60c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    },
+    "s_6616a03b5b0d59": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4de99eb2-0cc4-4c5f-9306-3cc9c4995862",
+        "model": "unknown"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
