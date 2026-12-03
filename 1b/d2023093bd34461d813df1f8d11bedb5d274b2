@@ -1,0 +1,19 @@
+README.md
+  s_8c780f3dd20586::t_980388dd5da08b 8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1bd2023093bd34461d813df1f8d11bedb5d274b2",
+  "prompts": {},
+  "sessions": {
+    "s_8c780f3dd20586": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23cb1-372f-7683-ba35-a18f61c28083",
+        "model": "unknown"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
