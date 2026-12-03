@@ -1,0 +1,23 @@
+src/lib/security.test.ts
+  s_002648ccb486a8::t_cf69fa1ba16e77 2,39-48
+src/lib/security.ts
+  s_002648ccb486a8::t_9eb95a501fd165 18-19,21-22
+src/routes/.well-known/security.txt/+server.ts
+  s_002648ccb486a8::t_cd97b6bd83e3a5 1,4-8,14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "41426d0d10824782c85832110fd2427bfed05966",
+  "prompts": {},
+  "sessions": {
+    "s_002648ccb486a8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23ced-6317-7061-abd6-b61b3db2074d",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
