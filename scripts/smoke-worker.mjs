@@ -64,9 +64,12 @@ function start(create, name) {
 
 function stop(resource) {
   // Track actual disposal separately from the deadline. Startup can still return a handle after the wait times out.
-  resource.disposal ??= resource.startup.then((handle) => handle.dispose()).then(() => {
+  // The smoke flow reports startup errors. A rejection can still leave resources allocated,
+  // so keep tracking the state when Wrangler never returns a handle.
+  resource.disposal ??= resource.startup.then(async (handle) => {
+    await handle.dispose();
     running.delete(resource);
-  });
+  }, () => undefined);
   resource.stopping ??= within(resource.disposal, STOP_TIMEOUT_MS, `Stopping ${resource.name}`);
   return resource.stopping;
 }
@@ -90,7 +93,7 @@ function cleanup() {
       await Promise.allSettled([...running].map((resource) => resource.disposal));
       clearTimeout(deadline);
     }
-    return stopped;
+    return stopped && running.size === 0;
   });
   return cleaning;
 }
@@ -118,10 +121,15 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
   });
 }
 
-// Miniflare installs these handlers when it creates its runtime. They exit synchronously,
-// so let our handlers await disposal and leave Miniflare's process-exit hook as a fallback.
+// Match the pinned Miniflare exit-hook callbacks, including their bodies so other listeners
+// can use the same names. They exit synchronously. Leave Miniflare's process-exit hook in place.
+const miniflareSignalHandlers = new Map([
+  ["SIGINT", "function onSignalInt() { runCallbacks(); process.exit(128 + 2); }"],
+  ["SIGTERM", "function onSignalTerm() { runCallbacks(); process.exit(128 + 15); }"]
+]);
 process.on("newListener", (signal, listener) => {
-  if ((signal === "SIGINT" && listener.name === "onSignalInt") || (signal === "SIGTERM" && listener.name === "onSignalTerm")) {
+  const expected = miniflareSignalHandlers.get(signal);
+  if (expected && Function.prototype.toString.call(listener).replace(/\s+/g, " ") === expected) {
     queueMicrotask(() => process.off(signal, listener));
   }
 });

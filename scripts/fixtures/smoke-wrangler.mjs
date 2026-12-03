@@ -1,5 +1,6 @@
 import { strict as assert } from "node:assert";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
 assert.equal(process.env.WRANGLER_SEND_METRICS, "false");
 assert.equal(process.env.CLOUDFLARE_CF_FETCH_ENABLED, "false");
@@ -30,15 +31,31 @@ function interrupt(signal) {
   });
 }
 
+function runCallbacks() {
+  console.log("Miniflare signal fallback ran");
+}
+
+function onSignalInt() {
+  runCallbacks();
+  process.exit(128 + 2);
+}
+
+function onSignalTerm() {
+  runCallbacks();
+  process.exit(128 + 15);
+}
+
 export async function getPlatformProxy({ persist: { path } }) {
   mkdirSync(path);
   writeFileSync(`${path}/fixture-state`, "synthetic D1 state");
   if (scenario === "d1-start-timeout") return never;
+  if (scenario === "d1-start-failure") throw new Error("synthetic startup failure");
   if (scenario === "d1-late-start") {
     await new Promise((resolve) => { releaseLateD1 = resolve; });
   }
   if (scenario === "interrupt-start") {
-    process.on("SIGINT", function onSignalInt() { process.exit(130); });
+    process.on("SIGINT", onSignalInt);
+    process.on("SIGINT", function onSignalInt() { console.log("unrelated SIGINT handler ran"); });
     await interrupt("SIGINT");
   }
   return {
@@ -48,14 +65,15 @@ export async function getPlatformProxy({ persist: { path } }) {
       if (scenario === "d1-stop-failure") throw new Error("synthetic stop failure");
       if (scenario === "d1-stop-timeout") return never;
       if (scenario === "interrupt-dispose") {
-        process.on("SIGTERM", function onSignalTerm() { process.exit(143); });
+        process.on("SIGTERM", onSignalTerm);
         return interrupt("SIGTERM");
       }
     }
   };
 }
 
-export async function unstable_startWorker() {
+export async function unstable_startWorker({ dev: { persist } }) {
+  writeFileSync(join(persist, "fixture-worker-state"), "synthetic Worker state");
   console.log("start Worker");
   if (scenario === "worker-start-timeout") {
     // Simulate a stuck startup that keeps the process alive past both shutdown waits.
