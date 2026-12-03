@@ -7,8 +7,16 @@ assert.equal(process.env.CLOUDFLARE_CF_FETCH_ENABLED, "false");
 const scenario = process.env.SMOKE_FIXTURE;
 const never = new Promise(() => {});
 const setTimer = globalThis.setTimeout;
+let releaseLateD1;
 // The remaining Worker readiness budget may already have lost a few milliseconds.
-globalThis.setTimeout = (callback, ms, ...args) => setTimer(callback, ms >= 60_000 ? 300 : ms === 20_000 ? 200 : ms, ...args);
+globalThis.setTimeout = (callback, ms, ...args) => setTimer(() => {
+  callback(...args);
+  if (ms === 20_000 && releaseLateD1) {
+    // Deliver the handle one event-loop turn after the first shutdown deadline.
+    setImmediate(releaseLateD1);
+    releaseLateD1 = undefined;
+  }
+}, ms >= 60_000 ? 300 : ms === 20_000 ? 200 : ms);
 
 globalThis.fetch = async (url) => {
   assert.equal(url.origin, "http://127.0.0.1");
@@ -26,6 +34,9 @@ export async function getPlatformProxy({ persist: { path } }) {
   mkdirSync(path);
   writeFileSync(`${path}/fixture-state`, "synthetic D1 state");
   if (scenario === "d1-start-timeout") return never;
+  if (scenario === "d1-late-start") {
+    await new Promise((resolve) => { releaseLateD1 = resolve; });
+  }
   if (scenario === "interrupt-start") {
     process.on("SIGINT", function onSignalInt() { process.exit(130); });
     await interrupt("SIGINT");
@@ -46,7 +57,11 @@ export async function getPlatformProxy({ persist: { path } }) {
 
 export async function unstable_startWorker() {
   console.log("start Worker");
-  if (scenario === "worker-start-timeout") return never;
+  if (scenario === "worker-start-timeout") {
+    // Simulate a stuck startup that keeps the process alive past both shutdown waits.
+    setTimer(() => console.log("Worker startup still live"), 2_000);
+    return never;
+  }
   const ready = scenario === "worker-ready-timeout" ? never : Promise.resolve();
   return {
     ready,

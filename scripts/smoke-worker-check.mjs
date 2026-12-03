@@ -32,6 +32,7 @@ function smoke(t, scenario) {
 for (const [scenario, code, stdout] of [
   ["success", 0, /ok\s+\/login 200/],
   ["bad-page", 1, /FAIL \/login 500/],
+  ["d1-late-start", 1, /dispose D1/],
   ["interrupt-start", 1, /dispose D1/],
   ["interrupt-dispose", 1, /dispose D1/],
   ["interrupt-worker-dispose", 1, /dispose Worker/]
@@ -41,8 +42,13 @@ for (const [scenario, code, stdout] of [
     assert.equal(child.status, code, child.stderr);
     assert.match(child.stdout, stdout);
     assert.equal(child.stdout.match(/dispose D1/g)?.length, 1);
-    if (scenario === "interrupt-start") assert.doesNotMatch(child.stdout, /migrate D1/);
-    if (scenario === "interrupt-start" || scenario === "interrupt-dispose") {
+    if (scenario === "d1-late-start") {
+      assert.match(child.stderr, /Starting local D1 took over/);
+      assert.match(child.stderr, /Stopping local D1 took over/);
+      assert.doesNotMatch(child.stderr, /Could not confirm wrangler stopped/);
+    }
+    if (scenario === "d1-late-start" || scenario === "interrupt-start") assert.doesNotMatch(child.stdout, /migrate D1/);
+    if (scenario === "d1-late-start" || scenario === "interrupt-start" || scenario === "interrupt-dispose") {
       assert.doesNotMatch(child.stdout, /start Worker/);
     }
     if (scenario === "interrupt-worker-dispose") assert.match(child.stdout, /ok\s+\/login 200/);
@@ -63,6 +69,7 @@ for (const [scenario, error, disposals] of [
     assert.match(child.stderr, error);
     assert.match(child.stderr, /Could not confirm wrangler stopped/);
     assert.equal((child.stdout.match(/dispose D1/g) ?? []).length, disposals);
+    if (scenario === "worker-start-timeout") assert.doesNotMatch(child.stdout, /Worker startup still live/);
     if (scenario === "worker-ready-timeout") {
       assert.match(child.stderr, /Starting the Worker took over/);
       assert.equal(child.stdout.match(/dispose Worker/g)?.length, 1);
