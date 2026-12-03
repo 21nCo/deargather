@@ -117,6 +117,8 @@ pnpm db:migrate:prod # migrations first, except for 0012 on an environment still
 pnpm deploy:prod    # build + smoke:worker + wrangler deploy --env production
 ```
 
+Before deploying a change that adds a top-level route (one that joins `RESERVED_SLUGS`), run the existing-link check from [Self-hosting](#self-hosting) against that environment's D1 (`deargather-dev` with `--env dev`, `deargather` with `--env production`) and change any invitation it lists first.
+
 Migrations normally go first. Migration 0012 is the exception on any environment that still runs a Worker from before 0011 (production after the December 2026 rollback, or dev if it was rolled back the same way): there, deploy the new Worker first and apply 0012 after it, because the older Worker reads the tables 0012 drops.
 
 `pnpm smoke:worker` (also run in CI after the build) starts the built Worker locally in workerd with a throwaway D1 and fails if a page doesn't answer 200 or hangs, which unit tests, running the source in Node, can’t see.

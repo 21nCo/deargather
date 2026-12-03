@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-The hosted service publishes its disclosure policy at https://deargather.co/security (the same contact and commitments, plus safe harbour for good-faith research and a postmortem within 14 days of any incident that affects users), with an RFC 9116 security.txt at https://deargather.co/.well-known/security.txt.
+The hosted service publishes its disclosure policy at https://deargather.co/security (the same contact, acknowledgement and 90-day disclosure window, plus safe harbour for good-faith research and a postmortem within 14 days of any incident that affects users), with an RFC 9116 security.txt at https://deargather.co/.well-known/security.txt.
 
 Please email **security@21n.co** with what you found, how to reproduce it, and what an attacker could do with it. Don't open a public issue, pull request or discussion for a security problem.
 

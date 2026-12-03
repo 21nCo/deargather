@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DISCLOSURE_DAYS, POSTMORTEM_DAYS, SECURITY_CONTACT, SECURITY_TXT_EXPIRES, securityTxt } from './security.ts';
+import { DISCLOSURE_DAYS, POSTMORTEM_DAYS, SECURITY_CONTACT, SECURITY_TXT_EXPIRES, securityOrigin, securityTxt } from './security.ts';
 import { RESERVED_SLUGS } from './server/slugs.ts';
 import { GET as wellKnown } from '../routes/.well-known/security.txt/+server.ts';
 import landingSource from '../routes/+page.svelte?raw';
@@ -34,6 +34,13 @@ describe('security.txt (RFC 9116)', () => {
 		expect(response.status).toBe(200);
 		expect(response.headers.get('content-type')).toBe('text/plain; charset=utf-8');
 		expect(await response.text()).toBe(securityTxt('https://deargather.co'));
+	});
+
+	it('names https URIs even when fetched over plain http, except on local hosts', () => {
+		expect(securityOrigin(new URL('http://deargather.co/.well-known/security.txt'))).toBe('https://deargather.co');
+		expect(securityOrigin(new URL('https://deargather.21n.dev/.well-known/security.txt'))).toBe('https://deargather.21n.dev');
+		expect(securityOrigin(new URL('http://localhost:5173/.well-known/security.txt'))).toBe('http://localhost:5173');
+		expect(securityOrigin(new URL('http://127.0.0.1:4173/.well-known/security.txt'))).toBe('http://127.0.0.1:4173');
 	});
 });
 
