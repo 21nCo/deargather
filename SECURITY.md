@@ -2,6 +2,8 @@
 
 ## Reporting a vulnerability
 
+The hosted service publishes the same policy at https://deargather.co/security, with an RFC 9116 security.txt at https://deargather.co/.well-known/security.txt.
+
 Please email **security@21n.co** with what you found, how to reproduce it, and what an attacker could do with it. Don't open a public issue, pull request or discussion for a security problem.
 
 We'll confirm that we received it and keep you updated while we fix it.

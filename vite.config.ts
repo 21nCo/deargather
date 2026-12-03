@@ -4,6 +4,10 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
+	define: {
+		// security.txt (RFC 9116) expires one year after the build that serves it.
+		__SECURITY_TXT_EXPIRES__: JSON.stringify(`${new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 19)}Z`)
+	},
 	plugins: [
 		tailwindcss(),
 		sveltekit({

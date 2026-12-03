@@ -6,6 +6,7 @@
 	import { TEMPLATES } from '#lib/templates/registry.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import BrandLockup from '#lib/ui/BrandLockup.svelte';
+	import SiteFooter from '#lib/ui/SiteFooter.svelte';
 	import { page } from '$app/state';
 	import SignInIcon from 'phosphor-svelte/lib/SignInIcon';
 	import ArrowRightIcon from 'phosphor-svelte/lib/ArrowRightIcon';
@@ -125,4 +126,6 @@
 			</ul>
 		</section>
 	</main>
+
+	<SiteFooter />
 </div>
