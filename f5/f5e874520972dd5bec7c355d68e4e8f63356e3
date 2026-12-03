@@ -1,0 +1,33 @@
+src/lib/security.test.ts
+  s_535c7a0f3ea7cd::t_1395d2dbc4cb1e 53
+src/lib/ui/SiteFooter.svelte
+  s_535c7a0f3ea7cd::t_59da71a7bdc098 3
+src/routes/security/+page.svelte
+  s_535c7a0f3ea7cd::t_5de00d3ceabe65 43
+SECURITY.md
+  s_a4103191777a55::t_7dc13381d49420 5,9,13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f5f5e874520972dd5bec7c355d68e4e8f63356e3",
+  "prompts": {},
+  "sessions": {
+    "s_535c7a0f3ea7cd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23cb5-ac98-7f33-b3c2-50119181e60c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    },
+    "s_a4103191777a55": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "09fde677-20b3-4a72-8783-49eb1b98dbc1",
+        "model": "unknown"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
