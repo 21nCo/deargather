@@ -34,14 +34,19 @@ for (const [scenario, code, stdout] of [
   ["bad-page", 1, /FAIL \/login 500/],
   ["worker-ready-timeout", 1, /dispose Worker/],
   ["interrupt-start", 1, /dispose D1/],
-  ["interrupt-dispose", 1, /dispose D1/]
+  ["interrupt-dispose", 1, /dispose D1/],
+  ["interrupt-worker-dispose", 1, /dispose Worker/]
 ]) {
   test(`${scenario} removes state after confirmed shutdown`, (t) => {
     const child = smoke(t, scenario);
     assert.equal(child.status, code, child.stderr);
     assert.match(child.stdout, stdout);
     assert.equal(child.stdout.match(/dispose D1/g)?.length, 1);
-    if (scenario.startsWith("interrupt-")) assert.doesNotMatch(child.stdout, /start Worker/);
+    if (scenario === "interrupt-start") assert.doesNotMatch(child.stdout, /migrate D1/);
+    if (scenario === "interrupt-start" || scenario === "interrupt-dispose") {
+      assert.doesNotMatch(child.stdout, /start Worker/);
+    }
+    if (scenario === "interrupt-worker-dispose") assert.match(child.stdout, /ok\s+\/login 200/);
     assert.deepEqual(child.state, []);
   });
 }
