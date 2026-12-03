@@ -104,6 +104,8 @@ DearGather runs on one Cloudflare Worker. To run your own copy (under your own n
 
 The link-preview image (`/<slug>/og.png`) needs the Workers Paid plan's CPU time. Sign-in codes go out through Cloudflare Email Service: check its current [plan limits](https://developers.cloudflare.com/email-service/), since on the free plan it may deliver only to verified addresses, which is enough for private testing but not for other hosts. `TURNSTILE_SECRET` is the only secret.
 
+`/security` and `/.well-known/security.txt` name security@21n.co, the DearGather maintainers; change `src/lib/security.ts` if your copy needs its own contact. Top-level routes can't be invitation links (`RESERVED_SLUGS` in `src/lib/server/slugs.ts`), so when an upgrade adds one, check first that none of your invitations already uses it, since the new route would take over that link. For the `/security` route: `npx wrangler d1 execute DB --remote --env <env> --command "SELECT slug FROM invitations WHERE slug = 'security'"` should return no rows; if it does, change that invitation's link before you upgrade.
+
 ## Deploying deargather.co
 
 The maintainers deploy deargather.co by hand from the `dev` and `production` environments in `wrangler.jsonc`; each environment's `routes` say which hostnames it serves. CI only runs the checks.
