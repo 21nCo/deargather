@@ -14,4 +14,4 @@ We follow a 90-day coordinated disclosure window: please give us 90 days from yo
 
 ## Scope
 
-This repository and the hosted service at https://deargather.co. Please test only against invitations and accounts you own, never read or change other people's invitations or RSVPs, and stop and report as soon as you reach data that isn't yours. Don't run denial-of-service tests, spam or social engineering.
+This repository and the hosted service at https://deargather.co. Please test only against invitations and accounts you own, never read or change other people's invitations or RSVPs, and stop and report as soon as you reach data that isn't yours. Don't run denial-of-service tests, spam or social engineering. Third-party services we use are out of scope.
