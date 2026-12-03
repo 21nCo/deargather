@@ -7,13 +7,14 @@
 // was cancelled as hung. This bundles .svelte-kit/cloudflare/_worker.js with wrangler (as a deploy
 // does), applies every migration to a throwaway local D1 and fails when a page takes too long or
 // answers anything but 200. Wrangler runs in this process (its own API manages workerd), it
-// touches no Cloudflare account, and its telemetry is off.
+// touches no Cloudflare account, and disables telemetry and the optional Request.cf lookup.
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 process.env.WRANGLER_SEND_METRICS = "false";
+process.env.CLOUDFLARE_CF_FETCH_ENABLED = "false";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const config = join(root, "wrangler.jsonc");
@@ -23,6 +24,7 @@ const migrations = join(root, "migrations");
 const PATHS = ["/", "/login", "/sample-avery-and-jordan", "/.well-known/oauth-authorization-server"];
 const REQUEST_TIMEOUT_MS = 15_000;
 const STEP_TIMEOUT_MS = 90_000;
+const STOP_TIMEOUT_MS = 20_000;
 
 if (!existsSync(entry)) {
   console.error("No .svelte-kit/cloudflare/_worker.js: run `pnpm build` first.");
@@ -41,30 +43,47 @@ function within(promise, ms, what) {
 }
 
 const state = mkdtempSync(join(tmpdir(), "deargather-smoke-"));
-const running = [];
-/** Set when wrangler couldn't be confirmed stopped: the state is then kept for inspection. */
-let keepState = false;
-// Wrangler's own Ctrl-C handling may end the process first (stopping workerd itself); the state still goes.
+const running = new Set();
 process.on("exit", () => {
-  if (!keepState) rmSync(state, { recursive: true, force: true });
+  if (running.size > 0) {
+    console.error(`Could not confirm wrangler stopped; left ${state} in place.`);
+    return;
+  }
+  rmSync(state, { recursive: true, force: true });
 });
 
 let cleaning = null;
-/**
- * Stops what was started and removes the temporary state, once; every caller waits for the same run. Resolves false,
- * keeping the state, when stopping failed or timed out.
- */
+
+function start(create, name) {
+  if (cleaning) throw new Error("Wrangler cleanup has started");
+  const resource = { name, startup: Promise.resolve().then(create), stopping: null };
+  running.add(resource);
+  return resource;
+}
+
+function stop(resource) {
+  // Cleanup and the migration step must share the same disposal. Keep tracking the resource until it confirms shutdown.
+  resource.stopping ??= within(
+    resource.startup.then((handle) => handle.dispose()),
+    STOP_TIMEOUT_MS,
+    `Stopping ${resource.name}`
+  ).then(() => {
+    running.delete(resource);
+  });
+  return resource.stopping;
+}
+
+/** Shares cleanup between the main flow and signal handlers. */
 function cleanup() {
-  cleaning ??= Promise.allSettled(running.map((handle) => within(handle.dispose(), 20_000, "Stopping wrangler"))).then((results) => {
-    const failures = results.filter((result) => result.status === "rejected");
-    if (failures.length) {
-      keepState = true;
-      for (const failure of failures) console.error(failure.reason instanceof Error ? failure.reason.message : failure.reason);
-      console.error(`Could not confirm wrangler stopped; left ${state} in place.`);
-      return false;
+  cleaning ??= Promise.allSettled([...running].map(stop)).then((results) => {
+    let stopped = true;
+    for (const result of results) {
+      if (result.status === "rejected") {
+        stopped = false;
+        console.error(result.reason instanceof Error ? result.reason.message : result.reason);
+      }
     }
-    rmSync(state, { recursive: true, force: true });
-    return true;
+    return stopped;
   });
   return cleaning;
 }
@@ -85,18 +104,26 @@ async function runtimeReady(origin, deadline) {
 }
 
 for (const signal of ["SIGINT", "SIGTERM"]) {
-  process.once(signal, async () => {
+  process.on(signal, async () => {
     await cleanup();
     process.exit(1);
   });
 }
 
+// Miniflare installs these handlers when it creates its runtime. They exit synchronously,
+// so let our handlers await disposal and leave Miniflare's process-exit hook as a fallback.
+process.on("newListener", (signal, listener) => {
+  if ((signal === "SIGINT" && listener.name === "onSignalInt") || (signal === "SIGTERM" && listener.name === "onSignalTerm")) {
+    queueMicrotask(() => process.off(signal, listener));
+  }
+});
+
 let failed = false;
 try {
   // Every migration, in order, as `wrangler d1 migrations apply --local` would. The proxy keeps D1 under
   // <state>/v3, where `wrangler dev` with persistence at <state> reads it.
-  const proxy = await within(getPlatformProxy({ configPath: config, persist: { path: join(state, "v3") } }), STEP_TIMEOUT_MS, "Starting local D1");
-  running.push(proxy);
+  const d1Resource = start(() => getPlatformProxy({ configPath: config, persist: { path: join(state, "v3") } }), "local D1");
+  const proxy = await within(d1Resource.startup, STEP_TIMEOUT_MS, "Starting local D1");
   for (const file of readdirSync(migrations).filter((name) => name.endsWith(".sql")).sort()) {
     const statements = readFileSync(join(migrations, file), "utf8")
       .split("--> statement-breakpoint")
@@ -106,20 +133,18 @@ try {
       throw new Error(`Migration ${file} failed: ${error instanceof Error ? error.message : error}`);
     });
   }
-  running.splice(running.indexOf(proxy), 1);
-  await within(proxy.dispose(), 20_000, "Stopping local D1");
+  await stop(d1Resource);
 
   const startDeadline = Date.now() + STEP_TIMEOUT_MS;
-  const worker = await within(
-    unstable_startWorker({
+  const workerResource = start(
+    () => unstable_startWorker({
       config,
       entrypoint: entry,
       dev: { server: { hostname: "127.0.0.1", port: 0 }, inspector: false, persist: state, watch: false, logLevel: "error" }
     }),
-    STEP_TIMEOUT_MS,
-    "Starting the Worker"
+    "the Worker"
   );
-  running.push(worker);
+  const worker = await within(workerResource.startup, STEP_TIMEOUT_MS, "Starting the Worker");
   await within(worker.ready, Math.max(1, startDeadline - Date.now()), "Starting the Worker");
   const origin = await worker.url;
   // `ready` means wrangler's proxy listens; the page timings start once the runtime behind it answers.
@@ -135,6 +160,7 @@ try {
     } catch (error) {
       status = error?.name === "TimeoutError" ? `no answer in ${REQUEST_TIMEOUT_MS / 1000}s` : String(error);
     }
+    if (cleaning) break;
     const ok = status === 200;
     if (!ok) failed = true;
     console.log(`${ok ? "ok  " : "FAIL"} ${path} ${status} ${Date.now() - started}ms`);

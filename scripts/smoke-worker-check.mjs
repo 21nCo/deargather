@@ -1,0 +1,64 @@
+// Run with node --test scripts/smoke-worker-check.mjs.
+import { strict as assert } from "node:assert";
+import { spawnSync } from "node:child_process";
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+
+function smoke(t, scenario) {
+  const root = mkdtempSync(join(tmpdir(), "deargather-smoke-fixture-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const folder of ["scripts", "node_modules/wrangler", ".svelte-kit/cloudflare", "migrations", "tmp"]) {
+    mkdirSync(join(root, folder), { recursive: true });
+  }
+  copyFileSync(new URL("./smoke-worker.mjs", import.meta.url), join(root, "scripts/smoke-worker.mjs"));
+  copyFileSync(new URL("./fixtures/smoke-wrangler.mjs", import.meta.url), join(root, "node_modules/wrangler/index.mjs"));
+  writeFileSync(join(root, "node_modules/wrangler/package.json"), JSON.stringify({ exports: "./index.mjs" }));
+  writeFileSync(join(root, ".svelte-kit/cloudflare/_worker.js"), "");
+  writeFileSync(join(root, "migrations/0000_fixture.sql"), "CREATE TABLE fixture (id INTEGER PRIMARY KEY);");
+  const child = spawnSync(process.execPath, ["scripts/smoke-worker.mjs"], {
+    cwd: root,
+    env: { TMPDIR: join(root, "tmp"), SMOKE_FIXTURE: scenario, WRANGLER_SEND_METRICS: "true", CLOUDFLARE_CF_FETCH_ENABLED: "true" },
+    encoding: "utf8",
+    timeout: 5_000
+  });
+  assert.ifError(child.error);
+  assert.equal(child.signal, null);
+  const state = readdirSync(join(root, "tmp"));
+  return { ...child, state, tmp: join(root, "tmp") };
+}
+
+for (const [scenario, code, stdout] of [
+  ["success", 0, /ok\s+\/login 200/],
+  ["bad-page", 1, /FAIL \/login 500/],
+  ["worker-ready-timeout", 1, /dispose Worker/],
+  ["interrupt-start", 1, /dispose D1/],
+  ["interrupt-dispose", 1, /dispose D1/]
+]) {
+  test(`${scenario} removes state after confirmed shutdown`, (t) => {
+    const child = smoke(t, scenario);
+    assert.equal(child.status, code, child.stderr);
+    assert.match(child.stdout, stdout);
+    assert.equal(child.stdout.match(/dispose D1/g)?.length, 1);
+    if (scenario.startsWith("interrupt-")) assert.doesNotMatch(child.stdout, /start Worker/);
+    assert.deepEqual(child.state, []);
+  });
+}
+
+for (const [scenario, error, disposals] of [
+  ["d1-start-timeout", /Starting local D1 took over/, 0],
+  ["d1-stop-timeout", /Stopping local D1 took over/, 1],
+  ["d1-stop-failure", /synthetic stop failure/, 1],
+  ["worker-start-timeout", /Starting the Worker took over/, 1]
+]) {
+  test(`${scenario} preserves the state with an unconfirmed stop`, (t) => {
+    const child = smoke(t, scenario);
+    assert.equal(child.status, 1, child.stderr);
+    assert.match(child.stderr, error);
+    assert.match(child.stderr, /Could not confirm wrangler stopped/);
+    assert.equal((child.stdout.match(/dispose D1/g) ?? []).length, disposals);
+    assert.equal(child.state.length, 1);
+    assert.equal(readFileSync(join(child.tmp, child.state[0], "v3", "fixture-state"), "utf8"), "synthetic D1 state");
+  });
+}
