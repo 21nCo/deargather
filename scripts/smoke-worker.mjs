@@ -57,32 +57,38 @@ let interrupted = false;
 
 function start(create, name) {
   if (cleaning) throw new Error("Wrangler cleanup has started");
-  const resource = { name, startup: Promise.resolve().then(create), stopping: null };
+  const resource = { name, startup: Promise.resolve().then(create), disposal: null, stopping: null };
   running.add(resource);
   return resource;
 }
 
 function stop(resource) {
-  // Cleanup and the migration step must share the same disposal. Keep tracking the resource until it confirms shutdown.
-  resource.stopping ??= within(
-    resource.startup.then((handle) => handle.dispose()),
-    STOP_TIMEOUT_MS,
-    `Stopping ${resource.name}`
-  ).then(() => {
+  // Track actual disposal separately from the deadline. Startup can still return a handle after the wait times out.
+  resource.disposal ??= resource.startup.then((handle) => handle.dispose()).then(() => {
     running.delete(resource);
   });
+  resource.stopping ??= within(resource.disposal, STOP_TIMEOUT_MS, `Stopping ${resource.name}`);
   return resource.stopping;
 }
 
 /** Shares cleanup between the main flow and signal handlers. */
 function cleanup() {
-  cleaning ??= Promise.allSettled([...running].map(stop)).then((results) => {
+  cleaning ??= Promise.allSettled([...running].map(stop)).then(async (results) => {
     let stopped = true;
     for (const result of results) {
       if (result.status === "rejected") {
         stopped = false;
         console.error(result.reason instanceof Error ? result.reason.message : result.reason);
       }
+    }
+    if (!stopped) {
+      process.exitCode = 1;
+      // Let live startup and disposal finish within a final bounded window. If nothing is keeping
+      // Node alive, let it exit naturally. The exit hooks handle any resources still unconfirmed.
+      const deadline = setTimeout(() => process.exit(1), STOP_TIMEOUT_MS);
+      deadline.unref();
+      await Promise.allSettled([...running].map((resource) => resource.disposal));
+      clearTimeout(deadline);
     }
     return stopped;
   });
@@ -182,6 +188,7 @@ try {
   failed = true;
   console.error(error instanceof Error ? error.message : error);
 } finally {
-  if (!(await cleanup())) failed = true;
+  // A stalled disposal may have no live event-loop handles. Avoid an unsettled top-level await
+  // overriding the failure exit code when Node exits naturally.
+  void cleanup().then((stopped) => process.exit(failed || interrupted || !stopped ? 1 : 0));
 }
-process.exit(failed || interrupted ? 1 : 0);
