@@ -419,10 +419,10 @@
 	}
 
 	/* Indic scripts: no tracking, no case, a little more line height. */
-	.flo:not(:lang(en)) :global(*) {
+	.flo:not(:lang(en), :lang(es)) :global(*) {
 		letter-spacing: 0 !important;
 	}
-	.flo:not(:lang(en)) {
+	.flo:not(:lang(en), :lang(es)) {
 		line-height: 1.85;
 	}
 

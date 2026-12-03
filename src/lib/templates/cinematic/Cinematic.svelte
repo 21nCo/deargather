@@ -405,7 +405,7 @@
 	}
 
 	/* Indic scripts: tracking breaks conjuncts, and there is no case to transform. */
-	.cin:not(:lang(en)) :global(*) {
+	.cin:not(:lang(en), :lang(es)) :global(*) {
 		letter-spacing: 0 !important;
 	}
 

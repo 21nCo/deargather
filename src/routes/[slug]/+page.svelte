@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { templateComponent } from '#lib/templates/registry.ts';
-	import { guestLanguage, locale, tx, ui } from '#lib/invitation/i18n.ts';
+	import { guestLanguage, locale, tx } from '#lib/invitation/i18n.ts';
 	import { mainEvent, formatEventDate } from '#lib/invitation/time.ts';
 	import type { PageProps } from './$types';
 
@@ -16,7 +16,7 @@
 		preferred = navigator.languages?.length ? navigator.languages : [navigator.language];
 	});
 	const lang = $derived(guestLanguage(c.languages, data.requestedLang, preferred));
-	const title = $derived(`${data.title} · ${ui('invitedTitle', lang)}`);
+	const title = $derived(`${data.title} · You're invited`);
 	const description = $derived(
 		[tx(c.welcome, lang, c.languages.default), formatEventDate(mainEvent(c), c.timezone, locale(lang, c.region))]
 			.filter(Boolean)

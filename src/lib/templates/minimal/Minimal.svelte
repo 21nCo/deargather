@@ -318,13 +318,13 @@
 	}
 
 	/* Indic scripts: tracking breaks conjuncts and there is no case; give stacked marks room. */
-	.mn:not(:lang(en)) :global(*) {
+	.mn:not(:lang(en), :lang(es)) :global(*) {
 		letter-spacing: 0 !important;
 	}
-	.mn:not(:lang(en)) {
+	.mn:not(:lang(en), :lang(es)) {
 		line-height: 1.85;
 	}
-	.mn:not(:lang(en)) :is(.names, .lede, .quote, h3) {
+	.mn:not(:lang(en), :lang(es)) :is(.names, .lede, .quote, h3) {
 		line-height: 1.35;
 	}
 

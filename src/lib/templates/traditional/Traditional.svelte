@@ -399,10 +399,10 @@
 		--inv-hover: rgb(47 90 32 / 0.08);
 	}
 
-	.tr:not(:lang(en)) :global(*) {
+	.tr:not(:lang(en), :lang(es)) :global(*) {
 		letter-spacing: 0 !important;
 	}
-	.tr:not(:lang(en)) {
+	.tr:not(:lang(en), :lang(es)) {
 		line-height: 1.85;
 	}
 

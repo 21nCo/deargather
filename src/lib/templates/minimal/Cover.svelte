@@ -86,7 +86,7 @@
 		line-height: 1.05;
 		letter-spacing: -0.01em;
 	}
-	.mn-cover:not(:lang(en)) .names {
+	.mn-cover:not(:lang(en), :lang(es)) .names {
 		line-height: 1.35;
 	}
 	.date {

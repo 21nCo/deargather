@@ -159,7 +159,6 @@ export const UI = {
 	babyShowerWithoutName: { en: 'Please join us for a baby shower', es: 'Acompáñanos a un baby shower' },
 	bridalShowerWithoutName: { en: 'Please join us for a bridal shower', es: 'Acompáñanos a una despedida de soltera' },
 	graduationWithoutName: { en: 'Join us for a graduation celebration', es: 'Acompáñanos a celebrar una graduación' },
-	invitedTitle: { en: "You're invited", es: 'Te invitamos' },
 	and: { en: 'and', es: 'y' },
 	madeWith: { en: 'Made with DearGather', es: 'Creado con DearGather' },
 	celebrationWithoutName: { en: 'You are invited to celebrate', hi: 'आप सादर आमंत्रित हैं', te: 'మీకు సాదర ఆహ్వానం', es: 'Te invitamos a celebrar' }
