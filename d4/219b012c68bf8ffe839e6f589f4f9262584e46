@@ -1,0 +1,35 @@
+README.md
+  s_535c7a0f3ea7cd::t_f4a7a22bd4a936 120-121
+SECURITY.md
+  s_535c7a0f3ea7cd::t_d0c0d611a536e1 5
+src/lib/security.test.ts
+  s_535c7a0f3ea7cd::t_0cb0c9e9f9d704 2,38-44
+src/lib/security.ts
+  s_d9eb13673e2604::t_6db587ff70d287 15-24
+src/routes/.well-known/security.txt/+server.ts
+  s_d9eb13673e2604::t_3c3af635e75650 1,6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d4219b012c68bf8ffe839e6f589f4f9262584e46",
+  "prompts": {},
+  "sessions": {
+    "s_535c7a0f3ea7cd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23cb5-ac98-7f33-b3c2-50119181e60c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    },
+    "s_d9eb13673e2604": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d25ef7ef-bd36-4c55-b523-d8b7274d479b",
+        "model": "unknown"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
