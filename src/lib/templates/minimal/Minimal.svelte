@@ -95,7 +95,7 @@
 					<p class="kicker s1">{view.occasionLine}</p>
 					<h1 class="names s2" tabindex="-1" bind:this={namesEl}>
 						{#if view.name1 && view.name2}
-							{view.name1}{' '}<span class="amp" aria-label="and">&amp;</span>{' '}{view.name2}
+							{view.name1}{' '}<span class="amp" aria-label={ui('and', lang)}>&amp;</span>{' '}{view.name2}
 						{:else}
 							{view.name1 || view.name2}
 						{/if}
@@ -261,7 +261,7 @@
 			{/if}
 			<div class="foot">
 				{#if c.music?.credit}<p class="muted small">♪ {c.music.title ? `${c.music.title} — ` : ''}{c.music.credit}</p>{/if}
-				<a class="made" href="/">Made with DearGather</a>
+				<a class="made" href="/">{ui('madeWith', lang)}</a>
 			</div>
 		</footer>
 	</main>

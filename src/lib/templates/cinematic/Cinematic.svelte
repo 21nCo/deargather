@@ -148,7 +148,7 @@
 					<h1 class="names" tabindex="-1" bind:this={namesEl}>
 						{#if name1}<span class="name seq-3">{name1}</span>{/if}
 						{#if name2}
-							{#if name1}<span class="amp seq-4" aria-label="and">&amp;</span>{/if}
+							{#if name1}<span class="amp seq-4" aria-label={ui('and', lang)}>&amp;</span>{/if}
 							<span class="name seq-5">{name2}</span>
 						{/if}
 					</h1>
@@ -332,7 +332,7 @@
 				</div>
 			{/if}
 			{#if c.music?.credit}<p class="credit">♪ {c.music.title ? `${c.music.title} — ` : ''}{c.music.credit}</p>{/if}
-			<a class="made" href="/">Made with DearGather</a>
+			<a class="made" href="/">{ui('madeWith', lang)}</a>
 		</footer>
 	</main>
 

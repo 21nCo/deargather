@@ -1,6 +1,6 @@
 import { useCountdown } from '#lib/invitation/countdown.svelte.ts';
 import { calendarEntry } from '#lib/invitation/calendar.ts';
-import { locale, OCCASION_HEADINGS_WITHOUT_NAME, occasionHeading, tx, ui } from '#lib/invitation/i18n.ts';
+import { locale, occasionHeading, occasionHeadingWithoutName, tx, ui } from '#lib/invitation/i18n.ts';
 import { countdownTarget, eventStart, mainEvent, sortedEvents } from '#lib/invitation/time.ts';
 import { venueCity } from '#lib/invitation/venue.ts';
 import { isCoupleOccasion, type Asset, type InvitationEvent, type LocalizedText } from '#lib/invitation/schema.ts';
@@ -51,7 +51,7 @@ export class InvitationView {
 	occasionLine = $derived(
 		this.hasNames
 			? occasionHeading(this.c.occasion, this.lang)
-			: OCCASION_HEADINGS_WITHOUT_NAME[this.c.occasion] ?? ui('youAreInvitedCelebration', this.lang)
+			: occasionHeadingWithoutName(this.c.occasion, this.lang) ?? ui('youAreInvitedCelebration', this.lang)
 	);
 	peopleHeading = $derived(ui(isCoupleOccasion(this.c.occasion) ? 'theCouple' : 'celebratedPeople', this.lang));
 

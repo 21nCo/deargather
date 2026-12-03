@@ -1,7 +1,8 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { templateComponent } from '#lib/templates/registry.ts';
-	import { locale, tx } from '#lib/invitation/i18n.ts';
+	import { guestLanguage, locale, tx, ui } from '#lib/invitation/i18n.ts';
 	import { mainEvent, formatEventDate } from '#lib/invitation/time.ts';
 	import type { PageProps } from './$types';
 
@@ -9,9 +10,15 @@
 
 	const Template = $derived(templateComponent(data.design.template));
 	const c = $derived(data.content);
-	const title = $derived(`${data.title} · You're invited`);
+	// Browser preferences are read after hydration so the initial HTML is shared by all guests.
+	let preferred = $state<readonly string[]>([]);
+	onMount(() => {
+		preferred = navigator.languages?.length ? navigator.languages : [navigator.language];
+	});
+	const lang = $derived(guestLanguage(c.languages, page.url.searchParams.get('lang'), preferred));
+	const title = $derived(`${data.title} · ${ui('invitedTitle', lang)}`);
 	const description = $derived(
-		[tx(c.welcome, data.lang, c.languages.default), formatEventDate(mainEvent(c), c.timezone, locale(data.lang, c.region))]
+		[tx(c.welcome, lang, c.languages.default), formatEventDate(mainEvent(c), c.timezone, locale(lang, c.region))]
 			.filter(Boolean)
 			.join(' · ')
 	);
@@ -43,4 +50,4 @@
 	{/each}
 </svelte:head>
 
-<Template content={c} design={data.design} lang={data.lang} slug={data.slug} skipGate={data.skipGate} rsvp={{ siteKey: data.turnstileSiteKey, preview: false }} />
+<Template content={c} design={data.design} {lang} slug={data.slug} skipGate={data.skipGate} rsvp={{ siteKey: data.turnstileSiteKey, preview: false }} />

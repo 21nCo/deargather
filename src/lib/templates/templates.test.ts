@@ -121,6 +121,29 @@ it('renders the US wedding sample in Minimal', () => {
 	expect(body).toContain('src="/seed/us-wedding-reception.jpg"');
 });
 
+it.each(TEMPLATE_IDS)('%s shows the Spanish invitation copy and host content', (template) => {
+	const { body } = render(templateComponent(template), {
+		props: {
+			content: {
+				...sample.content,
+				region: 'US',
+				languages: { default: 'en', available: ['en', 'es'] },
+				hosts: { partner1: { name: { en: 'Paul', es: 'Pablo' } }, partner2: { name: 'Lucía' } }
+			},
+			design: { template, animations: 'none' },
+			lang: 'es',
+			slug: sample.slug,
+			skipGate: true,
+			hideLanguageSwitch: true
+		}
+	});
+	expect(body).toContain('lang="es"');
+	expect(body).toContain('Te invitamos a la boda de');
+	expect(body).toContain('Pablo');
+	expect(body).toContain('Enviar respuesta');
+	expect(body).toContain('Creado con DearGather');
+});
+
 describe('every template renders the sample invitation', () => {
 	for (const id of TEMPLATE_IDS) {
 		const info = TEMPLATES[id];

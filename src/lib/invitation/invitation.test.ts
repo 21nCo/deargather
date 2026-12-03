@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { invitationContentSchema } from './schema.ts';
+import { invitationContentSchema, LANGUAGES } from './schema.ts';
 import { browserTimeZone, countdownTarget, eventEnd, eventPhase, eventStart, eventTimeLabels, formatEventDate, formatEventTime, mainEvent, wallTimeExists, zonedToUtc } from './time.ts';
 import { calendarEntry, googleCalendarUrl, icsFile } from './calendar.ts';
 import { splitDuration } from './countdown.svelte.ts';
-import { locale, tx, ui } from './i18n.ts';
+import { guestLanguage, locale, tx, UI, ui } from './i18n.ts';
 import { SEED_INVITATIONS } from '../server/seed.ts';
 import { isValidSlug } from '../server/slugs.ts';
 
@@ -97,6 +97,48 @@ describe('invitation region', () => {
 		expect(ui('rsvpErrorPhone', 'en', 'IN')).toBe('Please enter a valid phone number (add the country code if it is not Indian).');
 		expect(ui('rsvpErrorPhone', 'hi', 'US')).toContain('अमेरिका');
 		expect(ui('rsvpErrorPhone', 'te', 'US')).toContain('అమెరికా');
+	});
+});
+
+describe('Spanish invitations', () => {
+	it('accepts Spanish host content and offers Español in the language switcher', () => {
+		const welcome = { en: 'Welcome', es: 'Qué alegría que nos acompañes' };
+		const languages = { default: 'es', available: ['en', 'es'] };
+		const content = invitationContentSchema.parse({ ...minimal, languages, welcome });
+		expect(content.languages).toEqual(languages);
+		expect(tx(content.welcome, 'es')).toBe(welcome.es);
+		expect(LANGUAGES.es.native).toBe('Español');
+	});
+
+	it('has a nonempty Spanish translation for every invitation UI key', () => {
+		for (const [key, entry] of Object.entries(UI)) {
+			expect(entry.es?.trim(), key).toBeTruthy();
+		}
+		expect(ui('rsvpErrorPhone', 'es', 'US')).toContain('Estados Unidos');
+		expect(ui('rsvpErrorPhone', 'es', 'IN')).toContain('India');
+	});
+
+	it('uses es-US for US invitations', () => {
+		expect(locale('es', 'US')).toBe('es-US');
+		expect(locale('es', 'IN')).toBe('es');
+	});
+});
+
+describe('guest language selection', () => {
+	const languages = { default: 'en', available: ['en', 'es', 'te'] } as const;
+
+	it.each([
+		{ query: null, preferred: ['es-MX'], expected: 'es' },
+		{ query: null, preferred: ['fr'], expected: 'en' },
+		{ query: null, preferred: ['fr', 'ES-mx', 'te-IN'], expected: 'es' },
+		{ query: null, preferred: ['en-US', 'es-MX'], expected: 'en' },
+		{ query: null, preferred: [], expected: 'en' },
+		{ query: 'te', preferred: ['es-MX'], expected: 'te' },
+		{ query: 'en', preferred: ['es-MX'], expected: 'en' },
+		{ query: 'fr', preferred: ['es-MX'], expected: 'en' },
+		{ query: '', preferred: ['es-MX'], expected: 'en' }
+	])('uses $expected for ?lang=$query and browser preferences $preferred', ({ query, preferred, expected }) => {
+		expect(guestLanguage({ ...languages, available: [...languages.available] }, query, preferred)).toBe(expected);
 	});
 });
 
