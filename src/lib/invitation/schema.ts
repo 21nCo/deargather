@@ -11,6 +11,7 @@ import { contrastProblems, templateProblems, themeColorsSchema, themeSchema } fr
 
 export const LANGUAGES = {
 	en: { label: 'English', native: 'English' },
+	es: { label: 'Spanish', native: 'Español' },
 	hi: { label: 'Hindi', native: 'हिन्दी' },
 	te: { label: 'Telugu', native: 'తెలుగు' },
 	ta: { label: 'Tamil', native: 'தமிழ்' },

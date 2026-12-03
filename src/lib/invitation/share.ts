@@ -1,5 +1,5 @@
 import type { InvitationContent, Occasion } from './schema.ts';
-import { locale, OCCASION_HEADINGS_WITHOUT_NAME, occasionHeading, tx } from './i18n.ts';
+import { locale, occasionHeading, occasionHeadingWithoutName, tx } from './i18n.ts';
 import { formatEventDate, mainEvent } from './time.ts';
 import { venueCity } from './venue.ts';
 
@@ -26,7 +26,7 @@ export function shareMessage(c: InvitationContent, url: string): string {
 
 	const heading = shareHeadings[c.occasion] ?? occasionHeading(c.occasion, 'en');
 	const when = [date && `on ${date}`, city && `in ${city}`].filter(Boolean).join(' ');
-	const introduction = names ? `${heading} ${names}` : OCCASION_HEADINGS_WITHOUT_NAME[c.occasion] ?? "You're invited";
+	const introduction = names ? `${heading} ${names}` : occasionHeadingWithoutName(c.occasion, 'en') ?? "You're invited";
 	const line = [introduction, when].filter(Boolean).join(' ') + '.';
 	return `${line}\n\nOpen the invitation: ${url}`;
 }

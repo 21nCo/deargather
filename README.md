@@ -5,7 +5,7 @@ Beautiful, interactive invitation websites for weddings, engagements and other f
 Live at **[deargather.co](https://deargather.co)**. See a [sample invitation](https://deargather.co/sample-meera-weds-karthik) (a fictional couple).
 
 - Four templates (Cinematic, Floral, Traditional, Minimal) on one content schema, with palettes, custom colours and fonts, and animation that respects reduced motion
-- Invitation text (names, functions, venues, story, welcome and closing) in several languages (English and nine Indian languages); guests switch with a tap
+- Invitation text (names, functions, venues, story, welcome and closing) in English, Spanish and nine Indian languages. Guests see their preferred browser language when the host offers it and can switch with a tap.
 - Per-function RSVPs with plus-ones and meal choices, a host dashboard and CSV export
 - Link-preview images, QR codes and a WhatsApp share message
 - An MCP server, so an AI agent can build an invitation; publishing always needs the host

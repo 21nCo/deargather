@@ -111,7 +111,7 @@
 					<h1 class="names" tabindex="-1" bind:this={namesEl}>
 						{#if view.name1}<span class="name s4">{view.name1}</span>{/if}
 						{#if view.name2}
-							{#if view.name1}<span class="amp s5" aria-label="and">&amp;</span>{/if}
+							{#if view.name1}<span class="amp s5" aria-label={ui('and', lang)}>&amp;</span>{/if}
 							<span class="name s6">{view.name2}</span>
 						{/if}
 					</h1>
@@ -293,7 +293,7 @@
 					</div>
 				{/if}
 				{#if c.music?.credit}<p class="credit">♪ {c.music.title ? `${c.music.title} — ` : ''}{c.music.credit}</p>{/if}
-				<a class="made" href="/">Made with DearGather</a>
+				<a class="made" href="/">{ui('madeWith', lang)}</a>
 			</div>
 		</footer>
 	</main>
@@ -399,10 +399,10 @@
 		--inv-hover: rgb(47 90 32 / 0.08);
 	}
 
-	.tr:not(:lang(en)) :global(*) {
+	.tr:not(:lang(en), :lang(es)) :global(*) {
 		letter-spacing: 0 !important;
 	}
-	.tr:not(:lang(en)) {
+	.tr:not(:lang(en), :lang(es)) {
 		line-height: 1.85;
 	}
 

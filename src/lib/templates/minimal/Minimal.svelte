@@ -95,7 +95,7 @@
 					<p class="kicker s1">{view.occasionLine}</p>
 					<h1 class="names s2" tabindex="-1" bind:this={namesEl}>
 						{#if view.name1 && view.name2}
-							{view.name1}{' '}<span class="amp" aria-label="and">&amp;</span>{' '}{view.name2}
+							{view.name1}{' '}<span class="amp" aria-label={ui('and', lang)}>&amp;</span>{' '}{view.name2}
 						{:else}
 							{view.name1 || view.name2}
 						{/if}
@@ -261,7 +261,7 @@
 			{/if}
 			<div class="foot">
 				{#if c.music?.credit}<p class="muted small">♪ {c.music.title ? `${c.music.title} — ` : ''}{c.music.credit}</p>{/if}
-				<a class="made" href="/">Made with DearGather</a>
+				<a class="made" href="/">{ui('madeWith', lang)}</a>
 			</div>
 		</footer>
 	</main>
@@ -318,13 +318,13 @@
 	}
 
 	/* Indic scripts: tracking breaks conjuncts and there is no case; give stacked marks room. */
-	.mn:not(:lang(en)) :global(*) {
+	.mn:not(:lang(en), :lang(es)) :global(*) {
 		letter-spacing: 0 !important;
 	}
-	.mn:not(:lang(en)) {
+	.mn:not(:lang(en), :lang(es)) {
 		line-height: 1.85;
 	}
-	.mn:not(:lang(en)) :is(.names, .lede, .quote, h3) {
+	.mn:not(:lang(en), :lang(es)) :is(.names, .lede, .quote, h3) {
 		line-height: 1.35;
 	}
 
