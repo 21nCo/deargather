@@ -57,19 +57,23 @@ let interrupted = false;
 
 function start(create, name) {
   if (cleaning) throw new Error("Wrangler cleanup has started");
-  const resource = { name, startup: Promise.resolve().then(create), disposal: null, stopping: null };
+  const startup = Promise.resolve().then(create).catch((error) => {
+    console.error(error instanceof Error ? error.message : error);
+    return null;
+  });
+  const resource = { name, startup, disposal: null, stopping: null };
   running.add(resource);
   return resource;
 }
 
 function stop(resource) {
   // Track actual disposal separately from the deadline. Startup can still return a handle after the wait times out.
-  // The smoke flow reports startup errors. A rejection can still leave resources allocated,
-  // so keep tracking the state when Wrangler never returns a handle.
   resource.disposal ??= resource.startup.then(async (handle) => {
+    // A rejected startup can still leave resources allocated. Keep their state in place.
+    if (handle === null) return;
     await handle.dispose();
     running.delete(resource);
-  }, () => undefined);
+  });
   resource.stopping ??= within(resource.disposal, STOP_TIMEOUT_MS, `Stopping ${resource.name}`);
   return resource.stopping;
 }
@@ -139,6 +143,7 @@ async function smoke() {
   // <state>/v3, where `wrangler dev` with persistence at <state> reads it.
   const d1Resource = start(() => getPlatformProxy({ configPath: config, persist: { path: join(state, "v3") } }), "local D1");
   const proxy = await within(d1Resource.startup, STEP_TIMEOUT_MS, "Starting local D1");
+  if (proxy === null) return false;
   for (const file of readdirSync(migrations).filter((name) => name.endsWith(".sql")).sort()) {
     if (interrupted) return false;
     const statements = readFileSync(join(migrations, file), "utf8")
@@ -162,7 +167,7 @@ async function smoke() {
     "the Worker"
   );
   const worker = await within(workerResource.startup, STEP_TIMEOUT_MS, "Starting the Worker");
-  if (interrupted) return false;
+  if (worker === null || interrupted) return false;
   await within(worker.ready, Math.max(1, startDeadline - Date.now()), "Starting the Worker");
   const origin = await worker.url;
   if (interrupted) return false;

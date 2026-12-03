@@ -62,6 +62,7 @@ for (const [scenario, code, stdout] of [
 for (const [scenario, error, disposals] of [
   ["d1-start-timeout", /Starting local D1 took over/, 0],
   ["d1-start-failure", /synthetic startup failure/, 0],
+  ["d1-late-start-failure", /Starting local D1 took over/, 0],
   ["d1-stop-timeout", /Stopping local D1 took over/, 1],
   ["d1-stop-failure", /synthetic stop failure/, 1],
   ["worker-start-timeout", /Starting the Worker took over/, 1],
@@ -73,7 +74,7 @@ for (const [scenario, error, disposals] of [
     assert.match(child.stderr, error);
     assert.match(child.stderr, /Could not confirm wrangler stopped/);
     assert.equal((child.stdout.match(/dispose D1/g) ?? []).length, disposals);
-    if (scenario === "d1-start-failure") {
+    if (scenario === "d1-start-failure" || scenario === "d1-late-start-failure") {
       assert.equal(child.stderr.match(/synthetic startup failure/g)?.length, 1);
       assert.doesNotMatch(child.stdout, /start Worker/);
     }

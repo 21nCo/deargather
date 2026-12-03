@@ -53,6 +53,11 @@ export async function getPlatformProxy({ persist: { path } }) {
   if (scenario === "d1-late-start") {
     await new Promise((resolve) => { releaseLateD1 = resolve; });
   }
+  if (scenario === "d1-late-start-failure") {
+    await new Promise((_, reject) => {
+      releaseLateD1 = () => reject(new Error("synthetic startup failure"));
+    });
+  }
   if (scenario === "interrupt-start") {
     process.on("SIGINT", onSignalInt);
     process.on("SIGINT", function onSignalInt() { console.log("unrelated SIGINT handler ran"); });
