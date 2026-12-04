@@ -1,0 +1,24 @@
+.gmail-test.json
+  s_cb162837f30de8::t_8e5e877de07e53 1-10
+.gmail-test.ts
+  s_cb162837f30de8::t_8e5e877de07e53 1-42
+src/lib/server/mail.ts
+  s_cb162837f30de8::t_0e8496d35265f2 26
+  s_cb162837f30de8::t_df8dc42405aed0 14,20,22-25,27,29-30,32-34,41-42,44,50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "85b3c737e7b76467135f5437f9acb8e12fd294bc",
+  "prompts": {},
+  "sessions": {
+    "s_cb162837f30de8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f90-3be8-7282-8488-d657a8b14aaa",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
