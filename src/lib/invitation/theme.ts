@@ -194,9 +194,9 @@ export function isDarkColor(h: string): boolean {
 }
 
 /** The colour closest to `from` along the way to `towards` that reaches `min` contrast with `against`. */
-export function reach(from: string, towards: string, against: string | string[], min: number): string {
+export function reach(from: string, towards: string, against: string | string[], min: number, measure = contrast): string {
 	const all = Array.isArray(against) ? against : [against];
-	const ok = (c: string) => all.every((a) => contrast(c, a) >= min);
+	const ok = (c: string) => all.every((a) => measure(c, a) >= min);
 	if (ok(from)) return from;
 	for (let t = 0.05; t < 1; t += 0.05) {
 		const c = mix(from, towards, t);
@@ -206,9 +206,9 @@ export function reach(from: string, towards: string, against: string | string[],
 }
 
 /** Of white, black and `preferred`, the colour that reads best on `fill`. */
-function onColor(fill: string, preferred: string): string {
-	if (contrast(preferred, fill) >= CONTRAST.onAccent) return preferred;
-	return contrast('#ffffff', fill) >= contrast('#000000', fill) ? '#ffffff' : '#000000';
+function onColor(fill: string, preferred: string, measure = contrast): string {
+	if (measure(preferred, fill) >= CONTRAST.onAccent) return preferred;
+	return measure('#ffffff', fill) >= measure('#000000', fill) ? '#ffffff' : '#000000';
 }
 
 /** Colours along a CSS gradient from `a` to `b` (sRGB interpolation), ends included. */
@@ -290,18 +290,18 @@ export function cinematicGate(t: ThemeTokens): CinematicGate | undefined {
 	const doorBottom = mix(doorMid, '#000000', 0.3);
 	const disc = mix(doorMid, '#000000', 0.38);
 	const grounds = [...new Set([...blend(doorTop, doorMid, 10), ...blend(doorMid, doorBottom, 10), mix(doorTop, DOOR_GLOW, 0.06), disc])];
-	const gold = reach(GATE_GOLD, '#ffffff', grounds, CONTRAST.text);
-	const gold2 = reach(GATE_GOLD_2, '#ffffff', grounds, CONTRAST.text);
+	const gold = reach(GATE_GOLD, '#ffffff', grounds, CONTRAST.text, exactContrast);
+	const gold2 = reach(GATE_GOLD_2, '#ffffff', grounds, CONTRAST.text, exactContrast);
 	// The button fades from gold2 to gold, so its text must read across the whole fade.
 	const fill = blend(gold2, gold, 10);
-	const onGold = [disc, '#000000'].find((c) => fill.every((f) => contrast(c, f) >= CONTRAST.onAccent)) ?? '#000000';
+	const onGold = [disc, '#000000'].find((c) => fill.every((f) => exactContrast(c, f) >= CONTRAST.onAccent)) ?? '#000000';
 	return {
 		doorTop,
 		doorMid,
 		doorBottom,
 		gateBg: mix(doorMid, '#000000', 0.5),
 		disc,
-		ink: reach(t.bg, '#ffffff', grounds, CONTRAST.text),
+		ink: reach(t.bg, '#ffffff', grounds, CONTRAST.text, exactContrast),
 		gold,
 		gold2,
 		onGold,
@@ -359,8 +359,10 @@ function cinematicGrounds(t: ThemeTokens): string[] {
 /** Cinematic's muted and accent text, readable on the theme's grounds and on its panels. */
 export function cinematicColors(t: ThemeTokens): { muted: string; accentText: string; onAccentText: string } {
 	const grounds = cinematicGrounds(t);
-	const accentText = reach(t.accentText, t.ink, grounds, CONTRAST.text);
-	return { muted: reach(t.muted, t.ink, grounds, CONTRAST.text), accentText, onAccentText: onColor(accentText, t.bg) };
+	// Light Cinematic is validated on exact ratios (see templateProblems), so it derives on them too.
+	const measure = t.dark ? contrast : exactContrast;
+	const accentText = reach(t.accentText, t.ink, grounds, CONTRAST.text, measure);
+	return { muted: reach(t.muted, t.ink, grounds, CONTRAST.text, measure), accentText, onAccentText: onColor(accentText, t.bg, measure) };
 }
 
 /** Every colour a template needs, derived from a valid theme's colours. */

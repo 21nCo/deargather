@@ -100,6 +100,8 @@ describe('Cinematic on a light theme', () => {
 		expect(exactContrast(edge.text, edge.background)).toBeLessThan(CONTRAST.text);
 		expect(templateProblems('cinematic', edge).map((p) => p.field)).toEqual(['text']);
 		expect(exactContrast('#ffffff', '#000000')).toBeCloseTo(21, 5);
+		// Derived colours use exact ratios too: black text on violet passes rather than being told to darken.
+		expect(templateProblems('cinematic', { background: '#af3bfd', text: '#000000', accent: '#000000' })).toEqual([]);
 	});
 
 	it('dresses the public sample in ivory & plum', () => {
