@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { getDb } from './db/client.ts';
 import { migratedD1 } from './test-d1.ts';
-import { changeSlug, createInvitation, freeSlug } from './invitations.ts';
+import { changeSlug, createInvitation, freeSlug, getOwnedInvitation } from './invitations.ts';
 import { isValidSlug, RESERVED_SLUGS } from './slugs.ts';
 import { actions } from '../../routes/dashboard/[id]/+page.server.ts';
 
@@ -64,6 +64,7 @@ describe('reserved links', () => {
 				data: { action: 'slug', slug: 'indian-weddings', error: 'That link is reserved by DearGather. Try another.' }
 			});
 		}
+		expect((await getOwnedInvitation(db, row.id, 'test-host'))?.slug).toBe(row.slug);
 	});
 
 	it('reserves every top-level route, so no invitation can shadow one', async () => {
