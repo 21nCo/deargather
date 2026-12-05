@@ -102,6 +102,10 @@ describe('Cinematic on a light theme', () => {
 		expect(exactContrast('#ffffff', '#000000')).toBeCloseTo(21, 5);
 		// Derived colours use exact ratios too: black text on violet passes rather than being told to darken.
 		expect(templateProblems('cinematic', { background: '#af3bfd', text: '#000000', accent: '#000000' })).toEqual([]);
+		// The RSVP error colour is derived on exact ratios as well.
+		const cyan: ThemeColors = { background: '#58e8fc', text: '#b32218', accent: '#000000', surface: '#58e8fc' };
+		const error = vars(themeStyle({ template: 'cinematic', animations: 'full', theme: { colors: cyan } })!)['--inv-error'];
+		expect(exactContrast(error, cyan.background)).toBeGreaterThanOrEqual(CONTRAST.text);
 	});
 
 	it('dresses the public sample in ivory & plum', () => {

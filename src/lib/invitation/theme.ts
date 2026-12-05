@@ -334,7 +334,7 @@ export function templateProblems(template: string, c: ThemeColors): { field: key
 	const grounds = cinematicGrounds(t);
 	const c2 = cinematicColors(t);
 	const low = (fg: string, bgs: string[], min: number) => bgs.some((g) => exactContrast(fg, g) < min);
-	if (low(c.text, grounds, CONTRAST.text) || low(c2.muted, grounds, CONTRAST.text)) {
+	if (low(c.text, grounds, CONTRAST.text) || low(c2.muted, grounds, CONTRAST.text) || low(c2.error, grounds, CONTRAST.text)) {
 		return [{ field: 'text', message: `Text needs ${CONTRAST.text}:1 on Cinematic's page and cards; pick a darker text colour` }];
 	}
 	if (
@@ -357,12 +357,18 @@ function cinematicGrounds(t: ThemeTokens): string[] {
 }
 
 /** Cinematic's muted and accent text, readable on the theme's grounds and on its panels. */
-export function cinematicColors(t: ThemeTokens): { muted: string; accentText: string; onAccentText: string } {
+export function cinematicColors(t: ThemeTokens): { muted: string; accentText: string; onAccentText: string; error: string } {
 	const grounds = cinematicGrounds(t);
 	// Light Cinematic is validated on exact ratios (see templateProblems), so it derives on them too.
 	const measure = t.dark ? contrast : exactContrast;
 	const accentText = reach(t.accentText, t.ink, grounds, CONTRAST.text, measure);
-	return { muted: reach(t.muted, t.ink, grounds, CONTRAST.text, measure), accentText, onAccentText: onColor(accentText, t.bg, measure) };
+	return {
+		muted: reach(t.muted, t.ink, grounds, CONTRAST.text, measure),
+		accentText,
+		onAccentText: onColor(accentText, t.bg, measure),
+		// Dark themes keep the shared error colour, as before.
+		error: t.dark ? t.error : reach(t.error, t.ink, grounds, CONTRAST.text, measure)
+	};
 }
 
 /** Every colour a template needs, derived from a valid theme's colours. */

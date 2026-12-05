@@ -92,6 +92,7 @@ const COLORS: Record<TemplateId, (t: ThemeTokens) => Vars> = {
 			'--inv-muted': c.muted,
 			'--inv-accent': c.accentText,
 			'--inv-on-accent': c.onAccentText,
+			'--inv-error': c.error,
 			...cinematicLight(t)
 		};
 	},
