@@ -1,0 +1,19 @@
+src/lib/templates/cinematic/Cinematic.svelte
+  s_3d618d761cf012::t_6646e11019b2ed 456-459
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5992417f940190c4699e0f4b7c0b74791f4d58b2",
+  "prompts": {},
+  "sessions": {
+    "s_3d618d761cf012": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2464a-95cf-7fc0-9d0f-f24814a44102",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
