@@ -252,6 +252,12 @@ export const CINEMATIC_PANELS = ['#0c0a09', '#15100d', '#1d1612', '#2a1610', '#2
 
 /** The warm highlight Cinematic lays over the top of its doors (6% of this colour). */
 const DOOR_GLOW = '#ffd28c';
+/**
+ * Peak opacity of the gold sheen across the doors' arches on light themes (dark themes keep 0.18).
+ * Gate text crosses it, so the gate's grounds include each door shade lightened this much towards
+ * white: the sheen is never lighter than white, so that bounds the real sheened colour.
+ */
+export const DOOR_SHEEN = 0.06;
 /** The gold of Cinematic's door carving, medallion and gate button on light themes, before contrast. */
 const GATE_GOLD = '#e6b75c';
 const GATE_GOLD_2 = '#f4d394';
@@ -274,7 +280,7 @@ export interface CinematicGate {
 	gold2: string;
 	/** Text on the gold button. */
 	onGold: string;
-	/** Every shade text sits on in the gate: the door gradient (lit at the top) and the disc. */
+	/** Every shade text sits on in the gate: the door gradient (lit at the top, and under the arch sheen) and the disc. */
 	grounds: string[];
 }
 
@@ -289,7 +295,8 @@ export function cinematicGate(t: ThemeTokens): CinematicGate | undefined {
 	const doorTop = mix(doorMid, '#ffffff', 0.08);
 	const doorBottom = mix(doorMid, '#000000', 0.3);
 	const disc = mix(doorMid, '#000000', 0.38);
-	const grounds = [...new Set([...blend(doorTop, doorMid, 10), ...blend(doorMid, doorBottom, 10), mix(doorTop, DOOR_GLOW, 0.06), disc])];
+	const shades = [...blend(doorTop, doorMid, 10), ...blend(doorMid, doorBottom, 10), mix(doorTop, DOOR_GLOW, 0.06)];
+	const grounds = [...new Set([...shades, ...shades.map((g) => mix(g, '#ffffff', DOOR_SHEEN)), disc])];
 	const gold = reach(GATE_GOLD, '#ffffff', grounds, CONTRAST.text, exactContrast);
 	const gold2 = reach(GATE_GOLD_2, '#ffffff', grounds, CONTRAST.text, exactContrast);
 	// The button fades from gold2 to gold, so its text must read across the whole fade.

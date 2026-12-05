@@ -91,6 +91,13 @@ describe('Cinematic on a light theme', () => {
 			for (const fg of [gate.ink, gate.gold, gate.gold2]) expect(contrast(fg, g)).toBeGreaterThanOrEqual(CONTRAST.text);
 		}
 		expect(contrast(gate.onGold, gate.gold)).toBeGreaterThanOrEqual(CONTRAST.onAccent);
+		// The invocation crosses the gold sheen over the arches: gold text still reads where the sheen peaks.
+		const v = vars(themeStyle({ template: 'cinematic', animations: 'full', theme: { colors: ivory } })!);
+		const sheen = Number(v['--cin-door-sheen']);
+		for (const shade of [gate.doorTop, gate.doorMid, gate.doorBottom]) {
+			const lit = mix(shade, gate.gold2, sheen);
+			for (const fg of [gate.gold2, gate.gold, gate.ink]) expect(exactContrast(fg, lit)).toBeGreaterThanOrEqual(CONTRAST.text);
+		}
 		expect(templateProblems('cinematic', ivory)).toEqual([]);
 	});
 

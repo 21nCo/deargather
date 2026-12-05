@@ -21,7 +21,7 @@ import '@fontsource/noto-serif-bengali/400.css';
 import '@fontsource/noto-serif-gurmukhi/400.css';
 import './bengali-script.css';
 import type { Design, TemplateId } from '#lib/invitation/schema.ts';
-import { alpha, cinematicColors, cinematicGate, fontStack, mix, reach, themeTokens, CONTRAST, type ThemeTokens } from '#lib/invitation/theme.ts';
+import { alpha, cinematicColors, cinematicGate, DOOR_SHEEN, fontStack, mix, reach, themeTokens, CONTRAST, type ThemeTokens } from '#lib/invitation/theme.ts';
 
 /**
  * A theme as an inline `style` value for a template's root element: it sets the template's own
@@ -61,6 +61,7 @@ function cinematicLight(t: ThemeTokens): Vars {
 		'--cin-door-mid': g.doorMid,
 		'--cin-door-bottom': g.doorBottom,
 		'--cin-door-shadow': 'rgb(0 0 0 / 0.3)',
+		'--cin-door-sheen': String(DOOR_SHEEN),
 		'--cin-gate-bg': g.gateBg,
 		'--cin-gate-disc': g.disc,
 		'--cin-gate-ink': g.ink,

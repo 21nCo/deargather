@@ -18,7 +18,7 @@
 		</pattern>
 		<linearGradient id="{id}-sheen" x1="0" x2="1">
 			<stop offset="0" stop-color="var(--cin-gate-gold-2, var(--cin-gold-2))" stop-opacity="0.0" />
-			<stop offset="0.5" stop-color="var(--cin-gate-gold-2, var(--cin-gold-2))" stop-opacity="0.18" />
+			<stop offset="0.5" stop-color="var(--cin-gate-gold-2, var(--cin-gold-2))" style="stop-opacity: var(--cin-door-sheen, 0.18)" />
 			<stop offset="1" stop-color="var(--cin-gate-gold-2, var(--cin-gold-2))" stop-opacity="0.0" />
 		</linearGradient>
 		<clipPath id="{id}-arch">
