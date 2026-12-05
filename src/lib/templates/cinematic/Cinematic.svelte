@@ -453,6 +453,10 @@
 	.cin[data-tone='light'] :global(:is(input:not([type='radio']), select, textarea)) {
 		border-color: var(--cin-muted);
 	}
+	.cin[data-tone='light'] :global(:is(input, textarea)::placeholder) {
+		color: var(--cin-muted);
+		opacity: 1;
+	}
 	.cin[data-tone='light'] .countdown::before {
 		background: linear-gradient(
 			180deg,
