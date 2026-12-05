@@ -33,7 +33,7 @@
 		<meta name="robots" content="noindex" />
 	{/if}
 	<meta name="description" content={description} />
-	<meta name="theme-color" content="#0c0a09" />
+	<meta name="theme-color" content={data.design.theme?.colors?.background ?? '#0c0a09'} />
 	<link rel="canonical" href={canonical} />
 	<meta property="og:type" content="website" />
 	<meta property="og:title" content={title} />

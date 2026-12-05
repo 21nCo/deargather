@@ -275,7 +275,12 @@ export const SEED_INVITATIONS: StoredInvitation[] = [
 	{
 		slug: 'sample-meera-weds-karthik',
 		title: 'Meera & Karthik',
-		design: { template: 'cinematic', animations: 'full' },
+		// Ivory & plum: plum doors open onto an ivory page.
+		design: {
+			template: 'cinematic',
+			animations: 'full',
+			theme: { colors: { background: '#f8f2e9', text: '#2e1229', accent: '#6e2a5f', surface: '#fffaf3' } }
+		},
 		content: invitationContentSchema.parse(meeraKarthik)
 	},
 	{

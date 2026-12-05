@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { designSchema } from './schema.ts';
-import { CINEMATIC_PANELS, CONTRAST, contrast, contrastProblems, mix, templateProblems, fontStack, themeSchema, themeTokens, type ThemeColors } from './theme.ts';
+import { CINEMATIC_PANELS, CONTRAST, cinematicGate, contrast, contrastProblems, mix, templateProblems, fontStack, themeSchema, themeTokens, type ThemeColors } from './theme.ts';
 import { themeStyle } from '../templates/theme-vars.ts';
+import { findSeedInvitation } from '../server/seed.ts';
 
 const light: ThemeColors = { background: '#f6f1e7', text: '#2b2118', accent: '#1f5f5b' };
 const dark: ThemeColors = { background: '#101418', text: '#e9e4da', accent: '#d4a64a' };
@@ -61,8 +62,8 @@ describe('theme schema', () => {
 		expect(r.error!.issues[0].message).toMatch(/4\.5:1.*has 1\.\d+:1/);
 	});
 
-	it('needs a dark background for Cinematic', () => {
-		expect(designSchema.safeParse({ template: 'cinematic', theme: { colors: light } }).success).toBe(false);
+	it('takes light and dark backgrounds on Cinematic, within its contrast rules', () => {
+		expect(designSchema.safeParse({ template: 'cinematic', theme: { colors: light } }).success).toBe(true);
 		expect(designSchema.safeParse({ template: 'cinematic', theme: { colors: dark } }).success).toBe(true);
 		expect(designSchema.safeParse({ template: 'floral', theme: { colors: light } }).success).toBe(true);
 		// Grey counts as dark, but black text would vanish on Cinematic's near-black doors and cards.
@@ -76,6 +77,46 @@ describe('theme schema', () => {
 		expect(lit.success).toBe(false);
 		// Lighter grey text passes; its muted shade is derived to suit the panels too.
 		expect(designSchema.safeParse({ template: 'cinematic', theme: { colors: { background: '#000000', text: '#969696', accent: '#c9a35f' } } }).success).toBe(true);
+	});
+});
+
+describe('Cinematic on a light theme', () => {
+	const ivory: ThemeColors = { background: '#f8f2e9', text: '#2e1229', accent: '#6e2a5f', surface: '#fffaf3' };
+
+	it('paints the doors in a deep shade of the accent with readable gold and light text', () => {
+		const gate = cinematicGate(themeTokens(ivory))!;
+		expect(gate.doorMid).toBe('#6e2a5f');
+		expect(gate.ink).toBe(ivory.background);
+		for (const g of gate.grounds) {
+			for (const fg of [gate.ink, gate.gold, gate.gold2]) expect(contrast(fg, g)).toBeGreaterThanOrEqual(CONTRAST.text);
+		}
+		expect(contrast(gate.onGold, gate.gold)).toBeGreaterThanOrEqual(CONTRAST.onAccent);
+		expect(templateProblems('cinematic', ivory)).toEqual([]);
+	});
+
+	it('dresses the public sample in ivory & plum', () => {
+		const design = findSeedInvitation('sample-meera-weds-karthik')!.design;
+		expect(design).toMatchObject({ template: 'cinematic', theme: { colors: ivory } });
+		expect(designSchema.safeParse(design).success).toBe(true);
+	});
+
+	it('deepens a light accent until the gate reads on it', () => {
+		// A marigold accent (4.2:1 with white): the door wood goes deeper than the accent itself.
+		const marigold = { ...light, accent: '#c0602a' };
+		const gate = cinematicGate(themeTokens(marigold))!;
+		expect(contrast('#ffffff', gate.doorMid)).toBeGreaterThanOrEqual(7);
+		expect(templateProblems('cinematic', marigold)).toEqual([]);
+	});
+
+	it('sets the page and gate variables only for light themes', () => {
+		const v = vars(themeStyle({ template: 'cinematic', animations: 'full', theme: { colors: ivory } })!);
+		expect(v['--cin-bar']).toBe(ivory.background);
+		expect(v['--cin-hole']).toBe(ivory.background);
+		expect(v['--cin-frame']).toBe(ivory.surface);
+		expect(v['--cin-strip']).toBe(v['--cin-door-mid']);
+		expect(v['--cin-gate-disc']).toMatch(/^#[0-9a-f]{6}$/);
+		expect(cinematicGate(themeTokens(dark))).toBeUndefined();
+		expect(themeStyle({ template: 'cinematic', animations: 'full', theme: { colors: dark } })).not.toMatch(/--cin-(gate|door|bar)/);
 	});
 });
 
@@ -114,10 +155,20 @@ describe('theme tokens', () => {
 					pairs.push([v['--inv-on-accent'], v['--inv-accent']]);
 					if (template === 'cinematic') {
 						if (templateProblems('cinematic', c).length) continue;
-						for (const g of [...t.grounds, ...CINEMATIC_PANELS, mix(t.surface, '#ffffff', 0.035)]) {
+						for (const g of [...t.grounds, ...(t.dark ? CINEMATIC_PANELS : []), mix(t.surface, '#ffffff', 0.035)]) {
 							pairs.push([v['--cin-ink'], g], [v['--cin-muted'], g], [v['--cin-gold'], g], [v['--cin-gold-2'], g], [v['--inv-accent'], g]);
 						}
 						pairs.push([v['--cin-on-gold'], v['--cin-gold']], [v['--cin-on-gold'], v['--cin-gold-2']]);
+						// Light themes paint the doors from the accent: the gate's text and carving read on every shade.
+						const gate = cinematicGate(t);
+						if (gate) {
+							for (const g of gate.grounds) {
+								pairs.push([v['--cin-gate-ink'], g], [v['--cin-gate-gold'], g], [v['--cin-gate-gold-2'], g]);
+							}
+							pairs.push([v['--cin-gate-on-gold'], v['--cin-gate-gold']], [v['--cin-gate-on-gold'], v['--cin-gate-gold-2']]);
+						} else {
+							expect(Object.keys(v).filter((k) => /^--cin-(gate|door|bar|strip|hole|frame)/.test(k))).toEqual([]);
+						}
 					}
 					if (template === 'floral') {
 						for (const g of t.grounds) pairs.push([v['--fl-accent'], g]);

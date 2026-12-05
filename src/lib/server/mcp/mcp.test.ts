@@ -230,10 +230,10 @@ describe('tools', () => {
 		const patched = await call('set_theme', { invitationId: id, theme: { fonts: { display: null, body: 'lora' } } });
 		expect(patched.structuredContent!.theme).toEqual({ colors: { background: '#f6f1e7', text: '#2b2118', accent: '#1f5f5b' }, fonts: { body: 'lora' } });
 
-		// Switching to the dark-only Cinematic template with a light theme is refused.
+		// Cinematic takes the light theme too: its doors are painted from the accent.
 		const cin = await call('update_invitation', { invitationId: id, design: { template: 'cinematic' } });
-		expect(cin.isError).toBe(true);
-		expect(cin.content[0].text).toMatch(/dark background/);
+		expect(cin.isError).toBeFalsy();
+		expect(cin.structuredContent!.design).toMatchObject({ template: 'cinematic' });
 
 		const shaped = await call('set_theme', { invitationId: id, theme: { colors: null, fonts: null, corners: 'round', opening: 'none' } });
 		expect(shaped.structuredContent!.theme).toEqual({ corners: 'round', opening: 'none' });

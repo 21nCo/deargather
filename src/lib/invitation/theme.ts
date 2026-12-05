@@ -229,30 +229,104 @@ export function contrastProblems(c: ThemeColors): { field: keyof ThemeColors; me
 }
 
 /**
- * The fixed panels Cinematic draws whatever the theme (door wood, story cards and the film strip
- * behind them), including the doors' top under their soft highlight (#2a1610 lit by 6% warm light).
+ * The fixed panels Cinematic draws behind text on dark themes (door wood, story cards and the film
+ * strip behind them), including the doors' top under their soft highlight (#2a1610 lit by 6% warm light).
+ * Light themes draw their own (see `cinematicGate`).
  */
 export const CINEMATIC_PANELS = ['#0c0a09', '#15100d', '#1d1612', '#2a1610', '#2a201a', '#372117'];
+
+/** The warm highlight Cinematic lays over the top of its doors (6% of this colour). */
+const DOOR_GLOW = '#ffd28c';
+/** The gold of Cinematic's door carving, medallion and gate button on light themes, before contrast. */
+const GATE_GOLD = '#e6b75c';
+const GATE_GOLD_2 = '#f4d394';
+
+/** Cinematic's opening on a light theme: door wood in a deep shade of the accent, carved in gold. */
+export interface CinematicGate {
+	/** The door's vertical gradient. */
+	doorTop: string;
+	doorMid: string;
+	doorBottom: string;
+	/** Behind the doors, seen as they open. */
+	gateBg: string;
+	/** The medallion's disc. */
+	disc: string;
+	/** The invocation and gate line. */
+	ink: string;
+	/** Carving, the medallion's ring and ring text. */
+	gold: string;
+	/** The monogram, the door pull and the light end of the button. */
+	gold2: string;
+	/** Text on the gold button. */
+	onGold: string;
+	/** Every shade text sits on in the gate: the door gradient (lit at the top) and the disc. */
+	grounds: string[];
+}
+
+/**
+ * The gate colours for a light theme; undefined on dark themes, which keep Cinematic's dark brown
+ * doors so existing invitations look the same. Text and carving meet 4.5:1 on every door shade.
+ */
+export function cinematicGate(t: ThemeTokens): CinematicGate | undefined {
+	if (t.dark) return undefined;
+	// A shade of the accent dark enough that light text reads well on it, even at the lit top.
+	const doorMid = reach(t.accent, '#000000', '#ffffff', 7);
+	const doorTop = mix(doorMid, '#ffffff', 0.08);
+	const doorBottom = mix(doorMid, '#000000', 0.3);
+	const disc = mix(doorMid, '#000000', 0.38);
+	const grounds = [...new Set([...blend(doorTop, doorMid, 10), ...blend(doorMid, doorBottom, 10), mix(doorTop, DOOR_GLOW, 0.06), disc])];
+	const gold = reach(GATE_GOLD, '#ffffff', grounds, CONTRAST.text);
+	const gold2 = reach(GATE_GOLD_2, '#ffffff', grounds, CONTRAST.text);
+	// The button fades from gold2 to gold, so its text must read across the whole fade.
+	const fill = blend(gold2, gold, 10);
+	const onGold = [disc, '#000000'].find((c) => fill.every((f) => contrast(c, f) >= CONTRAST.onAccent)) ?? '#000000';
+	return {
+		doorTop,
+		doorMid,
+		doorBottom,
+		gateBg: mix(doorMid, '#000000', 0.5),
+		disc,
+		ink: reach(t.bg, '#ffffff', grounds, CONTRAST.text),
+		gold,
+		gold2,
+		onGold,
+		grounds
+	};
+}
 
 /** Rules a template adds on top of the theme's own, for valid #rrggbb colours. */
 export function templateProblems(template: string, c: ThemeColors): { field: keyof ThemeColors; message: string }[] {
 	if (template !== 'cinematic') return [];
-	if (!isDarkColor(c.background)) {
-		return [{ field: 'background', message: 'Cinematic is a dark template: pick a dark background (light text must read on it)' }];
-	}
+	const t = themeTokens(c);
 	// Muted text and the accent are derived to suit the panels (see cinematicColors); the text can't be.
-	const text = Math.min(...cinematicGrounds(themeTokens(c)).map((g) => contrast(c.text, g)));
-	return text < CONTRAST.text
-		? [{ field: 'text', message: `Cinematic draws its doors and story cards in dark brown: text needs ${CONTRAST.text}:1 on them; it has ${fmt(text)}` }]
-		: [];
+	const text = Math.min(...cinematicGrounds(t).map((g) => contrast(c.text, g)));
+	if (text < CONTRAST.text) {
+		return [
+			t.dark
+				? { field: 'text', message: `Cinematic draws its doors and story cards in dark brown: text needs ${CONTRAST.text}:1 on them; it has ${fmt(text)}` }
+				: { field: 'text', message: `Text needs ${CONTRAST.text}:1 on Cinematic's cards; it has ${fmt(text)}` }
+		];
+	}
+	// Light themes paint the doors in a deep shade of the accent: gate text and carving must read on it.
+	const gate = cinematicGate(t);
+	if (gate) {
+		const worst = Math.min(...[gate.ink, gate.gold, gate.gold2].flatMap((x) => gate.grounds.map((g) => contrast(x, g))));
+		if (worst < CONTRAST.text) {
+			return [{ field: 'accent', message: `Cinematic paints its doors in a deep shade of the accent: the gate's text needs ${CONTRAST.text}:1 on them; it has ${fmt(worst)}. Pick a deeper accent` }];
+		}
+	}
+	return [];
 }
 
-/** Where Cinematic draws text: the theme's grounds, its fixed panels, and event cards lit 3.5% white at the top. */
+/**
+ * Where Cinematic draws text: the theme's grounds, and event cards lit 3.5% white at the top; on dark
+ * themes also its fixed panels (light themes draw the story cards in the surface colour).
+ */
 function cinematicGrounds(t: ThemeTokens): string[] {
-	return [...t.grounds, ...CINEMATIC_PANELS, mix(t.surface, '#ffffff', 0.035)];
+	return [...t.grounds, ...(t.dark ? CINEMATIC_PANELS : []), mix(t.surface, '#ffffff', 0.035)];
 }
 
-/** Cinematic's muted and accent text, readable on the theme's grounds and on its fixed panels. */
+/** Cinematic's muted and accent text, readable on the theme's grounds and on its panels. */
 export function cinematicColors(t: ThemeTokens): { muted: string; accentText: string; onAccentText: string } {
 	const grounds = cinematicGrounds(t);
 	const accentText = reach(t.accentText, t.ink, grounds, CONTRAST.text);
