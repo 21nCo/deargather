@@ -1,0 +1,21 @@
+src/lib/invitation/theme.test.ts
+  s_212e7110f4cb62::t_aeb40e248ce791 103-104
+src/lib/invitation/theme.ts
+  s_212e7110f4cb62::t_6ee92d612fc73e 197,199,209-211,293-294,297,304,362-365
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "04e261fe4f281a3402bcad803038c525387caa8f",
+  "prompts": {},
+  "sessions": {
+    "s_212e7110f4cb62": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24714-0598-7fb1-923b-d2ebd7cf72e1",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
