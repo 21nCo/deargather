@@ -1,0 +1,21 @@
+docs/host-export.md
+  s_94fc2365e30dbf::t_0965c4181dbcdd 7-10,13-16
+src/routes/dashboard/[id]/rsvps.csv/export.test.ts
+  s_94fc2365e30dbf::t_0965c4181dbcdd 56,58,103,105-106,110-113,132-134,137-140
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c607fd818bb891ffc31ae1fd742f002fc3c41f69",
+  "prompts": {},
+  "sessions": {
+    "s_94fc2365e30dbf": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a245f5-b9c5-7fd2-87ba-7a74ad6f305d",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
