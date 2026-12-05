@@ -1,0 +1,19 @@
+src/lib/server/slug-change.test.ts
+  s_1b1b9ea6158368::t_3ec581a7e46f64 4,67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "306ec7c0d7875a276ffce6ef969198e396f88b53",
+  "prompts": {},
+  "sessions": {
+    "s_1b1b9ea6158368": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24842-ee7d-7fc2-9ce2-8178198908e9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
