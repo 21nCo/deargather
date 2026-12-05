@@ -17,6 +17,7 @@ const bucket = worker.env.MEDIA;
 const alice = 'test-host-alice';
 const bob = 'test-host-bob';
 const date = new Date('2027-02-13T10:00:00Z');
+const origin = 'https://example.test';
 let db: ReturnType<typeof getDb>;
 let ownedId: string;
 let secondId: string;
@@ -46,7 +47,7 @@ beforeEach(async () => {
 
 function hostRequest(path: string, actorId = alice, type: string | null = 'session') {
 	return {
-		url: new URL(path, 'https://example.test'),
+		url: new URL(path, origin),
 		locals: { db, getSession: async () => type ? { type, actorId, subject: { email: 'session@example.test' } } : null }
 	};
 }
@@ -76,8 +77,8 @@ it('exports the signed-in account fields and links only to its invitations', asy
 	});
 	expect(body.invitations).toHaveLength(2);
 	expect(body.invitations).toEqual(expect.arrayContaining([
-		{ id: ownedId, title: 'Avery', data: `/dashboard/${ownedId}/rsvps.csv?export=invitation` },
-		{ id: secondId, title: 'Sam', data: `/dashboard/${secondId}/rsvps.csv?export=invitation` }
+		{ id: ownedId, title: 'Avery', data: `${origin}/dashboard/${ownedId}/rsvps.csv?export=invitation` },
+		{ id: secondId, title: 'Sam', data: `${origin}/dashboard/${secondId}/rsvps.csv?export=invitation` }
 	]));
 	expect(bucket.list).not.toHaveBeenCalled();
 });
@@ -101,8 +102,8 @@ it('preserves published and draft data, exports the full safe RSVP record and le
 		id: 'test-owned-reply', name: 'Morgan', phone: '+12025550123', events: { wedding: 2, 'old-event': 1 },
 		meal: null, message: null, createdAt: date.toISOString(), updatedAt: date.toISOString()
 	}]);
-	expect(body.media).toBe(`/dashboard/${ownedId}/rsvps.csv?export=media-index`);
-	expect(body.rsvpCsv).toBe(`/dashboard/${ownedId}/rsvps.csv`);
+	expect(body.media).toBe(`${origin}/dashboard/${ownedId}/rsvps.csv?export=media-index`);
+	expect(body.rsvpCsv).toBe(`${origin}/dashboard/${ownedId}/rsvps.csv`);
 	const csv = await download(ownedId);
 	expect(csv.headers.get('content-type')).toBe('text/csv; charset=utf-8');
 	const text = await csv.text();
@@ -126,20 +127,21 @@ it('pages media within the owned prefix and downloads the original bytes as a pr
 	const key = mediaKey(ownedId, 'a');
 	const wrongOwner = { key: mediaKey(ownedId, 'b'), size: 3, customMetadata: { owner: bob } };
 	bucket.list.mockResolvedValueOnce({
-		objects: [{ key, size: 3 }, wrongOwner, { key: mediaKey(otherId, 'a'), size: 3 }],
-		truncated: true, cursor: 'test-next+page='
+		objects: [{ key, size: 3 }, { key: mediaKey(otherId, 'a'), size: 3 }, wrongOwner],
+		truncated: true
 	}).mockResolvedValueOnce({ objects: [], truncated: false });
 	const response = await download(ownedId, '?export=media-index');
 	const page = await response.json() as { files: unknown; next: string };
 	expect(page.files).toEqual([{
 		path: `/media/${key}`, bytes: 3,
-		download: `/dashboard/${ownedId}/rsvps.csv${mediaQuery(key)}`
+		download: `${origin}/dashboard/${ownedId}/rsvps.csv${mediaQuery(key)}`
 	}]);
-	const next = new URL(page.next, 'https://example.test');
+	const next = new URL(page.next);
+	expect(next.origin).toBe(origin);
 	const following = await download(ownedId, next.search);
 	expect(await following.json()).toEqual({ version: 1, files: [], next: null });
 	expect(bucket.list).toHaveBeenLastCalledWith({
-		prefix: `inv/${ownedId}/`, cursor: 'test-next+page=', include: ['customMetadata']
+		prefix: `inv/${ownedId}/`, startAfter: wrongOwner.key, include: ['customMetadata']
 	});
 
 	const bytes = new Uint8Array([1, 2, 3]);
@@ -158,4 +160,14 @@ it('pages media within the owned prefix and downloads the original bytes as a pr
 	expect(cancel).toHaveBeenCalledOnce();
 	bucket.get.mockResolvedValueOnce(null);
 	await expect(download(ownedId, mediaQuery(key))).rejects.toMatchObject({ status: 404 });
+});
+
+it.each([
+	() => 'invalid',
+	() => mediaKey(otherId, 'a'),
+	() => `inv/${ownedId}/${'é'.repeat(512)}`
+])('rejects a continuation key outside the owned prefix or storage limits', async (key) => {
+	const query = new URLSearchParams({ export: 'media-index', after: key() });
+	await expect(download(ownedId, `?${query}`)).rejects.toMatchObject({ status: 400 });
+	expect(bucket.list).not.toHaveBeenCalled();
 });

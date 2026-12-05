@@ -4,7 +4,8 @@ The signed-in host selects **Export account data** from the dashboard to
 download `/dashboard/account.json`. The account JSON links to each
 owned invitation's JSON, which contains its draft and published settings,
 full RSVP data, and links to the existing RSVP CSV and paginated media index.
-Media index pages link to the stored files as private attachments. Each link
+Media index pages link to the stored files as private attachments. Download
+links include the origin so they can be followed from saved JSON files. Each link
 requires a live host session and rechecks invitation ownership. The default
 RSVP CSV URL keeps its existing behavior.
 

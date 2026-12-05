@@ -14,12 +14,13 @@ function attachment(filename: string) {
 	};
 }
 
-function exportPath(id: string, params?: Record<string, string>): string {
-	const path = `/dashboard/${encodeURIComponent(id)}/rsvps.csv`;
-	return params ? `${path}?${new URLSearchParams(params)}` : path;
+function exportUrl(origin: string, id: string, params?: Record<string, string>): string {
+	const link = new URL(`/dashboard/${encodeURIComponent(id)}/rsvps.csv`, origin);
+	if (params) link.search = new URLSearchParams(params).toString();
+	return link.href;
 }
 
-export async function accountExport({ db, id }: Host): Promise<Response> {
+export async function accountExport({ db, id }: Host, origin: string): Promise<Response> {
 	const account = await db.select({
 		id: users.id,
 		email: users.primaryEmail,
@@ -36,12 +37,12 @@ export async function accountExport({ db, id }: Host): Promise<Response> {
 		account,
 		invitations: owned.map((invitation) => ({
 			...invitation,
-			data: exportPath(invitation.id, { export: 'invitation' })
+			data: exportUrl(origin, invitation.id, { export: 'invitation' })
 		}))
 	}, { headers: attachment('deargather-account.json') });
 }
 
-async function invitationExport(host: Host, row: InvitationRow) {
+async function invitationExport(host: Host, row: InvitationRow, origin: string) {
 	const replies = await listRsvps(host.db, row.id, host.id);
 	const { id, slug, title, content, design, publishedContent, publishedDesign, publishedAt, createdAt, updatedAt } = row;
 	return Response.json({
@@ -50,8 +51,8 @@ async function invitationExport(host: Host, row: InvitationRow) {
 		rsvps: replies.map(({ id, name, phone, events, meal, message, createdAt, updatedAt }) => ({
 			id, name, phone, events, meal, message, createdAt, updatedAt
 		})),
-		rsvpCsv: exportPath(id),
-		media: exportPath(id, { export: 'media-index' })
+		rsvpCsv: exportUrl(origin, id),
+		media: exportUrl(origin, id, { export: 'media-index' })
 	}, { headers: attachment('deargather-invitation.json') });
 }
 
@@ -68,19 +69,26 @@ function matchesOwner(object: R2Object, ownerId: string, invitationId: string): 
 
 /** Serve one export resource after the route has resolved the invitation using getOwnedInvitation. */
 export async function hostExport(host: Host, row: InvitationRow, url: URL, format: string, bucket?: R2Bucket): Promise<Response> {
-	if (format === 'invitation') return invitationExport(host, row);
+	if (format === 'invitation') return invitationExport(host, row, url.origin);
 	if (format !== 'media-index' && format !== 'media') error(404, 'Not found');
 	if (!bucket) error(503, 'Storage is unavailable');
 
 	if (format === 'media-index') {
-		const cursor = url.searchParams.get('cursor') ?? undefined;
-		const page = await bucket.list({ prefix: `inv/${row.id}/`, cursor, include: ['customMetadata'] });
+		const prefix = `inv/${row.id}/`;
+		const startAfter = url.searchParams.get('after') ?? undefined;
+		if (startAfter !== undefined && (!startAfter.startsWith(prefix) || new TextEncoder().encode(startAfter).length > 1024)) {
+			error(400, 'Invalid media page. Start from the first page.');
+		}
+		const page = await bucket.list({ prefix, startAfter, include: ['customMetadata'] });
 		const files = page.objects.filter((object) => matchesOwner(object, host.id, row.id)).map((object) => ({
 			path: mediaPath(object.key),
 			bytes: object.size,
-			download: exportPath(row.id, { export: 'media', key: object.key })
+			download: exportUrl(url.origin, row.id, { export: 'media', key: object.key })
 		}));
-		const next = page.truncated ? exportPath(row.id, { export: 'media-index', cursor: page.cursor }) : null;
+		const lastKey = page.objects.at(-1)?.key;
+		const next = page.truncated && lastKey
+			? exportUrl(url.origin, row.id, { export: 'media-index', after: lastKey })
+			: null;
 		return Response.json({ version: 1, files, next }, { headers: attachment('deargather-media.json') });
 	}
 

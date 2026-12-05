@@ -101,7 +101,7 @@
 		<p class="mt-1 text-sm text-muted">Create, edit and share your invitations.</p>
 	</div>
 	<div class="flex flex-wrap gap-2">
-		<Button href="/dashboard/account.json" icon={DownloadSimpleIcon} download>Export account data</Button>
+		<Button href="/dashboard/account.json" icon={DownloadSimpleIcon} data-sveltekit-reload>Export account data</Button>
 		{#if data.invitations.length}
 			<Button id="new-invitation-button" href="?new#new-invitation" variant="primary" icon={PlusIcon} onclick={openForm} aria-expanded={formOpen}>New invitation</Button>
 		{/if}
