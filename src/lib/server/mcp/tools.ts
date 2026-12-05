@@ -266,7 +266,7 @@ const listThemeOptions: Tool = {
 			...themeOptions(),
 			rules: [
 				'A theme sits on top of the template: it replaces the palette\'s main colours and the template\'s fonts, not the layout.',
-				'Cinematic is a dark template and needs a dark background.',
+				'Cinematic takes dark or light backgrounds. On a light background it paints its opening doors in a deep shade of the accent on its own; the accent only needs to meet the contrast rules.',
 				'Script fonts (Pinyon Script, Great Vibes) and other display fonts are for names and headings only.',
 				'Corners, ornaments and opening work without colours; leave them out to keep the template\'s own.'
 			]

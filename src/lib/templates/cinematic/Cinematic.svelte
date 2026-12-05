@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { themeStyle } from '../theme-vars.ts';
+	import { isDarkColor } from '#lib/invitation/theme.ts';
 	import { formatBlessings } from '../shared/blessings.ts';
 	import '@fontsource/cinzel/400.css';
 	import '@fontsource/cinzel/600.css';
@@ -34,6 +35,8 @@
 	// The host can turn the opening screen off in their theme.
 	const skipGate = $derived((props.skipGate ?? false) || props.design.theme?.opening === 'none');
 	const hideLanguageSwitch = $derived(props.hideLanguageSwitch ?? false);
+	// A light theme swaps the dark photo fades and shadows for ones in its own background colour.
+	const tone = $derived(design.theme?.colors && !isDarkColor(design.theme.colors.background) ? 'light' : undefined);
 
 	const view = new InvitationView(() => props);
 	const c = $derived(view.c);
@@ -107,6 +110,7 @@
 	class:armed
 	data-motion={design.animations === 'none' ? 'none' : undefined}
 	data-palette={design.palette ?? 'noir'}
+	data-tone={tone}
 	style={themeStyle(design)}
 	data-ornaments={props.design.theme?.ornaments ?? 'full'}
 	{lang}
@@ -398,6 +402,89 @@
 		--cin-gold: #c8b07a;
 		--cin-gold-2: #ece0bf;
 	}
+	/* Light themes: the photo fades into the page colour and dark text gets a soft light halo. */
+	.cin[data-tone='light'] .hero-shade {
+		background:
+			linear-gradient(
+				180deg,
+				color-mix(in srgb, var(--cin-bg) 55%, transparent) 0%,
+				color-mix(in srgb, var(--cin-bg) 5%, transparent) 26%,
+				color-mix(in srgb, var(--cin-bg) 60%, transparent) 42%,
+				color-mix(in srgb, var(--cin-bg) 90%, transparent) 60%,
+				color-mix(in srgb, var(--cin-bg) 97%, transparent) 80%,
+				var(--cin-bg) 100%
+			);
+	}
+	.cin[data-tone='light'] .hero-copy {
+		text-shadow: 0 0 2px var(--cin-bg), 0 0 18px var(--cin-bg);
+	}
+	.cin[data-tone='light'] .name {
+		text-shadow: 0 0 24px var(--cin-bg);
+	}
+	/*
+	 * Text over photos sits on its own backing in the page colour, so it reads at the page's own
+	 * contrast whatever the photo shows.
+	 */
+	.cin[data-tone='light'] .hero-copy,
+	.cin[data-tone='light'] .cd-inner {
+		position: relative;
+		z-index: 0;
+		/* An opaque core under the text; the blurred ::before only feathers the edges outside it. */
+		background: var(--cin-bg);
+	}
+	/* Keep the countdown's backing to the width of its text, so the photo shows around it. */
+	.cin[data-tone='light'] .cd-inner {
+		max-width: 36rem;
+		margin-inline: auto;
+	}
+	.cin[data-tone='light'] .hero-copy::before,
+	.cin[data-tone='light'] .cd-inner::before {
+		content: '';
+		position: absolute;
+		inset: -2.5rem;
+		z-index: -1;
+		border-radius: 3rem;
+		background: var(--cin-bg);
+		filter: blur(18px);
+		pointer-events: none;
+	}
+	.cin[data-tone='light'] .frame-no {
+		-webkit-text-stroke-color: var(--cin-gold);
+	}
+	.cin[data-tone='light'] .made {
+		opacity: 1;
+	}
+	/* Form fields: a border that meets 3:1 on the light page (the hairline colour is too faint). */
+	.cin[data-tone='light'] :global(:is(input:not([type='radio']), select, textarea)) {
+		border-color: var(--cin-muted);
+	}
+	/* Unselected RSVP choices have the page's fill, so their border marks them (the chosen one is filled). */
+	.cin[data-tone='light'] :global(.inv-rsvp-choice label:not(.on)) {
+		border-color: var(--cin-muted);
+	}
+	.cin[data-tone='light'] :global(:is(input, textarea)::placeholder) {
+		color: var(--cin-muted);
+		opacity: 1;
+	}
+	.cin[data-tone='light'] .countdown::before {
+		background: linear-gradient(
+			180deg,
+			var(--cin-bg) 0%,
+			color-mix(in srgb, var(--cin-bg) 85%, transparent) 25%,
+			color-mix(in srgb, var(--cin-bg) 85%, transparent) 75%,
+			var(--cin-bg) 100%
+		);
+	}
+	.cin[data-tone='light'] .arch {
+		box-shadow: 0 30px 60px rgb(0 0 0 / 0.16);
+	}
+	.cin[data-tone='light'] .arch::after {
+		border-color: rgb(255 255 255 / 0.7);
+	}
+	/* Grain sits above the text: on a light page even faint grain costs contrast. */
+	.cin[data-tone='light'] .grain {
+		display: none;
+	}
 	.cin:lang(te),
 	.cin:lang(hi) {
 		font-size: 1.05rem;
@@ -482,7 +569,7 @@
 		left: 0;
 		right: 0;
 		height: 11svh;
-		background: #000;
+		background: var(--cin-bar, #000);
 		display: grid;
 		place-items: center;
 		font-family: var(--cin-display);
@@ -745,7 +832,7 @@
 		margin: 0 -1.25rem;
 	}
 	.strip {
-		--hole: rgb(0 0 0 / 0.9);
+		--hole: var(--cin-hole, rgb(0 0 0 / 0.9));
 		display: flex;
 		gap: 1rem;
 		overflow-x: auto;
@@ -755,7 +842,7 @@
 		background:
 			radial-gradient(circle at 50% 50%, var(--hole) 0 4px, transparent 4.5px) 0 0.6rem / 22px 22px repeat-x,
 			radial-gradient(circle at 50% 50%, var(--hole) 0 4px, transparent 4.5px) 0 calc(100% - 0.6rem) / 22px 22px repeat-x,
-			#1d1612;
+			var(--cin-strip, #1d1612);
 		border-block: 1px solid var(--cin-line);
 		scrollbar-width: none;
 	}
@@ -768,7 +855,7 @@
 		scroll-snap-align: center;
 		text-align: left;
 		padding: 1.8rem 1.5rem 1.6rem;
-		background: linear-gradient(160deg, #2a201a, #15100d);
+		background: var(--cin-frame, linear-gradient(160deg, #2a201a, #15100d));
 		border: 1px solid var(--cin-line);
 		border-radius: var(--inv-card-radius, 4px);
 	}

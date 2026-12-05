@@ -45,10 +45,10 @@
 					<defs>
 						<path id="cin-ring" d="M100 100 m-78 0 a78 78 0 1 1 156 0 a78 78 0 1 1 -156 0" />
 					</defs>
-					<circle cx="100" cy="100" r="96" fill="var(--cin-bg)" stroke="var(--cin-gold)" stroke-width="1.2" />
-					<circle cx="100" cy="100" r="64" fill="none" stroke="var(--cin-gold)" stroke-width="0.6" opacity="0.7" />
+					<circle cx="100" cy="100" r="96" fill="var(--cin-gate-disc, var(--cin-bg))" stroke="var(--cin-gate-gold, var(--cin-gold))" stroke-width="1.2" />
+					<circle cx="100" cy="100" r="64" fill="none" stroke="var(--cin-gate-gold, var(--cin-gold))" stroke-width="0.6" opacity="0.7" />
 					<g class="ring">
-						<text font-size="10.5" letter-spacing="3.2" fill="var(--cin-gold)">
+						<text font-size="10.5" letter-spacing="3.2" fill="var(--cin-gate-gold, var(--cin-gold))">
 							<textPath href="#cin-ring" textLength="486">{ring}</textPath>
 						</text>
 					</g>
@@ -71,7 +71,7 @@
 		place-items: center;
 		perspective: 1800px;
 		overflow: hidden;
-		background: #050403;
+		background: var(--cin-gate-bg, #050403);
 	}
 	.door {
 		position: absolute;
@@ -80,8 +80,8 @@
 		width: 50%;
 		background:
 			radial-gradient(120% 70% at 50% 40%, rgb(255 210 140 / 0.06), transparent 60%),
-			linear-gradient(180deg, #2a1610 0%, #1b0d09 55%, #120806 100%);
-		box-shadow: inset 0 0 80px rgb(0 0 0 / 0.65);
+			linear-gradient(180deg, var(--cin-door-top, #2a1610) 0%, var(--cin-door-mid, #1b0d09) 55%, var(--cin-door-bottom, #120806) 100%);
+		box-shadow: inset 0 0 80px var(--cin-door-shadow, rgb(0 0 0 / 0.65));
 		transition: transform 2s cubic-bezier(0.66, 0, 0.2, 1);
 		backface-visibility: hidden;
 		will-change: transform;
@@ -89,12 +89,12 @@
 	.door.left {
 		left: 0;
 		transform-origin: left center;
-		border-right: 1px solid rgb(214 178 110 / 0.35);
+		border-right: 1px solid var(--cin-gate-edge, rgb(214 178 110 / 0.35));
 	}
 	.door.right {
 		right: 0;
 		transform-origin: right center;
-		border-left: 1px solid rgb(214 178 110 / 0.35);
+		border-left: 1px solid var(--cin-gate-edge, rgb(214 178 110 / 0.35));
 	}
 	.opening .door.left {
 		transform: rotateY(-98deg);
@@ -154,7 +154,7 @@
 	}
 	.invocation {
 		font-family: var(--cin-body);
-		color: var(--cin-gold-2);
+		color: var(--cin-gate-gold-2, var(--cin-gold-2));
 		font-size: 0.95rem;
 		letter-spacing: 0.06em;
 		text-shadow: 0 2px 12px rgb(0 0 0 / 0.8);
@@ -198,14 +198,14 @@
 		font-family: var(--cin-display);
 		font-size: clamp(1.5rem, 7vw, 2.1rem);
 		letter-spacing: 0.08em;
-		color: var(--cin-gold-2);
+		color: var(--cin-gate-gold-2, var(--cin-gold-2));
 	}
 	.line {
 		font-family: var(--cin-body);
 		font-style: italic;
 		font-size: 1.1rem;
 		line-height: 1.5;
-		color: var(--cin-ink);
+		color: var(--cin-gate-ink, var(--cin-ink));
 		text-shadow: 0 2px 14px rgb(0 0 0 / 0.9);
 	}
 	.cta {
@@ -214,8 +214,8 @@
 		letter-spacing: 0.32em;
 		text-transform: uppercase;
 		padding: 0.95rem 1.8rem;
-		color: var(--cin-on-gold);
-		background: linear-gradient(135deg, var(--cin-gold-2), var(--cin-gold));
+		color: var(--cin-gate-on-gold, var(--cin-on-gold));
+		background: linear-gradient(135deg, var(--cin-gate-gold-2, var(--cin-gold-2)), var(--cin-gate-gold, var(--cin-gold)));
 		border: 0;
 		border-radius: var(--inv-button-radius, 999px);
 		cursor: pointer;

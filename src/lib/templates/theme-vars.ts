@@ -21,7 +21,7 @@ import '@fontsource/noto-serif-bengali/400.css';
 import '@fontsource/noto-serif-gurmukhi/400.css';
 import './bengali-script.css';
 import type { Design, TemplateId } from '#lib/invitation/schema.ts';
-import { alpha, cinematicColors, fontStack, mix, reach, themeTokens, CONTRAST, type ThemeTokens } from '#lib/invitation/theme.ts';
+import { alpha, cinematicColors, cinematicGate, DOOR_SHEEN, fontStack, mix, reach, themeTokens, CONTRAST, type ThemeTokens } from '#lib/invitation/theme.ts';
 
 /**
  * A theme as an inline `style` value for a template's root element: it sets the template's own
@@ -48,6 +48,34 @@ function shared(t: ThemeTokens): Vars {
 /** Gold used for small labels in Traditional, kept readable on the theme's background. */
 const goldText = (t: ThemeTokens) => reach('#9a6a10', t.ink, t.grounds, CONTRAST.text);
 
+/**
+ * Cinematic on a light theme: door and gate colours from the theme, and the page's photo fades,
+ * film strip and bars in the theme's own light colours. Dark themes set none of these, so they keep
+ * the template's dark brown doors and black bars exactly as before.
+ */
+function cinematicLight(t: ThemeTokens): Vars {
+	const g = cinematicGate(t);
+	if (!g) return {};
+	return {
+		'--cin-door-top': g.doorTop,
+		'--cin-door-mid': g.doorMid,
+		'--cin-door-bottom': g.doorBottom,
+		'--cin-door-shadow': 'rgb(0 0 0 / 0.3)',
+		'--cin-door-sheen': String(DOOR_SHEEN),
+		'--cin-gate-bg': g.gateBg,
+		'--cin-gate-disc': g.disc,
+		'--cin-gate-ink': g.ink,
+		'--cin-gate-gold': g.gold,
+		'--cin-gate-gold-2': g.gold2,
+		'--cin-gate-on-gold': g.onGold,
+		'--cin-gate-edge': alpha(g.gold, 0.35),
+		'--cin-bar': t.bg,
+		'--cin-strip': g.doorMid,
+		'--cin-hole': t.bg,
+		'--cin-frame': t.surface
+	};
+}
+
 const COLORS: Record<TemplateId, (t: ThemeTokens) => Vars> = {
 	// Under a theme, accent fills are flat and use the text-safe accent: a gradient between two
 	// colours can lose contrast part-way even when both ends pass.
@@ -64,7 +92,9 @@ const COLORS: Record<TemplateId, (t: ThemeTokens) => Vars> = {
 			'--cin-line': t.line,
 			'--inv-muted': c.muted,
 			'--inv-accent': c.accentText,
-			'--inv-on-accent': c.onAccentText
+			'--inv-on-accent': c.onAccentText,
+			'--inv-error': c.error,
+			...cinematicLight(t)
 		};
 	},
 	floral: (t) => ({
