@@ -423,12 +423,14 @@
 	}
 	/*
 	 * Text over photos sits on its own backing in the page colour, so it reads at the page's own
-	 * contrast whatever the photo shows. The blur fades the backing's edges outside the text.
+	 * contrast whatever the photo shows.
 	 */
 	.cin[data-tone='light'] .hero-copy,
 	.cin[data-tone='light'] .cd-inner {
 		position: relative;
 		z-index: 0;
+		/* An opaque core under the text; the blurred ::before only feathers the edges outside it. */
+		background: var(--cin-bg);
 	}
 	.cin[data-tone='light'] .hero-copy::before,
 	.cin[data-tone='light'] .cd-inner::before {
@@ -466,8 +468,9 @@
 	.cin[data-tone='light'] .arch::after {
 		border-color: rgb(255 255 255 / 0.7);
 	}
+	/* Grain sits above the text: on a light page even faint grain costs contrast. */
 	.cin[data-tone='light'] .grain {
-		opacity: 0.04;
+		display: none;
 	}
 	.cin:lang(te),
 	.cin:lang(hi) {
