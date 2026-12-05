@@ -19,7 +19,7 @@ function exportPath(id: string, params?: Record<string, string>): string {
 	return params ? `${path}?${new URLSearchParams(params)}` : path;
 }
 
-async function accountExport({ db, id }: Host) {
+export async function accountExport({ db, id }: Host): Promise<Response> {
 	const account = await db.select({
 		id: users.id,
 		email: users.primaryEmail,
@@ -68,7 +68,6 @@ function matchesOwner(object: R2Object, ownerId: string, invitationId: string): 
 
 /** Serve one export resource after the route has resolved the invitation using getOwnedInvitation. */
 export async function hostExport(host: Host, row: InvitationRow, url: URL, format: string, bucket?: R2Bucket): Promise<Response> {
-	if (format === 'account') return accountExport(host);
 	if (format === 'invitation') return invitationExport(host, row);
 	if (format !== 'media-index' && format !== 'media') error(404, 'Not found');
 	if (!bucket) error(503, 'Storage is unavailable');

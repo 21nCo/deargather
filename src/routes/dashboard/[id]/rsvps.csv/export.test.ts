@@ -5,6 +5,7 @@ import { users } from '#lib/server/db/generated/authfn-schema.ts';
 import { createInvitation, publishInvitation } from '#lib/server/invitations.ts';
 import { migratedD1 } from '#lib/server/test-d1.ts';
 import { GET } from './+server.ts';
+import { GET as GET_ACCOUNT } from '../../account.json/+server.ts';
 
 const worker = vi.hoisted(() => {
 	const platform = { env: { MEDIA: { get: vi.fn(), list: vi.fn() } } };
@@ -43,20 +44,29 @@ beforeEach(async () => {
 	}))).run();
 });
 
-function download(id: string, query = '', actorId = alice, type: string | null = 'session') {
-	const url = new URL(`https://example.test/dashboard/${id}/rsvps.csv${query}`);
+function hostRequest(path: string, actorId = alice, type: string | null = 'session') {
+	return {
+		url: new URL(path, 'https://example.test'),
+		locals: { db, getSession: async () => type ? { type, actorId, subject: { email: 'session@example.test' } } : null }
+	};
+}
+
+function download(id: string, query = '') {
 	return GET({
-		url, params: { id }, locals: {
-			db, getSession: async () => type ? { type, actorId, subject: { email: 'session@example.test' } } : null
-		}
+		...hostRequest(`/dashboard/${id}/rsvps.csv${query}`),
+		params: { id }
 	} as Parameters<typeof GET>[0]);
+}
+
+function downloadAccount(actorId = alice, type: string | null = 'session') {
+	return GET_ACCOUNT(hostRequest(`/dashboard/account.json?owner=${bob}`, actorId, type) as Parameters<typeof GET_ACCOUNT>[0]);
 }
 
 const mediaKey = (id: string, digit: string) => `inv/${id}/${digit.repeat(32)}.png`;
 const mediaQuery = (key: string) => `?${new URLSearchParams({ export: 'media', key })}`;
 
 it('exports the signed-in account fields and links only to its invitations', async () => {
-	const response = await download(ownedId, `?export=account&owner=${bob}`);
+	const response = await downloadAccount();
 	expect(response.headers.get('cache-control')).toBe('private, no-store');
 	expect(response.headers.get('content-disposition')).toBe('attachment; filename="deargather-account.json"');
 	const body = await response.json() as { account: unknown; invitations: unknown[] };
@@ -70,6 +80,13 @@ it('exports the signed-in account fields and links only to its invitations', asy
 		{ id: secondId, title: 'Sam', data: `/dashboard/${secondId}/rsvps.csv?export=invitation` }
 	]));
 	expect(bucket.list).not.toHaveBeenCalled();
+});
+
+it('exports the account record for a host with no invitations', async () => {
+	const id = 'test-host-with-no-invitations';
+	await db.insert(users).values({ id, primaryEmail: 'empty@example.test', createdAt: date, updatedAt: date }).run();
+	const response = await downloadAccount(id);
+	expect(await response.json()).toMatchObject({ account: { id }, invitations: [] });
 });
 
 it('preserves published and draft data, exports the full safe RSVP record and leaves the CSV interface intact', async () => {
@@ -95,9 +112,9 @@ it('preserves published and draft data, exports the full safe RSVP record and le
 });
 
 it('requires a host session and an owned invitation before accessing export data', async () => {
-	await expect(download(ownedId, '?export=account', alice, null)).rejects.toMatchObject({ status: 303 });
-	await expect(download(ownedId, '?export=account', alice, 'api-key')).rejects.toMatchObject({ status: 303 });
-	for (const query of ['', '?export=account', '?export=invitation', '?export=media-index', mediaQuery(mediaKey(otherId, 'a'))]) {
+	await expect(downloadAccount(alice, null)).rejects.toMatchObject({ status: 303 });
+	await expect(downloadAccount(alice, 'api-key')).rejects.toMatchObject({ status: 303 });
+	for (const query of ['', '?export=invitation', '?export=media-index', mediaQuery(mediaKey(otherId, 'a'))]) {
 		await expect(download(otherId, query)).rejects.toMatchObject({ status: 404 });
 	}
 	await expect(download(ownedId, mediaQuery(mediaKey(otherId, 'a')))).rejects.toMatchObject({ status: 404 });
