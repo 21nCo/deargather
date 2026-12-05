@@ -421,8 +421,35 @@
 	.cin[data-tone='light'] .name {
 		text-shadow: 0 0 24px var(--cin-bg);
 	}
+	/*
+	 * Text over photos sits on its own backing in the page colour, so it reads at the page's own
+	 * contrast whatever the photo shows. The blur fades the backing's edges outside the text.
+	 */
+	.cin[data-tone='light'] .hero-copy,
+	.cin[data-tone='light'] .cd-inner {
+		position: relative;
+		z-index: 0;
+	}
+	.cin[data-tone='light'] .hero-copy::before,
+	.cin[data-tone='light'] .cd-inner::before {
+		content: '';
+		position: absolute;
+		inset: -2.5rem;
+		z-index: -1;
+		border-radius: 3rem;
+		background: var(--cin-bg);
+		filter: blur(18px);
+		pointer-events: none;
+	}
 	.cin[data-tone='light'] .frame-no {
-		-webkit-text-stroke-color: var(--cin-line);
+		-webkit-text-stroke-color: var(--cin-gold);
+	}
+	.cin[data-tone='light'] .made {
+		opacity: 1;
+	}
+	/* Form fields: a border that meets 3:1 on the light page (the hairline colour is too faint). */
+	.cin[data-tone='light'] :global(:is(input:not([type='radio']), select, textarea)) {
+		border-color: var(--cin-muted);
 	}
 	.cin[data-tone='light'] .countdown::before {
 		background: linear-gradient(
