@@ -1,0 +1,28 @@
+src/routes/dashboard/account.json/+server.ts
+  s_94fc2365e30dbf::t_118bb07a523163 1-5
+src/lib/server/host-export.ts
+  s_94fc2365e30dbf::t_118bb07a523163 22
+docs/host-export.md
+  s_94fc2365e30dbf::t_dbcfded043c42b 18-20
+  s_94fc2365e30dbf::t_118bb07a523163 3-4,11-12,23-25
+src/routes/dashboard/+page.svelte
+  s_94fc2365e30dbf::t_118bb07a523163 12,103-108
+src/routes/dashboard/[id]/rsvps.csv/export.test.ts
+  s_94fc2365e30dbf::t_118bb07a523163 8,47-54,56-57,61-64,69,85-91,115-117
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7f13e4fc4cbec98795226d25f25712792acce517",
+  "prompts": {},
+  "sessions": {
+    "s_94fc2365e30dbf": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a245f5-b9c5-7fd2-87ba-7a74ad6f305d",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
