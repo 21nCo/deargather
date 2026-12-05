@@ -15,7 +15,7 @@ import type { Db } from './db/client.ts';
 import { OCCASION_LABELS, tx } from '../invitation/i18n.ts';
 import { invitations, type InvitationRow } from './db/app-schema.ts';
 import { findSeedInvitation, legacySampleSlug } from './seed.ts';
-import { isValidSlug } from './slugs.ts';
+import { hasValidSlugFormat, isValidSlug, RESERVED_SLUGS } from './slugs.ts';
 
 export interface StarterInput {
 	partner1: string;
@@ -268,7 +268,7 @@ export async function unpublishInvitation(db: Db, id: string, ownerId: string): 
 	return result.length > 0;
 }
 
-export type SlugChange = 'ok' | 'unchanged' | 'invalid' | 'taken' | 'not_found';
+export type SlugChange = 'ok' | 'unchanged' | 'invalid' | 'reserved' | 'taken' | 'not_found';
 
 /**
  * Give an invitation a new link. The old link stops working at once (it is not redirected),
@@ -278,7 +278,8 @@ export async function changeSlug(db: Db, id: string, ownerId: string, slug: stri
 	const row = await getOwnedInvitation(db, id, ownerId);
 	if (!row) return 'not_found';
 	if (row.slug === slug) return 'unchanged';
-	if (!isValidSlug(slug)) return 'invalid';
+	if (RESERVED_SLUGS.has(slug)) return 'reserved';
+	if (!hasValidSlugFormat(slug)) return 'invalid';
 	if (await slugTaken(db, slug)) return 'taken';
 	try {
 		const result = await db

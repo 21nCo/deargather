@@ -140,14 +140,17 @@ describe('keeping real invitations out of search', () => {
 		expect(cached.headers.get('x-robots-tag')).toBe(NOINDEX);
 	});
 
-	it('preserves an invitation already published at the slug before its sample reservation', async () => {
+	it.each([US_SAMPLE, 'indian-weddings'])('preserves an invitation published before reserving /%s', async (slug) => {
 		const { db, id } = await publishedInvitation();
-		await db.update(invitations).set({ slug: US_SAMPLE }).where(eq(invitations.id, id));
-		expect(await findPublicInvitation(db, US_SAMPLE)).toMatchObject({ id, sample: false, noindex: true });
-		const { headers } = await loadPage(db, US_SAMPLE);
+		await db.update(invitations).set({ slug }).where(eq(invitations.id, id));
+		expect(await findPublicInvitation(db, slug)).toMatchObject({ id, sample: false, noindex: true });
+		const { headers } = await loadPage(db, slug);
 		expect(headers['cache-control']).toBe('private, no-store');
 
-		const event = { params: { slug: US_SAMPLE }, locals: { db }, cookies: { get: () => undefined } };
+		const version = await currentVersion(db, slug);
+		expect((await previewImage(db, slug, version)).status).toBe(200);
+
+		const event = { params: { slug }, locals: { db }, cookies: { get: () => undefined } };
 		const reply = await rsvpStatus(event as never);
 		expect(await reply.json()).toMatchObject({ sample: false, own: null });
 	});

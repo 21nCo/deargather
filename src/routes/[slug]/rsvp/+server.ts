@@ -2,7 +2,7 @@ import { error, json, type Cookies, type RequestHandler } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { findSeedInvitation, legacySampleSlug } from '#lib/server/seed.ts';
 import { getPublishedBySlug } from '#lib/server/invitations.ts';
-import { isValidSlug } from '#lib/server/slugs.ts';
+import { hasValidSlugFormat } from '#lib/server/slugs.ts';
 import { hit, ipBucket, limitKey } from '#lib/server/limits.ts';
 import { turnstileSecret, verifyTurnstile } from '#lib/server/turnstile.ts';
 import {
@@ -26,7 +26,7 @@ const fail = (status: number, code: string) => json({ ok: false, error: code }, 
 const view = (r: RsvpRow) => ({ name: r.name, phone: r.phone, events: r.events, meal: r.meal, message: r.message });
 
 async function load(slug: string, locals: App.Locals) {
-	if (!isValidSlug(slug)) error(404, 'Not found');
+	if (!hasValidSlugFormat(slug)) error(404, 'Not found');
 	const published = locals.db ? await getPublishedBySlug(locals.db, slug) : undefined;
 	if (published?.id) return { id: published.id, content: published.content };
 	// A sample, also at its earlier slug (a page opened before the rename still posts there).

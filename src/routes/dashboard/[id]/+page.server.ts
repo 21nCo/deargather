@@ -110,7 +110,9 @@ export const actions: Actions = {
 			case 'unchanged':
 				return { slugChanged: result === 'ok' };
 			case 'invalid':
-				return fail400('Use 3–64 lowercase letters, numbers and single hyphens, starting and ending with a letter or number. A few words, like dashboard, are reserved.');
+				return fail400('Use 3–64 lowercase letters, numbers and single hyphens, starting and ending with a letter or number.');
+			case 'reserved':
+				return fail400('That link is reserved by DearGather. Try another.');
 			case 'taken':
 				return fail400('That link is taken. Try another.');
 			case 'not_found':

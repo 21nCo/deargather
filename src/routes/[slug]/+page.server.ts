@@ -2,12 +2,12 @@ import { error, redirect } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { findPublicInvitation, NOINDEX } from '#lib/server/invitations.ts';
 import { legacySampleSlug } from '#lib/server/seed.ts';
-import { isValidSlug } from '#lib/server/slugs.ts';
+import { hasValidSlugFormat } from '#lib/server/slugs.ts';
 import { ogVersion } from '#lib/server/og.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, url, setHeaders, locals }) => {
-	const validSlug = isValidSlug(params.slug);
+	const validSlug = hasValidSlugFormat(params.slug);
 	// Published invitations from D1; the built-in sample invitations as a fallback.
 	const invitation = validSlug ? await findPublicInvitation(locals.db, params.slug) : undefined;
 	if (!invitation && validSlug) {
