@@ -1,0 +1,19 @@
+src/lib/templates/cinematic/Cinematic.svelte
+  s_212e7110f4cb62::t_104c529b93592b 426,432-433,471,473
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "56b40dc8bd561d2201010fbda5656634c912c97b",
+  "prompts": {},
+  "sessions": {
+    "s_212e7110f4cb62": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24714-0598-7fb1-923b-d2ebd7cf72e1",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
