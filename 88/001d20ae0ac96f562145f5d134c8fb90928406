@@ -1,0 +1,25 @@
+src/lib/invitation/theme.test.ts
+  s_3d618d761cf012::t_c361999e9b11c8 94-100
+src/lib/invitation/theme.ts
+  s_3d618d761cf012::t_9a67b9479ba775 255-260,283,298-299
+src/lib/templates/cinematic/Door.svelte
+  s_3d618d761cf012::t_70a0b6569964f8 21
+src/lib/templates/theme-vars.ts
+  s_3d618d761cf012::t_0efe51db09372f 24,64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "88001d20ae0ac96f562145f5d134c8fb90928406",
+  "prompts": {},
+  "sessions": {
+    "s_3d618d761cf012": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2464a-95cf-7fc0-9d0f-f24814a44102",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
