@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { designSchema } from './schema.ts';
-import { CINEMATIC_PANELS, CONTRAST, cinematicGate, contrast, contrastProblems, mix, templateProblems, fontStack, themeSchema, themeTokens, type ThemeColors } from './theme.ts';
+import { CINEMATIC_PANELS, CONTRAST, cinematicGate, contrast, exactContrast, contrastProblems, mix, templateProblems, fontStack, themeSchema, themeTokens, type ThemeColors } from './theme.ts';
 import { themeStyle } from '../templates/theme-vars.ts';
 import { findSeedInvitation } from '../server/seed.ts';
 
@@ -92,6 +92,14 @@ describe('Cinematic on a light theme', () => {
 		}
 		expect(contrast(gate.onGold, gate.gold)).toBeGreaterThanOrEqual(CONTRAST.onAccent);
 		expect(templateProblems('cinematic', ivory)).toEqual([]);
+	});
+
+	it('holds light themes to the exact minimums, not rounded ones', () => {
+		// 4.4939:1 rounds to 4.50:1: refused on light Cinematic.
+		const edge: ThemeColors = { background: '#ffffff', text: '#ec093d', accent: '#ec093d', surface: '#ffffff' };
+		expect(exactContrast(edge.text, edge.background)).toBeLessThan(CONTRAST.text);
+		expect(templateProblems('cinematic', edge).map((p) => p.field)).toEqual(['text']);
+		expect(exactContrast('#ffffff', '#000000')).toBeCloseTo(21, 5);
 	});
 
 	it('dresses the public sample in ivory & plum', () => {

@@ -173,6 +173,21 @@ export function contrast(a: string, b: string): number {
 	return contrastRatio(formatOklch(parseColorToOklch(a)), formatOklch(parseColorToOklch(b)));
 }
 
+/** Relative luminance (WCAG 2) of a #rrggbb colour. */
+function luminance(h: string): number {
+	const [r, g, b] = rgb(h).map((v) => {
+		const c = v / 255;
+		return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+	});
+	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** The WCAG 2 contrast ratio without rounding, for checks that must not pass on a rounded value. */
+export function exactContrast(a: string, b: string): number {
+	const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
+	return (x + 0.05) / (y + 0.05);
+}
+
 /** Whether white text reads better on it than black. */
 export function isDarkColor(h: string): boolean {
 	return contrast(h, '#000000') < contrast(h, '#ffffff');
@@ -309,11 +324,26 @@ export function templateProblems(template: string, c: ThemeColors): { field: key
 	}
 	// Light themes paint the doors in a deep shade of the accent: gate text and carving must read on it.
 	const gate = cinematicGate(t);
-	if (gate) {
-		const worst = Math.min(...[gate.ink, gate.gold, gate.gold2].flatMap((x) => gate.grounds.map((g) => contrast(x, g))));
-		if (worst < CONTRAST.text) {
-			return [{ field: 'accent', message: `Cinematic paints its doors in a deep shade of the accent: the gate's text needs ${CONTRAST.text}:1 on them; it has ${fmt(worst)}. Pick a deeper accent` }];
-		}
+	if (!gate) return [];
+	const worst = Math.min(...[gate.ink, gate.gold, gate.gold2].flatMap((x) => gate.grounds.map((g) => exactContrast(x, g))));
+	if (worst < CONTRAST.text) {
+		return [{ field: 'accent', message: `Cinematic paints its doors in a deep shade of the accent: the gate's text needs ${CONTRAST.text}:1 on them; it has ${fmt(worst)}. Pick a deeper accent` }];
+	}
+	// Light Cinematic is new, so it can hold every colour it draws to the exact (unrounded) minimums
+	// without refusing themes saved before.
+	const grounds = cinematicGrounds(t);
+	const c2 = cinematicColors(t);
+	const low = (fg: string, bgs: string[], min: number) => bgs.some((g) => exactContrast(fg, g) < min);
+	if (low(c.text, grounds, CONTRAST.text) || low(c2.muted, grounds, CONTRAST.text)) {
+		return [{ field: 'text', message: `Text needs ${CONTRAST.text}:1 on Cinematic's page and cards; pick a darker text colour` }];
+	}
+	if (
+		low(c2.accentText, grounds, CONTRAST.text) ||
+		low(c2.onAccentText, [c2.accentText], CONTRAST.onAccent) ||
+		low(c.accent, [c.background], CONTRAST.accent) ||
+		low(gate.onGold, blend(gate.gold2, gate.gold, 10), CONTRAST.onAccent)
+	) {
+		return [{ field: 'accent', message: `The accent needs ${CONTRAST.accent}:1 on the background and its text ${CONTRAST.text}:1 on Cinematic's page and cards; pick a deeper accent` }];
 	}
 	return [];
 }
