@@ -458,6 +458,10 @@
 	.cin[data-tone='light'] :global(:is(input:not([type='radio']), select, textarea)) {
 		border-color: var(--cin-muted);
 	}
+	/* Unselected RSVP choices have the page's fill, so their border marks them (the chosen one is filled). */
+	.cin[data-tone='light'] :global(.inv-rsvp-choice label:not(.on)) {
+		border-color: var(--cin-muted);
+	}
 	.cin[data-tone='light'] :global(:is(input, textarea)::placeholder) {
 		color: var(--cin-muted);
 		opacity: 1;
