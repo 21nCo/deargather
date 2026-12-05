@@ -53,9 +53,9 @@ function hostRequest(path: string, actorId = alice, type: string | null = 'sessi
 	};
 }
 
-function download(id: string, query = '') {
+function download(id: string, query = '', type: string | null = 'session') {
 	return GET({
-		...hostRequest(`/dashboard/${id}/rsvps.csv${query}`),
+		...hostRequest(`/dashboard/${id}/rsvps.csv${query}`, alice, type),
 		params: { id }
 	} as Parameters<typeof GET>[0]);
 }
@@ -100,14 +100,18 @@ it('preserves published and draft data, exports the full safe RSVP record and le
 	}).where(eq(invitations.id, ownedId)).run();
 	const response = await download(ownedId, '?export=invitation');
 	const body = await response.json() as { invitation: unknown; rsvps: unknown; media: string; rsvpCsv: string };
-	expect(body.invitation).toMatchObject({
+	expect(body.invitation).toEqual({
 		id: ownedId,
+		slug: draft.slug,
+		title: draft.title,
 		content: { ...draft.content, welcome: 'A new welcome from Avery' },
 		design: { ...draft.design, template: 'minimal' },
 		publishedContent: draft.content,
-		publishedDesign: draft.design
+		publishedDesign: draft.design,
+		publishedAt: draft.publishedAt?.toISOString() ?? null,
+		createdAt: draft.createdAt.toISOString(),
+		updatedAt: draft.updatedAt.toISOString()
 	});
-	expect(body.invitation).not.toHaveProperty('lastSaveId');
 	expect(body.rsvps).toEqual([{
 		id: 'test-owned-reply', name: 'Morgan', phone: '+12025550123', events: { wedding: 2, 'old-event': 1 },
 		meal: null, message: null, createdAt: date.toISOString(), updatedAt: date.toISOString()
@@ -125,9 +129,15 @@ it('preserves published and draft data, exports the full safe RSVP record and le
 it('requires a host session and an owned invitation before accessing export data', async () => {
 	await expect(downloadAccount(alice, null)).rejects.toMatchObject({ status: 303 });
 	await expect(downloadAccount(alice, 'api-key')).rejects.toMatchObject({ status: 303 });
-	for (const query of ['', '?export=invitation', '?export=media-index', mediaQuery(mediaKey(otherId, 'a'))]) {
+	for (const query of ['', '?export=invitation', '?export=media-index']) {
+		await expect(download(ownedId, query, null)).rejects.toMatchObject({ status: 303 });
+		await expect(download(ownedId, query, 'api-key')).rejects.toMatchObject({ status: 303 });
 		await expect(download(otherId, query)).rejects.toMatchObject({ status: 404 });
 	}
+	const ownedMedia = mediaQuery(mediaKey(ownedId, 'a'));
+	await expect(download(ownedId, ownedMedia, null)).rejects.toMatchObject({ status: 303 });
+	await expect(download(ownedId, ownedMedia, 'api-key')).rejects.toMatchObject({ status: 303 });
+	await expect(download(otherId, mediaQuery(mediaKey(otherId, 'a')))).rejects.toMatchObject({ status: 404 });
 	await expect(download(ownedId, mediaQuery(mediaKey(otherId, 'a')))).rejects.toMatchObject({ status: 404 });
 	expect(bucket.list).not.toHaveBeenCalled();
 	expect(bucket.get).not.toHaveBeenCalled();
