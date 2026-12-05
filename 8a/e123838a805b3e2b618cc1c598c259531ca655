@@ -1,0 +1,19 @@
+src/routes/dashboard/[id]/rsvps.csv/export.test.ts
+  s_94fc2365e30dbf::t_49122b78465cbf 2,4,95-100,104-108,144-146
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8ae123838a805b3e2b618cc1c598c259531ca655",
+  "prompts": {},
+  "sessions": {
+    "s_94fc2365e30dbf": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a245f5-b9c5-7fd2-87ba-7a74ad6f305d",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
