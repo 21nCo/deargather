@@ -128,7 +128,7 @@ describe('Cinematic on a light theme', () => {
 		expect(v['--cin-hole']).toBe(ivory.background);
 		expect(v['--cin-frame']).toBe(ivory.surface);
 		expect(v['--cin-strip']).toBe(v['--cin-door-mid']);
-		expect(v['--cin-gate-disc']).toMatch(/^#[0-9a-f]{6}$/);
+		expect(v['--cin-gate-disc']).toBe(cinematicGate(themeTokens(ivory))!.disc);
 		expect(cinematicGate(themeTokens(dark))).toBeUndefined();
 		expect(themeStyle({ template: 'cinematic', animations: 'full', theme: { colors: dark } })).not.toMatch(/--cin-(gate|door|bar)/);
 	});
@@ -163,23 +163,27 @@ describe('theme tokens', () => {
 				const style = (template: 'cinematic' | 'floral' | 'traditional' | 'minimal') =>
 					vars(themeStyle({ template, animations: 'full', theme: { colors: c } })!);
 				const pairs: [string, string][] = [];
+				// Light Cinematic is validated on exact ratios, so its colours are checked on them too.
+				const exactPairs: [string, string][] = [];
 				for (const template of ['cinematic', 'floral', 'traditional', 'minimal'] as const) {
 					const v = style(template);
 					for (const g of t.grounds) pairs.push([v['--inv-accent'], g]);
 					pairs.push([v['--inv-on-accent'], v['--inv-accent']]);
 					if (template === 'cinematic') {
 						if (templateProblems('cinematic', c).length) continue;
+						const cin = t.dark ? pairs : exactPairs;
 						for (const g of [...t.grounds, ...(t.dark ? CINEMATIC_PANELS : []), mix(t.surface, '#ffffff', 0.035)]) {
-							pairs.push([v['--cin-ink'], g], [v['--cin-muted'], g], [v['--cin-gold'], g], [v['--cin-gold-2'], g], [v['--inv-accent'], g]);
+							cin.push([v['--cin-ink'], g], [v['--cin-muted'], g], [v['--cin-gold'], g], [v['--cin-gold-2'], g], [v['--inv-accent'], g]);
+							if (!t.dark) exactPairs.push([v['--inv-error'], g]);
 						}
-						pairs.push([v['--cin-on-gold'], v['--cin-gold']], [v['--cin-on-gold'], v['--cin-gold-2']]);
+						cin.push([v['--cin-on-gold'], v['--cin-gold']], [v['--cin-on-gold'], v['--cin-gold-2']]);
 						// Light themes paint the doors from the accent: the gate's text and carving read on every shade.
 						const gate = cinematicGate(t);
 						if (gate) {
 							for (const g of gate.grounds) {
-								pairs.push([v['--cin-gate-ink'], g], [v['--cin-gate-gold'], g], [v['--cin-gate-gold-2'], g]);
+								exactPairs.push([v['--cin-gate-ink'], g], [v['--cin-gate-gold'], g], [v['--cin-gate-gold-2'], g]);
 							}
-							pairs.push([v['--cin-gate-on-gold'], v['--cin-gate-gold']], [v['--cin-gate-on-gold'], v['--cin-gate-gold-2']]);
+							exactPairs.push([v['--cin-gate-on-gold'], v['--cin-gate-gold']], [v['--cin-gate-on-gold'], v['--cin-gate-gold-2']]);
 						} else {
 							expect(Object.keys(v).filter((k) => /^--cin-(gate|door|bar|strip|hole|frame)/.test(k))).toEqual([]);
 						}
@@ -194,6 +198,7 @@ describe('theme tokens', () => {
 					}
 				}
 				for (const [fg, bg] of pairs) expect(contrast(fg, bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(CONTRAST.text);
+				for (const [fg, bg] of exactPairs) expect(exactContrast(fg, bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(CONTRAST.text);
 			}
 		}
 		expect(checked).toBeGreaterThan(20);

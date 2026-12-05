@@ -432,6 +432,11 @@
 		/* An opaque core under the text; the blurred ::before only feathers the edges outside it. */
 		background: var(--cin-bg);
 	}
+	/* Keep the countdown's backing to the width of its text, so the photo shows around it. */
+	.cin[data-tone='light'] .cd-inner {
+		max-width: 36rem;
+		margin-inline: auto;
+	}
 	.cin[data-tone='light'] .hero-copy::before,
 	.cin[data-tone='light'] .cd-inner::before {
 		content: '';

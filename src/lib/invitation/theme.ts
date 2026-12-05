@@ -285,7 +285,7 @@ export interface CinematicGate {
 export function cinematicGate(t: ThemeTokens): CinematicGate | undefined {
 	if (t.dark) return undefined;
 	// A shade of the accent dark enough that light text reads well on it, even at the lit top.
-	const doorMid = reach(t.accent, '#000000', '#ffffff', 7);
+	const doorMid = reach(t.accent, '#000000', '#ffffff', 7, exactContrast);
 	const doorTop = mix(doorMid, '#ffffff', 0.08);
 	const doorBottom = mix(doorMid, '#000000', 0.3);
 	const disc = mix(doorMid, '#000000', 0.38);
