@@ -1,0 +1,26 @@
+docs/host-export.md
+  s_9dbf52ecc0e286::t_2cf1adcb2ecc46 1-33
+src/routes/dashboard/[id]/rsvps.csv/+server.ts
+  s_9dbf52ecc0e286::t_6987d8583d9679 2,4,14-16
+src/lib/server/host-export.ts
+  s_9dbf52ecc0e286::t_6987d8583d9679 1-101
+src/routes/dashboard/[id]/rsvps.csv/export.test.ts
+  s_9dbf52ecc0e286::t_2cf1adcb2ecc46 1-61,63-76,78-115,117-136,139-140,142-144
+  s_9dbf52ecc0e286::t_d524bfbbff6bf1 62,77,116,137-138,141
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4149adab6b69dcbcdd94a86fbc8a79879258e5a3",
+  "prompts": {},
+  "sessions": {
+    "s_9dbf52ecc0e286": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23a54-f3ae-76b3-bce5-523d14cd429c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
