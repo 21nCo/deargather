@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
+import { eq } from 'drizzle-orm';
 import { getDb } from '#lib/server/db/client.ts';
-import { rsvps } from '#lib/server/db/app-schema.ts';
+import { invitations, rsvps } from '#lib/server/db/app-schema.ts';
 import { users } from '#lib/server/db/generated/authfn-schema.ts';
 import { createInvitation, publishInvitation } from '#lib/server/invitations.ts';
 import { migratedD1 } from '#lib/server/test-d1.ts';
@@ -91,11 +92,20 @@ it('exports the account record for a host with no invitations', async () => {
 });
 
 it('preserves published and draft data, exports the full safe RSVP record and leaves the CSV interface intact', async () => {
+	const draft = await db.select().from(invitations).where(eq(invitations.id, ownedId)).get();
+	if (!draft) throw new Error('Missing test invitation');
+	await db.update(invitations).set({
+		content: { ...draft.content, welcome: 'A new welcome from Avery' },
+		design: { ...draft.design, template: 'minimal' }
+	}).where(eq(invitations.id, ownedId)).run();
 	const response = await download(ownedId, '?export=invitation');
 	const body = await response.json() as { invitation: unknown; rsvps: unknown; media: string; rsvpCsv: string };
 	expect(body.invitation).toMatchObject({
-		id: ownedId, content: { occasion: 'wedding' }, design: { template: 'cinematic' },
-		publishedContent: { occasion: 'wedding' }, publishedDesign: { template: 'cinematic' }
+		id: ownedId,
+		content: { ...draft.content, welcome: 'A new welcome from Avery' },
+		design: { ...draft.design, template: 'minimal' },
+		publishedContent: draft.content,
+		publishedDesign: draft.design
 	});
 	expect(body.invitation).not.toHaveProperty('lastSaveId');
 	expect(body.rsvps).toEqual([{
@@ -131,6 +141,9 @@ it('pages media within the owned prefix and downloads the original bytes as a pr
 		truncated: true
 	}).mockResolvedValueOnce({ objects: [], truncated: false });
 	const response = await download(ownedId, '?export=media-index');
+	expect(bucket.list).toHaveBeenNthCalledWith(1, {
+		prefix: `inv/${ownedId}/`, startAfter: undefined, include: ['customMetadata']
+	});
 	const page = await response.json() as { files: unknown; next: string };
 	expect(page.files).toEqual([{
 		path: `/media/${key}`, bytes: 3,
