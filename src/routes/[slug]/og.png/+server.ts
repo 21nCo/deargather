@@ -2,7 +2,7 @@ import { error, redirect } from '@sveltejs/kit';
 import { waitUntil } from 'cloudflare:workers';
 import { findPublicInvitation, NOINDEX } from '#lib/server/invitations.ts';
 import { legacySampleSlug } from '#lib/server/seed.ts';
-import { isValidSlug } from '#lib/server/slugs.ts';
+import { hasValidSlugFormat } from '#lib/server/slugs.ts';
 import { ogCard, ogVersion } from '#lib/server/og.ts';
 import { renderOgPng } from '#lib/server/og-render.ts';
 import type { RequestHandler } from './$types';
@@ -13,7 +13,7 @@ import type { RequestHandler } from './$types';
  * made-up versions can't force new renders.
  */
 export const GET: RequestHandler = async ({ params, url, locals, fetch }) => {
-	if (!isValidSlug(params.slug)) error(404, 'Not found');
+	if (!hasValidSlugFormat(params.slug)) error(404, 'Not found');
 	// Looked up on every request, so an unpublished or renamed invitation stops serving its image.
 	const invitation = await findPublicInvitation(locals.db, params.slug);
 	if (!invitation) {
