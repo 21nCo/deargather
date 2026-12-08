@@ -1,0 +1,39 @@
+docs/legal-release-review.md
+  s_03d8a67f499a80::t_2ef3858e0dea1c 3,14
+src/lib/invitation/components/Rsvp.svelte
+  s_03d8a67f499a80::t_80d0f93d3c10ad 34,331-333
+src/lib/invitation/i18n.ts
+  s_03d8a67f499a80::t_ba9a6c84d70403 90-96
+src/lib/ui/SiteFooter.svelte
+  s_03d8a67f499a80::t_a54be4e57e5ce1 1-4,9-12
+src/routes/+layout.server.ts
+  s_03d8a67f499a80::t_d7a2e9ec94eb15 1-6
+src/routes/login/+page.svelte
+  s_03d8a67f499a80::t_c34c16df9523a3 2,73-79
+src/routes/login/verify/+page.svelte
+  s_03d8a67f499a80::t_f535f1b6990d3b 2,58-64
+src/routes/privacy/+page.server.ts
+  s_03d8a67f499a80::t_69f24d8a3f8222 1-6
+src/routes/privacy/+page.svelte
+  s_03d8a67f499a80::t_f9cdcb313457e2 17,29,36-37,56,61-63,71,76-77
+src/routes/terms/+page.server.ts
+  s_03d8a67f499a80::t_9cc0e9e9c56d67 1
+src/routes/terms/+page.svelte
+  s_03d8a67f499a80::t_e537e6dfed6a89 34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f79f87b0fdbb0ab3d89e5410192b1ad1557ed06a",
+  "prompts": {},
+  "sessions": {
+    "s_03d8a67f499a80": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25468-8856-7520-b4da-8f12eddcc087",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
