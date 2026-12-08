@@ -79,6 +79,7 @@ export const POST: RequestHandler = async ({ params, locals, cookies, request })
 
 	// Only the device that sent a reply can change it (its cookie); others can add a new household.
 	const own = await ownRsvp(locals.db, inv.id, cookies.get(rsvpCookieName(inv.id)));
+	if (body.data.updating && !own) return fail(409, 'changed');
 	const alternatePhone = alternateLocalPhone(body.data.phone, checked.input.phone);
 	const saved = await saveRsvp(locals.db, inv.id, checked.input, own, undefined, undefined, alternatePhone);
 	if (!saved.ok) {

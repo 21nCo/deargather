@@ -147,6 +147,28 @@ export const UI = {
 	rsvpErrorCheck: { en: 'Please complete the check and try again.', hi: 'कृपया जाँच पूरी करें और फिर से कोशिश करें।', te: 'దయచేసి తనిఖీ పూర్తి చేసి మళ్ళీ ప్రయత్నించండి.', es: 'Completa la verificación e inténtalo de nuevo.' },
 	rsvpErrorPaused: { en: 'Replies are paused for a few minutes while we move. Please try again shortly.', hi: 'स्थानांतरण के कारण जवाब कुछ मिनटों के लिए रुके हैं। कृपया थोड़ी देर बाद फिर से कोशिश करें।', te: 'మార్పు జరుగుతున్నందున స్పందనలు కొన్ని నిమిషాలు ఆగాయి. కొద్దిసేపటి తర్వాత మళ్ళీ ప్రయత్నించండి.', es: 'Las respuestas están en pausa unos minutos mientras trasladamos el servicio. Inténtalo de nuevo en unos minutos.' },
 	rsvpErrorBusy: { en: 'Too many replies from this network. Please try again in a while.', hi: 'इस नेटवर्क से बहुत सारे जवाब आए हैं। कृपया थोड़ी देर बाद कोशिश करें।', te: 'ఈ నెట్‌వర్క్ నుండి చాలా స్పందనలు వచ్చాయి. కొద్దిసేపటి తర్వాత ప్రయత్నించండి.', es: 'Hemos recibido demasiadas respuestas desde esta red. Inténtalo más tarde.' },
+	rsvpManage: { en: 'Manage your RSVP', hi: 'अपना जवाब प्रबंधित करें', te: 'మీ స్పందనను నిర్వహించండి', es: 'Gestiona tu respuesta' },
+	rsvpRemove: { en: 'Remove my RSVP', hi: 'मेरा जवाब हटाएँ', te: 'నా స్పందనను తొలగించండి', es: 'Eliminar mi respuesta' },
+	rsvpRemoveConfirm: {
+		en: 'Removing your reply deletes it from the guest list and updates the headcount.',
+		hi: 'जवाब हटाने पर वह अतिथि सूची से हट जाएगा और मेहमानों की गिनती बदल जाएगी।',
+		te: 'మీ స్పందనను తొలగిస్తే అది అతిథుల జాబితా నుండి తీసివేయబడుతుంది. అతిథుల సంఖ్య కూడా మారుతుంది.',
+		es: 'Al eliminar tu respuesta, se quitará de la lista y se actualizará el número de invitados.'
+	},
+	rsvpRemoved: { en: 'Your RSVP was removed.', hi: 'आपका जवाब हटा दिया गया है।', te: 'మీ స్పందన తొలగించబడింది.', es: 'Se eliminó tu respuesta.' },
+	rsvpNoDeviceReply: {
+		en: 'There is no reply linked to this browser. To remove a reply sent elsewhere, use the original browser or ask the person who sent you the invitation to remove it.',
+		hi: 'इस ब्राउज़र से कोई जवाब जुड़ा नहीं है। कहीं और से भेजा जवाब हटाने के लिए उसी ब्राउज़र का इस्तेमाल करें या निमंत्रण भेजने वाले से कहें।',
+		te: 'ఈ బ్రౌజర్‌కు ఏ స్పందనా లింక్ అయి లేదు. వేరే చోట పంపిన స్పందనను తొలగించడానికి ఆ బ్రౌజర్‌ను వాడండి లేదా ఆహ్వానం పంపిన వారిని అడగండి.',
+		es: 'No hay ninguna respuesta vinculada a este navegador. Para eliminar una respuesta enviada desde otro lugar, abre el navegador original o pídele a la persona que te invitó que la elimine.'
+	},
+	rsvpErrorChanged: {
+		en: 'This reply changed or was removed. Reload the invitation before trying again.',
+		hi: 'यह जवाब बदल गया है या हटा दिया गया है। फिर से कोशिश करने से पहले निमंत्रण दोबारा खोलें।',
+		te: 'ఈ స్పందన మారింది లేదా తొలగించబడింది. మళ్లీ ప్రయత్నించే ముందు ఆహ్వానాన్ని రీలోడ్ చేయండి.',
+		es: 'Esta respuesta cambió o se eliminó. Recarga la invitación antes de volver a intentarlo.'
+	},
+	rsvpInvitationBack: { en: 'Back to the invitation', hi: 'निमंत्रण पर वापस जाएँ', te: 'ఆహ్వానానికి తిరిగి వెళ్ళండి', es: 'Volver a la invitación' },
 	contact: { en: 'For any help', hi: 'सहायता के लिए', te: 'సహాయం కోసం', es: 'Si necesitas ayuda' },
 	thankYou: { en: 'With love', hi: 'सप्रेम', te: 'ప్రేమతో', es: 'Con cariño' },
 	music: { en: 'Music', hi: 'संगीत', te: 'సంగీతం', es: 'Música' },

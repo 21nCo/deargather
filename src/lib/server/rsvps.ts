@@ -85,6 +85,7 @@ export const rsvpBodySchema = z.object({
 	events: z.record(z.string().max(64), z.number().int().min(0).max(21)),
 	meal: z.string().max(60).optional(),
 	message: z.string().trim().max(500).optional(),
+	updating: z.boolean().optional(),
 	turnstileToken: z.string().max(4096).optional()
 });
 export type RsvpBody = z.infer<typeof rsvpBodySchema>;
@@ -142,7 +143,7 @@ export const MAX_RSVPS_PER_INVITATION = 3000;
 export type SaveRsvpResult =
 	| { ok: true; row: RsvpRow; cookie: string }
 	/** Another household's reply already uses this phone number. */
-	| { ok: false; reason: 'taken' | 'phone_country' }
+	| { ok: false; reason: 'taken' | 'phone_country' | 'changed' }
 	| { ok: false; reason: 'full' };
 
 /**
@@ -171,11 +172,12 @@ export async function saveRsvp(
 			const row = await db
 				.update(rsvps)
 				.set({ ...input, editTokenHash, updatedAt: now })
-				.where(and(eq(rsvps.id, own.id), eq(rsvps.invitationId, invitationId)))
+				.where(and(eq(rsvps.id, own.id), eq(rsvps.invitationId, invitationId), eq(rsvps.editTokenHash, own.editTokenHash)))
 				.returning()
 				.get();
 			if (row) return done(row);
-			// The host removed the reply meanwhile: answer as a new household.
+			// A concurrent change or removal must not turn this update into a new reply.
+			return { ok: false, reason: 'changed' };
 		} catch (e) {
 			if (isUniqueViolation(e)) return { ok: false, reason: 'taken' };
 			throw e;
@@ -206,17 +208,24 @@ export async function saveRsvp(
 	return { ok: false, reason: 'full' };
 }
 
+async function deviceReply(invitationId: string, cookie: string | undefined) {
+	if (!cookie || cookie.length > 165) return undefined;
+	const [id, token, extra] = cookie.split('.');
+	if (!id || !token || extra !== undefined || token.length > 128) return undefined;
+	return and(eq(rsvps.id, id), eq(rsvps.invitationId, invitationId), eq(rsvps.editTokenHash, await sha256(token)));
+}
+
 /** The reply this device sent (its cookie matches), if any. */
 export async function ownRsvp(db: Db, invitationId: string, cookie: string | undefined): Promise<RsvpRow | undefined> {
-	const [id, token] = (cookie ?? '').split('.');
-	if (!id || !token || token.length > 128) return undefined;
-	const row = await db
-		.select()
-		.from(rsvps)
-		.where(and(eq(rsvps.id, id), eq(rsvps.invitationId, invitationId)))
-		.get();
-	if (!row || row.editTokenHash !== (await sha256(token))) return undefined;
-	return row;
+	const match = await deviceReply(invitationId, cookie);
+	return match ? db.select().from(rsvps).where(match).get() : undefined;
+}
+
+/** Match the device credential in the deletion statement so an old token cannot win a race. */
+export async function deleteOwnRsvp(db: Db, invitationId: string, cookie: string | undefined): Promise<boolean> {
+	const match = await deviceReply(invitationId, cookie);
+	if (!match) return false;
+	return !!(await db.delete(rsvps).where(match).returning({ id: rsvps.id }).get());
 }
 
 /** All replies to one of the host's invitations, newest first (empty for other people's). */

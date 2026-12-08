@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { templateComponent } from '#lib/templates/registry.ts';
-	import { guestLanguage, locale, tx } from '#lib/invitation/i18n.ts';
+	import { guestLanguage, locale, tx, ui } from '#lib/invitation/i18n.ts';
 	import { mainEvent, formatEventDate } from '#lib/invitation/time.ts';
 	import type { PageProps } from './$types';
 
@@ -51,3 +51,9 @@
 </svelte:head>
 
 <Template content={c} design={data.design} {lang} slug={data.slug} skipGate={data.skipGate} rsvp={{ siteKey: data.turnstileSiteKey, preview: false }} />
+
+{#if !data.sample}
+	<footer class="border-t border-line bg-card px-4 py-4 text-center text-sm text-ink" {lang}>
+		<a class="underline underline-offset-4" href="/{data.slug}/rsvp/manage?lang={lang}">{ui('rsvpManage', lang)}</a>
+	</footer>
+{/if}

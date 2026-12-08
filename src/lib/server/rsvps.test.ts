@@ -4,6 +4,7 @@ import { createInvitation, deleteInvitation } from './invitations.ts';
 import {
 	alternateLocalPhone,
 	countRsvps,
+	deleteOwnRsvp,
 	deleteRsvp,
 	displayPhone,
 	listRsvpAnswersForOwner,
@@ -226,6 +227,24 @@ describe('storing replies', () => {
 		if (!r.ok) throw new Error(`expected ok, got ${JSON.stringify(r)}`);
 		return r as Extract<T, { ok: true }>;
 	};
+
+	it('removes only the reply authorized by the current device cookie for that invitation', async () => {
+		const { db, inv } = await setup();
+		const other = await createInvitation(db, 'u2', { partner1: 'Ravi', date: '2027-02-14' });
+		const first = ok(await saveRsvp(db, inv.id, input()));
+		const unrelated = ok(await saveRsvp(db, other.id, input()));
+		const current = ok(await saveRsvp(db, inv.id, input({ name: 'Asha R' }), first.row));
+		for (const cookie of [undefined, first.cookie, unrelated.cookie, `${current.cookie}.invalid`]) {
+			expect(await deleteOwnRsvp(db, inv.id, cookie)).toBe(false);
+		}
+		expect(await deleteOwnRsvp(db, inv.id, current.cookie)).toBe(true);
+		expect(await deleteOwnRsvp(db, inv.id, current.cookie)).toBe(false);
+		expect(await ownRsvp(db, inv.id, current.cookie)).toBeUndefined();
+		expect(await countRsvps(db, inv.id)).toBe(0);
+		expect(await ownRsvp(db, other.id, unrelated.cookie)).toEqual(unrelated.row);
+		expect(await saveRsvp(db, inv.id, input(), current.row)).toEqual({ ok: false, reason: 'changed' });
+		expect(await countRsvps(db, inv.id)).toBe(0);
+	});
 
 	it('lets only the device that replied change the reply', async () => {
 		const { db, inv } = await setup();
