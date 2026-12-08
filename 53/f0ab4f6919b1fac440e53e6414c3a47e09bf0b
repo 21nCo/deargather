@@ -1,0 +1,21 @@
+src/lib/server/analytics.ts
+  s_03d8a67f499a80::t_5c80f7f0b31871 38
+src/lib/server/analytics.test.ts
+  s_03d8a67f499a80::t_5c2a2883c29b44 1,3,24-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "53f0ab4f6919b1fac440e53e6414c3a47e09bf0b",
+  "prompts": {},
+  "sessions": {
+    "s_03d8a67f499a80": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25468-8856-7520-b4da-8f12eddcc087",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
