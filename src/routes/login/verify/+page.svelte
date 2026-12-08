@@ -2,6 +2,7 @@
 	import HostShell from '#lib/ui/HostShell.svelte';
 	import { friendly, verifyCode } from '#lib/ui/auth-client.ts';
 	import { safeNext } from '#lib/redirect.ts';
+	import { campaignFrom } from '#lib/attribution.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import SignInIcon from 'phosphor-svelte/lib/SignInIcon';
 
@@ -12,6 +13,7 @@
 	let email = $state('');
 	let code = '';
 	let next = '/dashboard';
+	let from: string | undefined;
 
 	$effect(() => {
 		const params = new URLSearchParams(location.hash.slice(1));
@@ -20,6 +22,7 @@
 		email = params.get('email') ?? '';
 		code = params.get('code') ?? '';
 		next = safeNext(params.get('next'), '/dashboard');
+		from = campaignFrom(params.get('from'));
 		if (!email || !code) {
 			status = 'failed';
 			error = 'This sign-in link is incomplete.';
@@ -30,7 +33,7 @@
 
 	async function confirm() {
 		status = 'working';
-		const r = await verifyCode(email, code);
+		const r = await verifyCode(email, code, from);
 		if (r.ok) location.replace(next);
 		else {
 			status = 'failed';

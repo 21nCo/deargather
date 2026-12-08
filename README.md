@@ -136,6 +136,12 @@ Extra hosts listed in the `ALIAS_HOSTS` var redirect (308, same path) to `PUBLIC
 
 Sign-in emails are sent from the `MAIL_FROM` address through the `EMAIL` (`send_email`) binding; the sending domain must be onboarded in Email Service on the account.
 
+### App analytics
+
+The Worker sends `signup_completed` when AuthFn creates a host and `invitation_published` after a successful host publish. It records the checked `?from=<placement>-<variant>` label on the new account, so later publishes use the original sign-up attribution. PostHog receives the event name, internal IDs and the optional label. These events create no browser storage, cookies or PostHog person profiles. Guest invitation routes send no analytics.
+
+Analytics is disabled if the deploy has no `POSTHOG_PROJECT_KEY` variable. Set it to the public project key for DearGather dev (776655) on development and preview deployments. After the privacy notice is published, the production deploy can use the public key for DearGather (776654). Supply the variable at deploy time and keep the keys outside the repository. The production key is only used on the production origin. Landing pageviews and sign-in link forwarding belong to `21nCo/21n/deargather-landing`.
+
 After changing `wrangler.jsonc`, run `pnpm gen` to refresh `worker-configuration.d.ts`.
 
 ## Contributing and security
