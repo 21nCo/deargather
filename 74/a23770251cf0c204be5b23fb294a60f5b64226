@@ -1,0 +1,22 @@
+src/lib/server/retention-policy.ts
+  s_6f23814f8ba19a::t_57052a5a1f9d05 1-68
+src/lib/server/retention-policy.test.ts
+  s_6f23814f8ba19a::t_c047897b10a305 16
+  s_6f23814f8ba19a::t_57052a5a1f9d05 1-15,17-49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "74a23770251cf0c204be5b23fb294a60f5b64226",
+  "prompts": {},
+  "sessions": {
+    "s_6f23814f8ba19a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25448-34de-7752-b248-2819e1d9dd2e",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
