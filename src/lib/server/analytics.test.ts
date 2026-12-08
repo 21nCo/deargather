@@ -5,15 +5,16 @@ import { eventPayload, projectKey, signupAttribution } from './analytics.ts';
 describe('campaign attribution', () => {
 	it('accepts a short lower-case placement and variant', () => {
 		expect(campaignFrom('openai-ads-a')).toBe('openai-ads-a');
+		expect(campaignFrom('landing-indian-weddings-header')).toBe('landing-indian-weddings-header');
 	});
 
-	it.each(['', 'direct', 'OpenAI-Ads-A', 'sample--a', 'site-a\n', 'site-a b', 'https://example.org', 'test@example.org', `site-${'z'.repeat(45)}`, null, 42])(
+	it.each(['', 'direct', 'OpenAI-Ads-A', 'sample--a', 'openai-ads-a\n', '202-555-0123', 'https://example.org', 'test@example.org', 'name-surname', null, 42])(
 		'rejects %j',
 		(value) => expect(campaignFrom(value)).toBeUndefined()
 	);
 
 	it('reads attribution only from its checked metadata field', () => {
-		expect(signupAttribution({ deargatherSignupFrom: 'community-b' })).toBe('community-b');
+		expect(signupAttribution({ deargatherSignupFrom: 'landing-home-hero' })).toBe('landing-home-hero');
 		expect(signupAttribution({ deargatherSignupFrom: 'test@example.org' })).toBeUndefined();
 		expect(signupAttribution(null)).toBeUndefined();
 	});

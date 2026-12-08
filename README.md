@@ -140,7 +140,9 @@ Sign-in emails are sent from the `MAIL_FROM` address through the `EMAIL` (`send_
 
 The Worker sends `signup_completed` when AuthFn creates a host and `invitation_published` after a successful host publish. It records the checked `?from=<placement>-<variant>` label on the new account, so later publishes use the original sign-up attribution. PostHog receives the event name, internal IDs and the optional label. These events create no browser storage, cookies or PostHog person profiles. Guest invitation routes send no analytics.
 
-Analytics is disabled if the deploy has no `POSTHOG_PROJECT_KEY` variable. Set it to the public project key for DearGather dev (776655) on development and preview deployments. After the privacy notice is published, the production deploy can use the public key for DearGather (776654). Supply the variable at deploy time and keep the keys outside the repository. The production key is only used on the production origin. Landing pageviews and sign-in link forwarding belong to `21nCo/21n/deargather-landing`.
+Analytics is disabled without the `POSTHOG_PROJECT_KEY` binding. Set the public key for DearGather dev (776655) with `pnpm exec wrangler secret put POSTHOG_PROJECT_KEY --env dev` so it stays configured across dev deploys and previews. Locally, use `.dev.vars` with the dev project key. After the privacy notice is published, configure the public key for DearGather (776654) with the same command using `--env production`. The production key is only used on the production origin.
+
+The sign-up flow accepts the registered OpenAI Ads and DearGather landing labels. Add any new campaign to the allowlist in `src/lib/attribution.ts` and its counterpart in `21nCo/21n/deargather-landing` before distributing campaign links. The companion landing owns pageviews and sign-in link forwarding.
 
 After changing `wrangler.jsonc`, run `pnpm gen` to refresh `worker-configuration.d.ts`.
 

@@ -1,6 +1,7 @@
 import { error, redirect } from '@sveltejs/kit';
 import type { AuthFnSession } from 'authfn';
 import type { Db } from './db/client.ts';
+import { campaignFrom } from '#lib/attribution.ts';
 
 export interface Host {
 	id: string;
@@ -14,7 +15,10 @@ export async function requireHost(event: { locals: App.Locals; url: URL }): Prom
 	if (!locals.db) error(503, 'Storage is unavailable');
 	const session: AuthFnSession | null = await locals.getSession();
 	if (!session || session.type !== 'session') {
-		redirect(303, `/login?next=${encodeURIComponent(url.pathname + url.search)}`);
+		const next = new URLSearchParams({ next: url.pathname + url.search });
+		const from = campaignFrom(url.searchParams.get('from'));
+		if (from) next.set('from', from);
+		redirect(303, `/login?${next}`);
 	}
 	return { id: session.actorId, email: session.subject.email ?? null, db: locals.db };
 }

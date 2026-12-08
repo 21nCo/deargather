@@ -13,7 +13,8 @@
 	let email = $state('');
 	let code = '';
 	let next = '/dashboard';
-	let from: string | undefined;
+	let from = $state<string>();
+	let retry = $state('/login');
 
 	$effect(() => {
 		const params = new URLSearchParams(location.hash.slice(1));
@@ -23,6 +24,9 @@
 		code = params.get('code') ?? '';
 		next = safeNext(params.get('next'), '/dashboard');
 		from = campaignFrom(params.get('from'));
+		const retryParams = new URLSearchParams({ next });
+		if (from) retryParams.set('from', from);
+		retry = `/login?${retryParams}`;
 		if (!email || !code) {
 			status = 'failed';
 			error = 'This sign-in link is incomplete.';
@@ -66,7 +70,7 @@
 		{:else}
 			<h1 class="font-serif text-3xl font-normal">That link didn't work</h1>
 			<p class="mt-2 text-sm text-danger" role="alert">{error}</p>
-			<Button href="/login" variant="primary" class="mt-6">Send a new code</Button>
+			<Button href={retry} variant="primary" class="mt-6">Send a new code</Button>
 		{/if}
 	</section>
 </HostShell>
