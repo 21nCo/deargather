@@ -35,7 +35,7 @@ export async function captureEvent(key: string, input: AnalyticsEvent): Promise<
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
 			body: JSON.stringify({ api_key: key, ...eventPayload(input) }),
-			redirect: 'error',
+			redirect: 'manual',
 			signal: AbortSignal.timeout(3000)
 		});
 		await response.body?.cancel();

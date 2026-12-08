@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { campaignFrom } from '#lib/attribution.ts';
-import { eventPayload, projectKey, signupAttribution } from './analytics.ts';
+import { captureEvent, eventPayload, projectKey, signupAttribution } from './analytics.ts';
 
 describe('campaign attribution', () => {
 	it('accepts a short lower-case placement and variant', () => {
@@ -21,6 +21,19 @@ describe('campaign attribution', () => {
 });
 
 describe('analytics event contract', () => {
+	it('leaves redirects unfollowed using the Workers fetch mode', async () => {
+		const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 307 }));
+		try {
+			await captureEvent('test-project-key', { event: 'signup_completed', hostId: 'test-host' });
+			expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+				'https://us.i.posthog.com/capture/',
+				expect.objectContaining({ method: 'POST', redirect: 'manual' })
+			);
+		} finally {
+			fetchMock.mockRestore();
+		}
+	});
+
 	it('sends only stable internal IDs and the attribution label', () => {
 		const host = { hostId: 'test-host', from: 'openai-ads-a', email: 'test@example.org' };
 		expect(eventPayload({ event: 'signup_completed', ...host })).toEqual({
