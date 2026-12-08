@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { page } from '$app/state';
+	import { legalPublished } from '#lib/legal.ts';
 	import HostShell from '#lib/ui/HostShell.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import EnvelopeSimpleIcon from 'phosphor-svelte/lib/EnvelopeSimpleIcon';
@@ -70,7 +70,7 @@
 					<span class="ed-label">Email</span>
 					<input class="ed-input" type="email" name="email" autocomplete="email" placeholder="you@example.com" required bind:value={email} />
 				</label>
-				{#if page.data.legalPublished}
+				{#if legalPublished()}
 					<p class="text-sm text-muted">
 						We use your email to sign you in and send account or invitation notices. We remove inactive accounts after two years.
 						<a href="/privacy" class="underline underline-offset-4">Privacy notice</a>

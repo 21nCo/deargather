@@ -93,7 +93,12 @@ export const UI = {
 		te: 'కార్యక్రమ ఏర్పాట్ల కోసం మీ పేరు, ఫోన్ నంబర్, హాజరు వివరాలు, హాజరయ్యేవారి సంఖ్య, మీరు ఇచ్చిన భోజన ఎంపిక లేదా సందేశాన్ని నిర్వాహకులకు అందిస్తాము. చివరి కార్యక్రమం జరిగిన 180 రోజుల తర్వాత సమాధానాలను తొలగిస్తాము.',
 		es: 'Compartimos tu nombre, teléfono, asistencia, número de asistentes y, si los indicas, tu elección de comida y mensaje con la persona anfitriona para que pueda planificar el evento. Eliminamos las respuestas 180 días después del último evento.'
 	},
-	rsvpPrivacyLink: { en: 'Privacy notice', hi: 'गोपनीयता सूचना', te: 'గోప్యతా ప్రకటన', es: 'Aviso de privacidad' },
+	rsvpPrivacyLink: {
+		en: 'Privacy notice (opens in a new tab)',
+		hi: 'गोपनीयता सूचना (नए टैब में खुलेगी)',
+		te: 'గోప్యతా ప్రకటన (కొత్త ట్యాబ్‌లో తెరుచుకుంటుంది)',
+		es: 'Aviso de privacidad (se abre en una pestaña nueva)'
+	},
 	rsvpSend: { en: 'Send reply', hi: 'जवाब भेजें', te: 'స్పందన పంపండి', es: 'Enviar respuesta' },
 	rsvpUpdate: { en: 'Update reply', hi: 'जवाब बदलें', te: 'స్పందన మార్చండి', es: 'Actualizar respuesta' },
 	rsvpSending: { en: 'Sending…', hi: 'भेजा जा रहा है…', te: 'పంపుతున్నాం…', es: 'Enviando…' },

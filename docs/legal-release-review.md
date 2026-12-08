@@ -1,6 +1,6 @@
 # DearGather legal copy for owner review
 
-This draft is for the release that ships and verifies the product behavior below. The app pages and links are off by default and the draft pages are marked noindex. The owner sets the effective date, approves the wording and publishes the app and landing changes. Set the official production app's Wrangler variable `LEGAL_PUBLISHED` to `"1"` in the release after verifying all publication conditions. Deploy the app before the landing footer. For a local preview, build first and run `pnpm preview --var LEGAL_PUBLISHED:1`. Self-hosters should supply their own privacy notice and terms.
+This draft is for the release that ships and verifies the product behavior below. The app pages and links are off by default and the draft pages are marked noindex. The owner sets the effective date, approves the wording and publishes the app and landing changes. Set the official production app's Wrangler variable `PUBLIC_LEGAL_PUBLISHED` to `"1"` in the release after verifying all publication conditions. Deploy the app before the landing footer. For a local preview, build first and run `pnpm preview --var PUBLIC_LEGAL_PUBLISHED:1`. Self-hosters should supply their own privacy notice and terms.
 
 | Draft section | Evidence and publication condition |
 | --- | --- |

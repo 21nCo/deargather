@@ -31,7 +31,7 @@
 </script>
 
 <script lang="ts">
-	import { page } from '$app/state';
+	import { legalPublished } from '#lib/legal.ts';
 	import { tx, UI, ui, locale, type UiKey } from '../i18n.ts';
 	import { sortedEvents } from '../time.ts';
 	import type { InvitationContent, Lang } from '../schema.ts';
@@ -328,9 +328,10 @@
 
 					<div class="inv-rsvp-turnstile" bind:this={widgetEl}></div>
 
-					{#if !disabled && page.data.legalPublished}
-						<p class="inv-rsvp-privacy">
-							{u('rsvpPrivacy')} <a href="/privacy" hreflang="en">{u('rsvpPrivacyLink')}</a>
+					{#if !disabled && legalPublished()}
+						<p class="inv-rsvp-privacy" lang={lang in UI.rsvpPrivacy ? lang : 'en'}>
+							{u('rsvpPrivacy')}
+							<a href="/privacy" hreflang="en" target="_blank" rel="noopener">{u('rsvpPrivacyLink')}</a>
 						</p>
 					{/if}
 					<button class="inv-rsvp-send" type="submit" disabled={disabled || sending}>
