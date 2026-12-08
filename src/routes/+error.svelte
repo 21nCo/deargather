@@ -55,11 +55,11 @@
 				{#if inDashboard}
 					<Button href="/dashboard" variant="primary" icon={SquaresFourIcon}>Your invitations</Button>
 				{:else}
-					<Button href="/" variant="primary" icon={HouseIcon}>Go to DearGather</Button>
+					<Button href="/" data-sveltekit-reload variant="primary" icon={HouseIcon}>Go to DearGather</Button>
 				{/if}
 			{:else}
 				<Button href={retryHref} variant="primary" icon={ArrowClockwiseIcon} data-sveltekit-reload>Try again</Button>
-				<Button href="/" icon={HouseIcon}>Home</Button>
+				<Button href="/" data-sveltekit-reload icon={HouseIcon}>Home</Button>
 			{/if}
 		</div>
 	</main>

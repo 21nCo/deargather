@@ -38,7 +38,7 @@
 <div class="host min-h-svh bg-paper font-sans text-[0.95rem] text-ink antialiased">
 	<header class="border-b border-line/70">
 		<div class="mx-auto flex h-14 items-center justify-between gap-4 px-4 {wide ? 'max-w-7xl' : 'max-w-5xl'}">
-			<a href={email ? '/dashboard' : '/'} class="flex items-center gap-2.5 no-underline">
+			<a href={email ? '/dashboard' : '/'} data-sveltekit-reload={email ? undefined : true} class="flex items-center gap-2.5 no-underline">
 				<BrandLockup height={18} />
 			</a>
 			{#if email}

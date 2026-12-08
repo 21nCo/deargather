@@ -38,3 +38,14 @@ it.each([
 	expect(body).toMatch(new RegExp(`href="\\?gate=0&amp;lang=${rendered}"[^>]*aria-current="true"`));
 	expect(body).toMatch(new RegExp(`href="\\?gate=0&amp;lang=${switchTo}"[^>]*>${label}</a`));
 });
+
+it.each(SEED_INVITATIONS)('loads the landing document from the $design.template template footer', (invitation) => {
+	const { body } = render(GuestPage, {
+		props: {
+			data: { ...data, slug: invitation.slug, content: invitation.content, design: invitation.design, requestedLang: 'en' },
+			params: { slug: invitation.slug },
+			form: null
+		}
+	});
+	expect(body).toMatch(/<a\b(?=[^>]*\bhref="\/")(?=[^>]*\bdata-sveltekit-reload(?=[\s=>]))[^>]*>Made with DearGather<\/a>/);
+});

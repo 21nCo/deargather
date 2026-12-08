@@ -56,7 +56,7 @@
 			<p class="mt-1 text-sm text-muted">Only continue if you asked for this link yourself.</p>
 			<div class="mt-6 flex flex-wrap gap-2">
 				<Button variant="primary" icon={SignInIcon} onclick={confirm}>Sign in</Button>
-				<Button href="/" variant="ghost">Cancel</Button>
+				<Button href="/" data-sveltekit-reload variant="ghost">Cancel</Button>
 			</div>
 		{:else if status === 'working'}
 			<h1 class="font-serif text-3xl font-normal">Signing you in…</h1>
