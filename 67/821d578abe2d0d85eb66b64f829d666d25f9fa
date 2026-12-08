@@ -1,0 +1,23 @@
+src/routes/[slug]/rsvp/+server.ts
+  s_6f23814f8ba19a::t_38886a72ba9f72 73-75,86
+src/routes/[slug]/rsvp/phone.test.ts
+  s_6f23814f8ba19a::t_48f4817285fed8 10,60-76,104,116,126,135,143,146-159
+src/lib/invitation/components/Rsvp.svelte
+  s_6f23814f8ba19a::t_38886a72ba9f72 34,95,335
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "67821d578abe2d0d85eb66b64f829d666d25f9fa",
+  "prompts": {},
+  "sessions": {
+    "s_6f23814f8ba19a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25448-34de-7752-b248-2819e1d9dd2e",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
