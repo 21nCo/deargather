@@ -31,6 +31,7 @@
 </script>
 
 <script lang="ts">
+	import { page } from '$app/state';
 	import { tx, UI, ui, locale, type UiKey } from '../i18n.ts';
 	import { sortedEvents } from '../time.ts';
 	import type { InvitationContent, Lang } from '../schema.ts';
@@ -327,10 +328,9 @@
 
 					<div class="inv-rsvp-turnstile" bind:this={widgetEl}></div>
 
-					{#if !disabled}
-						<p class="inv-rsvp-privacy" lang="en">
-							Your name, phone number, attendance, and any meal choice or message go to the host to plan this event.
-							We remove replies 180 days after the last event. <a href="/privacy">Privacy notice</a>
+					{#if !disabled && page.data.legalPublished}
+						<p class="inv-rsvp-privacy">
+							{u('rsvpPrivacy')} <a href="/privacy" hreflang="en">{u('rsvpPrivacyLink')}</a>
 						</p>
 					{/if}
 					<button class="inv-rsvp-send" type="submit" disabled={disabled || sending}>

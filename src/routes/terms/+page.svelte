@@ -31,7 +31,7 @@
 
 	<h2>Export and account closure</h2>
 	<p>
-		While signed in you can export your account record, invitation settings, RSVPs and original media. You can stop using
+		While signed in you can export your account record, invitation settings, RSVPs and stored media. You can stop using
 		DearGather and remove invitations from your dashboard. You can retrieve your private export after verifying your access, within 90 days of account closure. If we discontinue DearGather, we will give at least 90 days’ notice and keep export available during that period.
 	</p>
 

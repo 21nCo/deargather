@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import HostShell from '#lib/ui/HostShell.svelte';
 	import { friendly, verifyCode } from '#lib/ui/auth-client.ts';
 	import { safeNext } from '#lib/redirect.ts';
@@ -62,10 +63,13 @@
 			<h1 class="mt-4 font-serif text-3xl font-normal">Sign in to DearGather?</h1>
 			<p class="mt-2 text-sm text-muted">You'll be signed in as <strong class="font-medium break-all text-ink">{email}</strong>.</p>
 			<p class="mt-1 text-sm text-muted">Only continue if you asked for this link yourself.</p>
-			<p class="mt-2 text-sm text-muted">
-				<a href="/privacy" class="underline underline-offset-4">Privacy notice</a>
-				<span aria-hidden="true"> · </span><a href="/terms" class="underline underline-offset-4">Terms</a>
-			</p>
+			{#if page.data.legalPublished}
+				<p class="mt-2 text-sm text-muted">
+					<a href="/privacy" target="_blank" rel="noopener" class="underline underline-offset-4">Privacy notice (opens in a new tab)</a>
+					<span aria-hidden="true"> · </span>
+					<a href="/terms" target="_blank" rel="noopener" class="underline underline-offset-4">Terms (opens in a new tab)</a>
+				</p>
+			{/if}
 			<div class="mt-6 flex flex-wrap gap-2">
 				<Button variant="primary" icon={SignInIcon} onclick={confirm}>Sign in</Button>
 				<Button href="/" data-sveltekit-reload variant="ghost">Cancel</Button>

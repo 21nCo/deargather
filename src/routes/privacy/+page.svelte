@@ -14,7 +14,7 @@
 			notify you about your invitations and send a publish request when an agent you connected asks us to.
 			We keep account and session records to let you sign in and protect your account.</li>
 		<li><strong>Invitations and uploads.</strong> Hosts supply the invitation details, including any names, photos, music,
-			event schedules, addresses and contact details they choose to enter. Anyone with a published invitation link can see that
+			event schedules, addresses and contact details they choose to enter. The editor may resize photos before uploading them. Anyone with a published invitation link can see that
 			invitation. Anyone with a direct link to an uploaded file can open it.</li>
 		<li><strong>Invitees and RSVPs.</strong> Hosts can add invitee names, contact details, group labels and party sizes.
 			Guests who reply give us a name, phone number, attendance, headcount and any meal choice or message.
@@ -26,14 +26,15 @@
 	<h2>Cookies and analytics</h2>
 	<p>
 		DearGather uses cookies to keep hosts signed in, remember a guest’s own reply on their browser, and protect agent authorization.
-		These support the features you use.
+		These support the features you use. The landing remembers your choice if you change its colour theme.
 	</p>
 	<p>
 		On the landing pages we count visits with PostHog and use the campaign label in a link, such as <code>from=openai-ads-a</code>,
 		to learn which placements bring people to DearGather. The label passes through sign-in and is saved when a new host signs up.
 		We count account creation and successful invitation publishes using internal IDs and the campaign label, where present.
 		Analytics uses no cookies, local storage or session storage. It excludes guest invitation visits, email addresses, names,
-		guest lists, RSVP answers and invitation content.
+		guest lists, RSVP answers and invitation content. PostHog receives standard connection information when your browser
+		reaches its analytics endpoint. DearGather disables IP-based location enrichment for these events.
 	</p>
 
 	<h2>Who receives information</h2>
@@ -52,12 +53,14 @@
 	<ul>
 		<li>RSVPs are removed 180 days after the last event.</li>
 		<li>Invitations and their photos are removed one year after the last event. We email the host a warning 30 days before removal.</li>
-		<li>Unused uploaded photos are removed after 30 days.</li>
+		<li>Unused uploaded photos are removed after 30 days. They may be cleared sooner to make room when an invitation reaches its storage quota.</li>
 		<li>Host accounts are removed after two years of inactivity.</li>
 		<li>Sign-in code and session records are kept for 30 days.</li>
 	</ul>
 	<p>
-		Deleted database records may remain in Cloudflare’s recovery history for up to 30 days.
+		Cloudflare keeps a rolling 30-day database history for recovery. It may include records deleted from the live database.
+		If a recovery restores deleted records, new recovery points that include them can remain for up to 30 days from their creation.
+		This history covers database records. Uploaded files are stored separately.
 		A private account export is available to a verified former host for 90 days after account closure.
 		Host downloads, browser caches and copies kept by messaging apps may persist independently.
 	</p>
@@ -65,12 +68,13 @@
 	<h2>Access, correction and removal</h2>
 	<p>
 		Hosts can edit or delete invitations, remove guest replies and disconnect agents in the dashboard. You can download your
-		account record, invitation settings, RSVPs and original media while signed in. Account closure removes the live account,
+		account record, invitation settings, RSVPs and stored media while signed in. Account closure removes the live account,
 		invitations, RSVPs, uploads and agent connections, subject to the export and recovery windows above.
 	</p>
 	<p>
 		Guests do not need accounts. Use <strong>Manage your RSVP</strong> on the invitation in the browser you used to reply.
-		You can remove it there even after replies close. From another browser, ask the invitation sender to remove the reply.
+		You can remove it there even after replies close while the reply cookie is still available. If the cookie is gone or
+		you are on another browser, ask the invitation sender to remove the reply.
 		You can also contact us for help identifying the right request path.
 	</p>
 	<p>
