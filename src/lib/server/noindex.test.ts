@@ -241,10 +241,11 @@ describe('crawler paths to invitations', () => {
 			existsSync(path: string): boolean;
 		}>;
 
-	it('has no sitemap yet (one must never list invitation links: update this test when adding it)', async () => {
+	it('points crawlers to the landing sitemap without serving an app sitemap', async () => {
 		const { existsSync, readFileSync } = await fs();
 		for (const path of ['static/sitemap.xml', 'src/routes/sitemap.xml']) expect(existsSync(path)).toBe(false);
-		expect(readFileSync('static/robots.txt', 'utf8')).not.toMatch(/^sitemap:/im);
+		expect(readFileSync('static/robots.txt', 'utf8').match(/^sitemap:.*$/gim))
+			.toEqual(['Sitemap: https://deargather.co/sitemap.xml']);
 	});
 
 	it('renders the robots meta tag when the page data asks for it', async () => {

@@ -261,7 +261,7 @@
 			{/if}
 			<div class="foot">
 				{#if c.music?.credit}<p class="muted small">♪ {c.music.title ? `${c.music.title} — ` : ''}{c.music.credit}</p>{/if}
-				<a class="made" href="/">{ui('madeWith', lang)}</a>
+				<a class="made" href="/" data-sveltekit-reload>{ui('madeWith', lang)}</a>
 			</div>
 			{@render props.manageRsvp?.()}
 		</footer>

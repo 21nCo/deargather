@@ -21,7 +21,7 @@
 
 <div class="landing host min-h-svh bg-paper px-4 font-sans text-ink antialiased">
 	<header class="mx-auto flex h-16 max-w-5xl items-center">
-		<a href="/" aria-label="DearGather home"><BrandLockup height={20} /></a>
+		<a href="/" data-sveltekit-reload aria-label="DearGather home"><BrandLockup height={20} /></a>
 	</header>
 
 	<main class="mx-auto max-w-2xl pt-[6vh] pb-20">
