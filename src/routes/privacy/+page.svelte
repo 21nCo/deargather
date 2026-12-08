@@ -50,9 +50,13 @@
 	</p>
 
 	<h2>How long we keep information</h2>
+	<p>
+		For invitations with dated events, these RSVP and invitation deadlines count from the latest dated event in either
+		the published invitation or the host’s draft. A later date saved in a draft can extend both deadlines.
+	</p>
 	<ul>
-		<li>For invitations with a dated final event, RSVPs are removed 180 days after that event.</li>
-		<li>Invitations and their photos are removed one year after the last event. We email the host a warning 30 days before removal.</li>
+		<li>RSVPs are removed 180 days after that event.</li>
+		<li>Invitations and their photos are removed one year after that event. We email the host a warning 30 days before removal.</li>
 		<li>Unused uploaded photos are removed after 30 days. They may be cleared sooner to make room when an invitation reaches its storage quota.</li>
 		<li>Host accounts are removed after two years of inactivity.</li>
 		<li>Sign-in code and session records are kept for 30 days.</li>
