@@ -4,6 +4,7 @@ import { invitations, rsvps } from './db/app-schema.ts';
 import { getDb, type Db } from './db/client.ts';
 import { migratedD1 } from './test-d1.ts';
 import { createInvitation, deleteInvitation, findPublicInvitation, NOINDEX, publishInvitation, unpublishInvitation } from './invitations.ts';
+import { GET as robots } from '../../routes/robots.txt/+server.ts';
 
 // The routes read Worker bindings from `cloudflare:workers`. Under Vite the Cloudflare adapter
 // serves it from the platform object it finds on globalThis when first loaded; tests supply their own.
@@ -242,10 +243,15 @@ describe('crawler paths to invitations', () => {
 		}>;
 
 	it('points crawlers to the landing sitemap without serving an app sitemap', async () => {
-		const { existsSync, readFileSync } = await fs();
+		const { existsSync } = await fs();
 		for (const path of ['static/sitemap.xml', 'src/routes/sitemap.xml']) expect(existsSync(path)).toBe(false);
-		expect(readFileSync('static/robots.txt', 'utf8').match(/^sitemap:.*$/gim))
-			.toEqual(['Sitemap: https://deargather.co/sitemap.xml']);
+		const response = await robots({ url: new URL('https://deargather.co/robots.txt') } as never);
+		expect(await response.text()).toBe('User-agent: *\nDisallow:\n\nSitemap: https://deargather.co/sitemap.xml\n');
+	});
+
+	it('leaves the DearGather sitemap out of other hosts’ robots responses', async () => {
+		const response = await robots({ url: new URL('https://invite.example.test/robots.txt') } as never);
+		expect(await response.text()).toBe('User-agent: *\nDisallow:\n');
 	});
 
 	it('renders the robots meta tag when the page data asks for it', async () => {

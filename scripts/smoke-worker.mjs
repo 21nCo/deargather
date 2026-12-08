@@ -106,7 +106,7 @@ function cleanup() {
 async function runtimeReady(origin, deadline) {
   while (!interrupted) {
     try {
-      const response = await fetch(new URL("/robots.txt", origin), { signal: AbortSignal.timeout(Math.max(1, deadline - Date.now())) });
+      const response = await fetch(new URL("/favicon.ico", origin), { signal: AbortSignal.timeout(Math.max(1, deadline - Date.now())) });
       await response.arrayBuffer();
       if (response.ok) return;
     } catch {
