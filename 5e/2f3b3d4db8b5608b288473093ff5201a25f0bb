@@ -1,0 +1,19 @@
+src/routes/login/+page.svelte
+  s_03d8a67f499a80::t_06d586be3b9b9a 76-77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5e2f3b3d4db8b5608b288473093ff5201a25f0bb",
+  "prompts": {},
+  "sessions": {
+    "s_03d8a67f499a80": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25468-8856-7520-b4da-8f12eddcc087",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
