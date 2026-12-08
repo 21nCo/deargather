@@ -1,0 +1,21 @@
+docs/backup-retention.md
+  s_6f23814f8ba19a::t_f15d3efc8ff477 1-13
+README.md
+  s_6f23814f8ba19a::t_fd299bfbd0cc85 114-115
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "29e62d6735e500aaf03c367f92f8fb3e3fcafad6",
+  "prompts": {},
+  "sessions": {
+    "s_6f23814f8ba19a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25448-34de-7752-b248-2819e1d9dd2e",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
