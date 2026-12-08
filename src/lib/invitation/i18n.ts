@@ -88,10 +88,10 @@ export const UI = {
 	rsvpNoPreference: { en: 'No preference', hi: 'कोई पसंद नहीं', te: 'ప్రత్యేకంగా ఏమీ లేదు', es: 'Sin preferencia' },
 	rsvpMessage: { en: 'A message (optional)', hi: 'संदेश (वैकल्पिक)', te: 'సందేశం (ఐచ్ఛికం)', es: 'Mensaje (opcional)' },
 	rsvpPrivacy: {
-		en: 'We share your name, phone number, attendance, headcount and any meal choice or message with the host to plan the event. We remove replies 180 days after the last event.',
-		hi: 'कार्यक्रम की तैयारी के लिए हम आपका नाम, फ़ोन नंबर, उपस्थिति, आने वाले लोगों की संख्या और भोजन की पसंद या संदेश, यदि दिए हों, आयोजक के साथ साझा करते हैं। अंतिम कार्यक्रम के 180 दिन बाद हम जवाब हटा देते हैं।',
-		te: 'కార్యక్రమ ఏర్పాట్ల కోసం మీ పేరు, ఫోన్ నంబర్, హాజరు వివరాలు, హాజరయ్యేవారి సంఖ్య, మీరు ఇచ్చిన భోజన ఎంపిక లేదా సందేశాన్ని నిర్వాహకులకు అందిస్తాము. చివరి కార్యక్రమం జరిగిన 180 రోజుల తర్వాత సమాధానాలను తొలగిస్తాము.',
-		es: 'Compartimos tu nombre, teléfono, asistencia, número de asistentes y, si los indicas, tu elección de comida y mensaje con la persona anfitriona para que pueda planificar el evento. Eliminamos las respuestas 180 días después del último evento.'
+		en: 'We share your name, phone number, attendance, headcount and any meal choice or message with the host to plan the event.',
+		hi: 'कार्यक्रम की तैयारी के लिए हम आपका नाम, फ़ोन नंबर, उपस्थिति, आने वाले लोगों की संख्या और भोजन की पसंद या संदेश, यदि दिए हों, आयोजक के साथ साझा करते हैं।',
+		te: 'కార్యక్రమ ఏర్పాట్ల కోసం మీ పేరు, ఫోన్ నంబర్, హాజరు వివరాలు, హాజరయ్యేవారి సంఖ్య, మీరు ఇచ్చిన భోజన ఎంపిక లేదా సందేశాన్ని నిర్వాహకులకు అందిస్తాము.',
+		es: 'Compartimos tu nombre, teléfono, asistencia, número de asistentes y, si los indicas, tu elección de comida y mensaje con la persona anfitriona para que pueda planificar el evento.'
 	},
 	rsvpPrivacyLink: {
 		en: 'Privacy notice (opens in a new tab)',
