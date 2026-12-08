@@ -21,7 +21,7 @@ const config = join(root, "wrangler.jsonc");
 const entry = join(root, ".svelte-kit/cloudflare/_worker.js");
 const migrations = join(root, "migrations");
 // Pages that run the hooks, the auth server and the database.
-const PATHS = ["/", "/login", "/sample-avery-and-jordan", "/.well-known/oauth-authorization-server"];
+const PATHS = ["/", "/login", "/sample-avery-and-jordan", "/robots.txt", "/.well-known/oauth-authorization-server"];
 const REQUEST_TIMEOUT_MS = 15_000;
 const STEP_TIMEOUT_MS = 90_000;
 const STOP_TIMEOUT_MS = 20_000;
