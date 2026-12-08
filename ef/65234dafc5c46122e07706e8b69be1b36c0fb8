@@ -1,0 +1,19 @@
+scripts/smoke-worker.mjs
+  s_6f23814f8ba19a::t_f9f36495555181 24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ef65234dafc5c46122e07706e8b69be1b36c0fb8",
+  "prompts": {},
+  "sessions": {
+    "s_6f23814f8ba19a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25448-34de-7752-b248-2819e1d9dd2e",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
