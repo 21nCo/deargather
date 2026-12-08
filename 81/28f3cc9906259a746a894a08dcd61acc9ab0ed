@@ -1,0 +1,38 @@
+src/lib/attribution.ts
+  s_03d8a67f499a80::t_4f3eb8501e4c30 1-11
+src/lib/server/analytics.ts
+  s_03d8a67f499a80::t_4f3eb8501e4c30 1-56
+src/lib/server/auth.ts
+  s_03d8a67f499a80::t_d54bf018ed8588 67-68
+  s_03d8a67f499a80::t_4f3eb8501e4c30 8-10,14,52-53,61,63-66,69-75
+src/routes/login/+page.server.ts
+  s_03d8a67f499a80::t_4f3eb8501e4c30 3,9
+src/routes/login/+page.svelte
+  s_03d8a67f499a80::t_4f3eb8501e4c30 23,43
+src/routes/login/verify/+page.svelte
+  s_03d8a67f499a80::t_4f3eb8501e4c30 5,16,25,36
+src/lib/ui/auth-client.ts
+  s_03d8a67f499a80::t_4f3eb8501e4c30 2,44-48,50-51
+README.md
+  s_03d8a67f499a80::t_4523a435578fc0 139-144
+src/routes/dashboard/[id]/+page.server.ts
+  s_03d8a67f499a80::t_4f3eb8501e4c30 4-5,92-93
+src/lib/server/analytics.test.ts
+  s_03d8a67f499a80::t_4523a435578fc0 1-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8128f3cc9906259a746a894a08dcd61acc9ab0ed",
+  "prompts": {},
+  "sessions": {
+    "s_03d8a67f499a80": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25468-8856-7520-b4da-8f12eddcc087",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
