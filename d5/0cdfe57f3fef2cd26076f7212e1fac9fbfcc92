@@ -1,0 +1,21 @@
+src/lib/legal.ts
+  s_03d8a67f499a80::t_49a1d9d07758a5 1,4
+src/env.ts
+  s_03d8a67f499a80::t_49a1d9d07758a5 1-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d50cdfe57f3fef2cd26076f7212e1fac9fbfcc92",
+  "prompts": {},
+  "sessions": {
+    "s_03d8a67f499a80": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25468-8856-7520-b4da-8f12eddcc087",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
