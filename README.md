@@ -111,7 +111,7 @@ The link-preview image (`/<slug>/og.png`) needs the Workers Paid plan's CPU time
 
 The maintainers deploy deargather.co by hand from the `dev` and `production` environments in `wrangler.jsonc`; each environment's `routes` say which hostnames it serves. CI only runs the checks.
 
-See [Database backup retention](docs/backup-retention.md) for the recovery window and how to handle deleted data when restoring the production database.
+See [Database backup retention](docs/backup-retention.md) for the recovery window and proposed privacy-notice wording.
 
 ```sh
 pnpm db:migrate:dev # apply migrations to the dev D1 database
