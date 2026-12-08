@@ -1,0 +1,21 @@
+docs/legal-release-review.md
+  s_03d8a67f499a80::t_fafdc79ed35c71 13
+src/routes/privacy/+page.svelte
+  s_03d8a67f499a80::t_8f2a76e10ab1d9 53-56,58-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5fc132a4532d9b1f2fca6c13575b82d9edc55c8a",
+  "prompts": {},
+  "sessions": {
+    "s_03d8a67f499a80": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25468-8856-7520-b4da-8f12eddcc087",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
