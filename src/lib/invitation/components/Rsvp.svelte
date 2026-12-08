@@ -31,7 +31,7 @@
 </script>
 
 <script lang="ts">
-	import { tx, ui, locale, type UiKey } from '../i18n.ts';
+	import { tx, UI, ui, locale, type UiKey } from '../i18n.ts';
 	import { sortedEvents } from '../time.ts';
 	import type { InvitationContent, Lang } from '../schema.ts';
 	import { eventStart } from '../time.ts';
@@ -92,6 +92,7 @@
 	let sending = $state(false);
 	let saved = $state(false);
 	let errorKey = $state<Parameters<typeof ui>[0] | ''>('');
+	const errorLang = $derived(errorKey && !Object.hasOwn(UI[errorKey], lang) ? 'en' : lang);
 
 	/** This form's answer for a function (own keys only, so an id like `constructor` reads nothing inherited). */
 	const answer = (id: string): number | undefined => (Object.hasOwn(counts, id) ? counts[id] : undefined);
@@ -331,7 +332,7 @@
 					</button>
 				</fieldset>
 				{#if saved}<p class="inv-rsvp-ok" role="status"><CheckCircleIcon size={18} /> {u('rsvpThanks')}</p>{/if}
-				{#if errorKey}<p class="inv-rsvp-err" role="alert">{u(errorKey)}</p>{/if}
+				{#if errorKey}<p class="inv-rsvp-err" role="alert" lang={errorLang}>{u(errorKey)}</p>{/if}
 				{#if status === 'error'}<p class="inv-rsvp-err" role="alert">{u('rsvpError')}</p>{/if}
 			</form>
 		{/if}
