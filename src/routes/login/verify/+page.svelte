@@ -3,6 +3,7 @@
 	import { friendly, verifyCode } from '#lib/ui/auth-client.ts';
 	import { safeNext } from '#lib/redirect.ts';
 	import { campaignFrom } from '#lib/attribution.ts';
+	import { onMount } from 'svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import SignInIcon from 'phosphor-svelte/lib/SignInIcon';
 
@@ -13,10 +14,10 @@
 	let email = $state('');
 	let code = '';
 	let next = '/dashboard';
-	let from = $state<string>();
+	let from: string | undefined;
 	let retry = $state('/login');
 
-	$effect(() => {
+	onMount(() => {
 		const params = new URLSearchParams(location.hash.slice(1));
 		// Drop the code from the address bar and history straight away.
 		history.replaceState(null, '', location.pathname);
