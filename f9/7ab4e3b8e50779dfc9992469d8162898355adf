@@ -1,0 +1,39 @@
+src/lib/invitation/components/Rsvp.svelte
+  s_6f23814f8ba19a::t_d36182540d901f 187,210
+src/routes/[slug]/rsvp/manage/+page.svelte
+  s_6f23814f8ba19a::t_f5ccf8289195fb 1-39
+src/routes/[slug]/rsvp/+server.ts
+  s_6f23814f8ba19a::t_d36182540d901f 82
+src/lib/server/rsvps.test.ts
+  s_6f23814f8ba19a::t_f5ccf8289195fb 7,231-247
+  s_6f23814f8ba19a::t_4d9a4cc5b0231f 248
+README.md
+  s_6f23814f8ba19a::t_0973e348ecab15 79
+src/routes/[slug]/rsvp/manage/+page.server.ts
+  s_6f23814f8ba19a::t_f5ccf8289195fb 1-19,21-36
+  s_6f23814f8ba19a::t_0973e348ecab15 20
+src/lib/invitation/i18n.ts
+  s_6f23814f8ba19a::t_f5ccf8289195fb 150-171
+src/routes/[slug]/+page.svelte
+  s_6f23814f8ba19a::t_d36182540d901f 5,54-59
+src/lib/server/rsvps.ts
+  s_6f23814f8ba19a::t_d36182540d901f 88,146,175,179-180,211-217,220-228
+src/routes/[slug]/+page.server.ts
+  s_6f23814f8ba19a::t_d36182540d901f 37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f97ab4e3b8e50779dfc9992469d8162898355adf",
+  "prompts": {},
+  "sessions": {
+    "s_6f23814f8ba19a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25448-34de-7752-b248-2819e1d9dd2e",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
