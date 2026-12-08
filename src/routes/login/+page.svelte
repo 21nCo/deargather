@@ -69,6 +69,11 @@
 					<span class="ed-label">Email</span>
 					<input class="ed-input" type="email" name="email" autocomplete="email" placeholder="you@example.com" required bind:value={email} />
 				</label>
+				<p class="text-sm text-muted">
+					We use your email to sign you in and send account or invitation notices. We remove inactive accounts after two years.
+					<a href="/privacy" class="underline underline-offset-4">Privacy notice</a>
+					<span aria-hidden="true"> · </span><a href="/terms" class="underline underline-offset-4">Terms</a>
+				</p>
 				<Button type="submit" variant="primary" icon={ArrowRightIcon} iconEnd block disabled={busy}>{busy ? 'Sending…' : 'Email me a code'}</Button>
 			</form>
 		{:else}

@@ -1,0 +1,97 @@
+<script lang="ts">
+	import LegalPage from '#lib/ui/LegalPage.svelte';
+</script>
+
+<LegalPage title="DearGather privacy notice">
+	<p>
+		Phinative Soft Private Limited operates DearGather. We use host information to run accounts and invitations.
+		When a guest replies, we handle the RSVP on behalf of the host so they can plan their event.
+	</p>
+
+	<h2>Information we use</h2>
+	<ul>
+		<li><strong>Host account.</strong> You give us an email address. We use it to send sign-in codes,
+			notify you about your invitations and send a publish request when an agent you connected asks us to.
+			We keep account and session records to let you sign in and protect your account.</li>
+		<li><strong>Invitations and uploads.</strong> Hosts supply the invitation details, including any names, photos, music,
+			event schedules, addresses and contact details they choose to enter. Anyone with a published invitation link can see that
+			invitation. Anyone with a direct link to an uploaded file can open it.</li>
+		<li><strong>Invitees and RSVPs.</strong> Hosts can add invitee names, contact details, group labels and party sizes.
+			Guests who reply give us a name, phone number, attendance, headcount and any meal choice or message.
+			The host can see and download replies. Please keep sensitive information out of free-text fields.</li>
+		<li><strong>Security and delivery.</strong> Hosting and bot protection process request information such as IP addresses.
+			We use network-based rate limits to prevent abuse and Cloudflare Turnstile to check RSVP submissions.</li>
+	</ul>
+
+	<h2>Cookies and analytics</h2>
+	<p>
+		DearGather uses cookies to keep hosts signed in, remember a guest’s own reply on their browser, and protect agent authorization.
+		These support the features you use.
+	</p>
+	<p>
+		On the landing pages we count visits with PostHog and use the campaign label in a link, such as <code>from=openai-ads-a</code>,
+		to learn which placements bring people to DearGather. The label passes through sign-in and is saved when a new host signs up.
+		We count account creation and successful invitation publishes using internal IDs and the campaign label, where present.
+		Analytics uses no cookies, local storage or session storage. It excludes guest invitation visits, email addresses, names,
+		guest lists, RSVP answers and invitation content.
+	</p>
+
+	<h2>Who receives information</h2>
+	<p>
+		Cloudflare provides hosting, database and file storage, email delivery and bot protection.
+		PostHog processes the limited analytics described above. We do not sell personal information or share it for
+		cross-context behavioral advertising. Guest lists are used for the host’s event and excluded from DearGather marketing.
+	</p>
+	<p>
+		Hosts control their invitations and any data they download. An AI agent that a host connects can read and edit that host’s
+		invitations and read the RSVP details its access permits. DearGather excludes guest phone numbers from the agent’s RSVP tools.
+		The agent provider handles the information it receives under its own terms. We may also disclose information when law requires it.
+	</p>
+
+	<h2>How long we keep information</h2>
+	<ul>
+		<li>RSVPs are removed 180 days after the last event.</li>
+		<li>Invitations and their photos are removed one year after the last event. We email the host a warning 30 days before removal.</li>
+		<li>Unused uploaded photos are removed after 30 days.</li>
+		<li>Host accounts are removed after two years of inactivity.</li>
+		<li>Sign-in code and session records are kept for 30 days.</li>
+	</ul>
+	<p>
+		Deleted database records may remain in Cloudflare’s recovery history for up to 30 days.
+		A private account export is available to a verified former host for 90 days after account closure.
+		Host downloads, browser caches and copies kept by messaging apps may persist independently.
+	</p>
+
+	<h2>Access, correction and removal</h2>
+	<p>
+		Hosts can edit or delete invitations, remove guest replies and disconnect agents in the dashboard. You can download your
+		account record, invitation settings, RSVPs and original media while signed in. Account closure removes the live account,
+		invitations, RSVPs, uploads and agent connections, subject to the export and recovery windows above.
+	</p>
+	<p>
+		Guests do not need accounts. Use <strong>Manage your RSVP</strong> on the invitation in the browser you used to reply.
+		You can remove it there even after replies close. From another browser, ask the invitation sender to remove the reply.
+		You can also contact us for help identifying the right request path.
+	</p>
+	<p>
+		You can ask to know what personal information we hold and disclose, get a copy, correct it, delete it, or withdraw consent where
+		processing relies on consent. Where applicable, you may also ask to limit eligible uses of sensitive personal information or
+		nominate someone to exercise your rights. We do not seek sensitive information through the RSVP form.
+		We may verify that you control the relevant account or RSVP before acting.
+		We respond to verified US privacy rights requests within 45 days, subject to any extension allowed by law.
+		You will receive the same service if you exercise your privacy rights.
+	</p>
+
+	<h2>Children</h2>
+	<p>
+		DearGather is not directed to children under 13. Hosts may include information about minors in what they supply for an event.
+		We do not knowingly sell or share personal information of anyone under 16 for cross-context behavioral advertising.
+	</p>
+
+	<h2>Contact and grievances</h2>
+	<p>
+		Email <a href="mailto:contact@21n.org">contact@21n.org</a> or send a letter to Phinative Soft Private Limited,
+		Plot 492, Pent house, Venkata Ramana Colony, JNTU Kukatpally, Tirumalagiri, Hyderabad 500085, Telangana, India.
+		Our Corporate Identity Number is U62099TS2025PTC197740. Report security issues through our <a href="/security">security page</a>.
+	</p>
+</LegalPage>

@@ -62,6 +62,10 @@
 			<h1 class="mt-4 font-serif text-3xl font-normal">Sign in to DearGather?</h1>
 			<p class="mt-2 text-sm text-muted">You'll be signed in as <strong class="font-medium break-all text-ink">{email}</strong>.</p>
 			<p class="mt-1 text-sm text-muted">Only continue if you asked for this link yourself.</p>
+			<p class="mt-2 text-sm text-muted">
+				<a href="/privacy" class="underline underline-offset-4">Privacy notice</a>
+				<span aria-hidden="true"> · </span><a href="/terms" class="underline underline-offset-4">Terms</a>
+			</p>
 			<div class="mt-6 flex flex-wrap gap-2">
 				<Button variant="primary" icon={SignInIcon} onclick={confirm}>Sign in</Button>
 				<Button href="/" data-sveltekit-reload variant="ghost">Cancel</Button>

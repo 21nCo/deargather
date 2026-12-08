@@ -327,6 +327,12 @@
 
 					<div class="inv-rsvp-turnstile" bind:this={widgetEl}></div>
 
+					{#if !disabled}
+						<p class="inv-rsvp-privacy" lang="en">
+							Your name, phone number, attendance, and any meal choice or message go to the host to plan this event.
+							We remove replies 180 days after the last event. <a href="/privacy">Privacy notice</a>
+						</p>
+					{/if}
 					<button class="inv-rsvp-send" type="submit" disabled={disabled || sending}>
 						{sending ? u('rsvpSending') : hasReply ? u('rsvpUpdate') : u('rsvpSend')}
 					</button>
@@ -359,6 +365,14 @@
 		margin: 0.4rem 0 0;
 		text-align: center;
 		color: var(--inv-muted);
+	}
+	.inv-rsvp-privacy {
+		font-size: 0.85rem;
+		color: var(--inv-muted);
+	}
+	.inv-rsvp-privacy a {
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
 	}
 	.inv-rsvp-form {
 		margin-top: 1.5rem;
