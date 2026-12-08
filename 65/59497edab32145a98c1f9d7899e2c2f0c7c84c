@@ -1,0 +1,27 @@
+scripts/smoke-worker.mjs
+  s_6f23814f8ba19a::t_6c7cfadb17f96b 109
+src/lib/ui/HostShell.test.ts
+  s_6f23814f8ba19a::t_6c7cfadb17f96b 1-18
+src/routes/robots.txt/+server.ts
+  s_6f23814f8ba19a::t_6c7cfadb17f96b 1-11
+src/lib/server/noindex.test.ts
+  s_6f23814f8ba19a::t_6c7cfadb17f96b 7,246,248-254
+src/lib/ui/HostShell.svelte
+  s_6f23814f8ba19a::t_6c7cfadb17f96b 41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6559497edab32145a98c1f9d7899e2c2f0c7c84c",
+  "prompts": {},
+  "sessions": {
+    "s_6f23814f8ba19a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25448-34de-7752-b248-2819e1d9dd2e",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
