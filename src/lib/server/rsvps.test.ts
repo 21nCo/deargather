@@ -14,6 +14,7 @@ import {
 	ownRsvp,
 	rsvpCsv,
 	rsvpOpen,
+	rsvpRevision,
 	saveRsvp,
 	summarize,
 	validateRsvp,
@@ -230,20 +231,23 @@ describe('storing replies', () => {
 
 	it('removes only the reply authorized by the current device cookie for that invitation', async () => {
 		const { db, inv } = await setup();
-		const other = await createInvitation(db, 'u2', { partner1: 'Ravi', date: '2027-02-14' });
+		const other = await createInvitation(db, 'u2', { partner1: 'Ravi', partner2: 'Maya', date: '2027-02-14' });
 		const first = ok(await saveRsvp(db, inv.id, input()));
 		const unrelated = ok(await saveRsvp(db, other.id, input()));
 		const current = ok(await saveRsvp(db, inv.id, input({ name: 'Asha R' }), first.row));
 		for (const cookie of [undefined, first.cookie, unrelated.cookie, `${current.cookie}.invalid`]) {
-			expect(await deleteOwnRsvp(db, inv.id, cookie)).toBe(false);
+			expect(await deleteOwnRsvp(db, inv.id, cookie, rsvpRevision(current.row))).toBe(false);
 		}
-		expect(await deleteOwnRsvp(db, inv.id, current.cookie)).toBe(true);
-		expect(await deleteOwnRsvp(db, inv.id, current.cookie)).toBe(false);
+		expect(await deleteOwnRsvp(db, inv.id, current.cookie, rsvpRevision(first.row))).toBe(false);
+		expect(await deleteOwnRsvp(db, inv.id, current.cookie, rsvpRevision(current.row))).toBe(true);
+		expect(await deleteOwnRsvp(db, inv.id, current.cookie, rsvpRevision(current.row))).toBe(false);
 		expect(await ownRsvp(db, inv.id, current.cookie)).toBeUndefined();
 		expect(await countRsvps(db, inv.id)).toBe(0);
 		expect(await ownRsvp(db, other.id, unrelated.cookie)).toEqual(unrelated.row);
 		expect(await saveRsvp(db, inv.id, input(), current.row)).toEqual({ ok: false, reason: 'changed' });
 		expect(await countRsvps(db, inv.id)).toBe(0);
+		const fresh = ok(await saveRsvp(db, inv.id, input()));
+		expect(await deleteOwnRsvp(db, inv.id, fresh.cookie, rsvpRevision(current.row))).toBe(false);
 	});
 
 	it('lets only the device that replied change the reply', async () => {

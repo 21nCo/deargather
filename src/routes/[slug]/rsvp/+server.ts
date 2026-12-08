@@ -11,6 +11,7 @@ import {
 	rsvpBodySchema,
 	rsvpCookieName,
 	rsvpOpen,
+	rsvpRevision,
 	saveRsvp,
 	validateRsvp
 } from '#lib/server/rsvps.ts';
@@ -23,7 +24,7 @@ const noStore = { 'cache-control': 'private, no-store' };
 const fail = (status: number, code: string) => json({ ok: false, error: code }, { status, headers: noStore });
 
 /** What a guest sees of their own reply (the phone number is theirs, so it's shown in full). */
-const view = (r: RsvpRow) => ({ name: r.name, phone: r.phone, events: r.events, meal: r.meal, message: r.message });
+const view = (r: RsvpRow) => ({ name: r.name, phone: r.phone, events: r.events, meal: r.meal, message: r.message, revision: rsvpRevision(r) });
 
 async function load(slug: string, locals: App.Locals) {
 	if (!hasValidSlugFormat(slug)) error(404, 'Not found');
@@ -79,7 +80,7 @@ export const POST: RequestHandler = async ({ params, locals, cookies, request })
 
 	// Only the device that sent a reply can change it (its cookie); others can add a new household.
 	const own = await ownRsvp(locals.db, inv.id, cookies.get(rsvpCookieName(inv.id)));
-	if (body.data.updating && !own) return fail(409, 'changed');
+	if (body.data.revision !== undefined && body.data.revision !== (own ? rsvpRevision(own) : null)) return fail(409, 'changed');
 	const alternatePhone = alternateLocalPhone(body.data.phone, checked.input.phone);
 	const saved = await saveRsvp(locals.db, inv.id, checked.input, own, undefined, undefined, alternatePhone);
 	if (!saved.ok) {

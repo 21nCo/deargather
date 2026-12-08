@@ -1,7 +1,7 @@
 import { error, fail } from '@sveltejs/kit';
 import { getPublishedBySlug, NOINDEX } from '#lib/server/invitations.ts';
 import { guestLanguage } from '#lib/invitation/i18n.ts';
-import { deleteOwnRsvp, ownRsvp, rsvpCookieName } from '#lib/server/rsvps.ts';
+import { deleteOwnRsvp, ownRsvp, rsvpCookieName, rsvpRevision } from '#lib/server/rsvps.ts';
 import { hasValidSlugFormat } from '#lib/server/slugs.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -15,22 +15,26 @@ async function invitation(locals: App.Locals, slug: string) {
 export const load: PageServerLoad = async ({ params, locals, cookies, setHeaders, url }) => {
 	setHeaders({ 'cache-control': 'private, no-store', 'x-robots-tag': NOINDEX });
 	const { db, id, content } = await invitation(locals, params.slug);
+	const own = await ownRsvp(db, id, cookies.get(rsvpCookieName(id)));
 	return {
 		slug: params.slug,
 		lang: guestLanguage(content.languages, url.searchParams.get('lang'), []),
 		contacts: content.contacts,
-		hasReply: !!(await ownRsvp(db, id, cookies.get(rsvpCookieName(id))))
+		revision: own ? rsvpRevision(own) : null
 	};
 };
 
 export const actions: Actions = {
 	default: async ({ request, params, locals, cookies }) => {
 		const form = await request.formData();
-		if (form.get('confirm') !== 'remove') return fail(400, { changed: false });
+		const revision = form.get('revision');
+		if (form.get('confirm') !== 'remove' || typeof revision !== 'string' || revision.length > 80) {
+			return fail(400, { changed: true });
+		}
 		const { db, id } = await invitation(locals, params.slug);
-		const cookie = rsvpCookieName(id);
-		if (!(await deleteOwnRsvp(db, id, cookies.get(cookie)))) return fail(409, { changed: true });
-		cookies.delete(cookie, { path: '/', httpOnly: true, secure: true, sameSite: 'lax' });
+		if (!(await deleteOwnRsvp(db, id, cookies.get(rsvpCookieName(id)), revision))) return fail(409, { changed: true });
+		// The deleted row invalidates the cookie. Expiring it here could clear a new
+		// reply's cookie from a save in another tab whose response arrived first.
 		return { removed: true };
 	}
 };

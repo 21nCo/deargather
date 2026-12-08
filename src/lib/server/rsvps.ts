@@ -85,7 +85,7 @@ export const rsvpBodySchema = z.object({
 	events: z.record(z.string().max(64), z.number().int().min(0).max(21)),
 	meal: z.string().max(60).optional(),
 	message: z.string().trim().max(500).optional(),
-	updating: z.boolean().optional(),
+	revision: z.string().max(80).nullable().optional(),
 	turnstileToken: z.string().max(4096).optional()
 });
 export type RsvpBody = z.infer<typeof rsvpBodySchema>;
@@ -169,9 +169,10 @@ export async function saveRsvp(
 
 	if (own) {
 		try {
+			const updatedAt = new Date(Math.max(now.getTime(), own.updatedAt.getTime() + 1));
 			const row = await db
 				.update(rsvps)
-				.set({ ...input, editTokenHash, updatedAt: now })
+				.set({ ...input, editTokenHash, updatedAt })
 				.where(and(eq(rsvps.id, own.id), eq(rsvps.invitationId, invitationId), eq(rsvps.editTokenHash, own.editTokenHash)))
 				.returning()
 				.get();
@@ -221,11 +222,16 @@ export async function ownRsvp(db: Db, invitationId: string, cookie: string | und
 	return match ? db.select().from(rsvps).where(match).get() : undefined;
 }
 
-/** Match the device credential in the deletion statement so an old token cannot win a race. */
-export async function deleteOwnRsvp(db: Db, invitationId: string, cookie: string | undefined): Promise<boolean> {
+/** Identifies the reply the guest saw without sending the device credential to JavaScript. */
+export const rsvpRevision = (row: RsvpRow) => `${row.id}:${row.updatedAt.getTime()}`;
+
+/** Match the device credential and the displayed revision in the deletion statement. */
+export async function deleteOwnRsvp(db: Db, invitationId: string, cookie: string | undefined, revision: string): Promise<boolean> {
 	const match = await deviceReply(invitationId, cookie);
 	if (!match) return false;
-	return !!(await db.delete(rsvps).where(match).returning({ id: rsvps.id }).get());
+	return !!(await db.delete(rsvps)
+		.where(and(match, sql`${rsvps.id} || ':' || ${rsvps.updatedAt} = ${revision}`))
+		.returning({ id: rsvps.id }).get());
 }
 
 /** All replies to one of the host's invitations, newest first (empty for other people's). */

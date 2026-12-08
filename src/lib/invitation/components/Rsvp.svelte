@@ -77,7 +77,7 @@
 	interface RsvpState {
 		open: boolean;
 		sample: boolean;
-		own: null | { name: string; phone: string; events: Record<string, number>; meal: string | null; message: string | null };
+		own: null | { name: string; phone: string; events: Record<string, number>; meal: string | null; message: string | null; revision: string };
 	}
 	type Status = 'loading' | 'open' | 'closed' | 'sample' | 'error';
 	let status = $state<Status>('loading');
@@ -87,7 +87,8 @@
 	let counts = $state<Record<string, number | undefined>>({});
 	let meal = $state('');
 	let message = $state('');
-	let hasReply = $state(false);
+	let revision = $state<string | null>(null);
+	const hasReply = $derived(revision !== null);
 	let sending = $state(false);
 	let saved = $state(false);
 	let errorKey = $state<Parameters<typeof ui>[0] | ''>('');
@@ -123,8 +124,8 @@
 					);
 					meal = d.own.meal && c.rsvp.mealOptions.includes(d.own.meal) ? d.own.meal : '';
 					message = d.own.message ?? '';
-					hasReply = true;
 				}
+				revision = d.own?.revision ?? null;
 				status = d.sample ? 'sample' : d.open ? 'open' : 'closed';
 			})
 			.catch(() => !cancelled && (status = 'error'));
@@ -207,18 +208,20 @@
 					name,
 					phone,
 					region: c.region,
-					updating: hasReply,
+					revision,
 					events: Object.fromEntries(events.map((ev) => [ev.id, answer(ev.id) ?? 0])),
 					meal: anyComing && meal ? meal : undefined,
 					message: message.trim() || undefined,
 					turnstileToken: token
 				})
 			});
-			const d = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string; own?: { phone: string } };
+			const d = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string; own?: RsvpState['own'] };
 			if (r.ok && d.ok) {
 				saved = true;
-				hasReply = true;
-				if (d.own) phone = d.own.phone;
+				if (d.own) {
+					phone = d.own.phone;
+					revision = d.own.revision;
+				}
 			} else {
 				if (d.error === 'closed') status = 'closed';
 				if (d.error === 'sample') status = 'sample';

@@ -18,6 +18,7 @@ const data: PageData = {
 	skipGate: true,
 	ogVersion: 'test',
 	turnstileSiteKey: TEST_SITE_KEY,
+	sample: true,
 	noindex: false
 };
 
