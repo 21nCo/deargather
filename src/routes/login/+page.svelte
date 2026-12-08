@@ -20,7 +20,7 @@
 		e.preventDefault();
 		busy = true;
 		error = '';
-		const r = await sendCode(email.trim(), data.next);
+		const r = await sendCode(email.trim(), data.next, data.from);
 		busy = false;
 		if (!r.ok) {
 			error = friendly(r.error);
@@ -40,7 +40,7 @@
 		e.preventDefault();
 		busy = true;
 		error = '';
-		const r = await verifyCode(email.trim(), code.replace(/\s/g, ''));
+		const r = await verifyCode(email.trim(), code.replace(/\s/g, ''), data.from);
 		if (!r.ok) {
 			busy = false;
 			error = friendly(r.error);

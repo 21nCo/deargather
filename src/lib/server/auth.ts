@@ -5,10 +5,13 @@ import { getDb } from './db/client.ts';
 import { sendSignInEmail, type MailEnv } from './mail.ts';
 import { oauthProviderRuntime } from './oauth.ts';
 import { safeNext } from '../redirect.ts';
+import { campaignFrom } from '../attribution.ts';
+import { captureEvent, projectKey, signupAttribution } from './analytics.ts';
+import { waitUntil } from 'cloudflare:workers';
 
 export { safeNext };
 
-export type AuthEnv = MailEnv & { DB: D1Database; PUBLIC_ORIGIN: string };
+export type AuthEnv = MailEnv & { DB: D1Database; PUBLIC_ORIGIN: string; POSTHOG_PROJECT_KEY?: string };
 
 const servers = new WeakMap<D1Database, AuthFnServer>();
 
@@ -46,6 +49,8 @@ export function getAuth(env: AuthEnv): AuthFnServer {
 						const next = safeNext(typeof metadata?.next === 'string' ? metadata.next : '');
 						const params = new URLSearchParams({ email, code });
 						if (next) params.set('next', next);
+						const from = campaignFrom(metadata?.from);
+						if (from) params.set('from', from);
 						await sendSignInEmail(env, { to: email, code, link: `${origin}/login/verify#${params}` });
 						return { sent: true };
 					}
@@ -53,10 +58,21 @@ export function getAuth(env: AuthEnv): AuthFnServer {
 			}
 		},
 		hooks: {
-			// Replace client-supplied metadata with only the post-sign-in path (from ?next=).
+			// Replace client-supplied metadata with the checked sign-in handoff.
 			beforeChallengeSend(ctx, input) {
-				const next = ctx.request ? new URL(ctx.request.url).searchParams.get('next') : '';
-				return { ...input, metadata: { next: safeNext(next) } };
+				const params = ctx.request ? new URL(ctx.request.url).searchParams : undefined;
+				return { ...input, metadata: { next: safeNext(params?.get('next')), from: campaignFrom(params?.get('from')) } };
+			},
+			beforeUserCreate(ctx, input) {
+				const url = ctx.request ? new URL(ctx.request.url) : undefined;
+				const from = url && projectKey(env, url) ? campaignFrom(url.searchParams.get('from')) : undefined;
+				// DearGather has no user profile fields on OTP sign-up.
+				return { ...input, metadata: from ? { deargatherSignupFrom: from } : {} };
+			},
+			afterUserCreate(ctx, user) {
+				if (!ctx.request || typeof user.id !== 'string') return;
+				const key = projectKey(env, new URL(ctx.request.url));
+				if (key) waitUntil(captureEvent(key, { event: 'signup_completed', hostId: user.id, from: signupAttribution(user.metadata) }));
 			}
 		}
 	});

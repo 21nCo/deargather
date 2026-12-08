@@ -1,4 +1,5 @@
 /** Minimal browser client for the authfn email-OTP routes. */
+import { campaignQuery } from '#lib/attribution.ts';
 
 export interface AuthError {
 	code: string;
@@ -40,8 +41,11 @@ async function post(path: string, body: unknown): Promise<Result> {
 }
 
 // 'sign-up' with otpSignUpExistingUser covers both new and returning hosts.
-export const sendCode = (email: string, next: string) =>
-	post(`/auth/otp/send?next=${encodeURIComponent(next)}`, { email, purpose: 'sign-up' });
+export const sendCode = (email: string, next: string, from?: string) => {
+	const params = new URLSearchParams({ next });
+	if (from) params.set('from', from);
+	return post(`/auth/otp/send?${params}`, { email, purpose: 'sign-up' });
+};
 
-export const verifyCode = (email: string, code: string) =>
-	post('/auth/otp/verify', { email, code, purpose: 'sign-up' });
+export const verifyCode = (email: string, code: string, from?: string) =>
+	post(`/auth/otp/verify${campaignQuery(from)}`, { email, code, purpose: 'sign-up' });

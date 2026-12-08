@@ -1,7 +1,8 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { requireHost } from '#lib/server/guard.ts';
 import { deleteInvitationMedia } from '#lib/server/media.ts';
-import { env } from 'cloudflare:workers';
+import { env, waitUntil } from 'cloudflare:workers';
+import { capturePublish, projectKey } from '#lib/server/analytics.ts';
 import {
 	changeSlug,
 	deleteInvitation,
@@ -88,6 +89,8 @@ export const actions: Actions = {
 			if (!(await getOwnedInvitation(host.db, event.params.id, host.id))) return fail(404, { error: 'Not found' });
 			return fail(409, { error: 'The draft changed since you opened this page. Check the preview again, then publish.' });
 		}
+		const key = env && projectKey(env, event.url);
+		if (key) waitUntil(capturePublish(key, host.db, host.id, event.params.id).catch(() => undefined));
 		// Publishing answers any agent's request to publish.
 		await clearPublishRequest(host.db, event.params.id, new Date(version));
 		return { published: true };

@@ -2,6 +2,8 @@
 	import HostShell from '#lib/ui/HostShell.svelte';
 	import { friendly, verifyCode } from '#lib/ui/auth-client.ts';
 	import { safeNext } from '#lib/redirect.ts';
+	import { campaignFrom } from '#lib/attribution.ts';
+	import { onMount } from 'svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import SignInIcon from 'phosphor-svelte/lib/SignInIcon';
 
@@ -12,14 +14,20 @@
 	let email = $state('');
 	let code = '';
 	let next = '/dashboard';
+	let from: string | undefined;
+	let retry = $state('/login');
 
-	$effect(() => {
+	onMount(() => {
 		const params = new URLSearchParams(location.hash.slice(1));
 		// Drop the code from the address bar and history straight away.
 		history.replaceState(null, '', location.pathname);
 		email = params.get('email') ?? '';
 		code = params.get('code') ?? '';
 		next = safeNext(params.get('next'), '/dashboard');
+		from = campaignFrom(params.get('from'));
+		const retryParams = new URLSearchParams({ next });
+		if (from) retryParams.set('from', from);
+		retry = `/login?${retryParams}`;
 		if (!email || !code) {
 			status = 'failed';
 			error = 'This sign-in link is incomplete.';
@@ -30,7 +38,7 @@
 
 	async function confirm() {
 		status = 'working';
-		const r = await verifyCode(email, code);
+		const r = await verifyCode(email, code, from);
 		if (r.ok) location.replace(next);
 		else {
 			status = 'failed';
@@ -63,7 +71,7 @@
 		{:else}
 			<h1 class="font-serif text-3xl font-normal">That link didn't work</h1>
 			<p class="mt-2 text-sm text-danger" role="alert">{error}</p>
-			<Button href="/login" variant="primary" class="mt-6">Send a new code</Button>
+			<Button href={retry} variant="primary" class="mt-6">Send a new code</Button>
 		{/if}
 	</section>
 </HostShell>
