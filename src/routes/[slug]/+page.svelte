@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { templateComponent } from '#lib/templates/registry.ts';
-	import { guestLanguage, locale, tx } from '#lib/invitation/i18n.ts';
+	import { guestLanguage, locale, tx, UI, ui } from '#lib/invitation/i18n.ts';
 	import { mainEvent, formatEventDate } from '#lib/invitation/time.ts';
 	import type { PageProps } from './$types';
 
@@ -50,4 +50,12 @@
 	{/each}
 </svelte:head>
 
-<Template content={c} design={data.design} {lang} slug={data.slug} skipGate={data.skipGate} rsvp={{ siteKey: data.turnstileSiteKey, preview: false }} />
+{#snippet manageRsvp()}
+	<p class="mt-4 text-sm">
+		<a class="underline underline-offset-4" lang={Object.hasOwn(UI.rsvpManage, lang) ? lang : 'en'} href="/{data.slug}/rsvp/manage?lang={lang}">
+			{ui('rsvpManage', lang)}
+		</a>
+	</p>
+{/snippet}
+
+<Template content={c} design={data.design} {lang} slug={data.slug} skipGate={data.skipGate} rsvp={{ siteKey: data.turnstileSiteKey, preview: false }} manageRsvp={data.sample ? undefined : manageRsvp} />

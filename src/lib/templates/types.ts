@@ -1,4 +1,5 @@
 import type { Design, InvitationContent, Lang } from '#lib/invitation/schema.ts';
+import type { Snippet } from 'svelte';
 
 export interface TemplateProps {
 	content: InvitationContent;
@@ -12,4 +13,6 @@ export interface TemplateProps {
 	hideLanguageSwitch?: boolean;
 	/** RSVP form: Turnstile site key, and whether this is a preview where replies can't be sent. */
 	rsvp?: { siteKey?: string; preview?: boolean };
+	/** Guest management link inside the invitation's opening gate. */
+	manageRsvp?: Snippet;
 }

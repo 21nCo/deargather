@@ -31,7 +31,7 @@
 </script>
 
 <script lang="ts">
-	import { tx, ui, locale, type UiKey } from '../i18n.ts';
+	import { tx, UI, ui, locale, type UiKey } from '../i18n.ts';
 	import { sortedEvents } from '../time.ts';
 	import type { InvitationContent, Lang } from '../schema.ts';
 	import { eventStart } from '../time.ts';
@@ -77,7 +77,7 @@
 	interface RsvpState {
 		open: boolean;
 		sample: boolean;
-		own: null | { name: string; phone: string; events: Record<string, number>; meal: string | null; message: string | null };
+		own: null | { name: string; phone: string; events: Record<string, number>; meal: string | null; message: string | null; revision: string };
 	}
 	type Status = 'loading' | 'open' | 'closed' | 'sample' | 'error';
 	let status = $state<Status>('loading');
@@ -87,10 +87,12 @@
 	let counts = $state<Record<string, number | undefined>>({});
 	let meal = $state('');
 	let message = $state('');
-	let hasReply = $state(false);
+	let revision = $state<string | null>(null);
+	const hasReply = $derived(revision !== null);
 	let sending = $state(false);
 	let saved = $state(false);
 	let errorKey = $state<Parameters<typeof ui>[0] | ''>('');
+	const errorLang = $derived(errorKey && !Object.hasOwn(UI[errorKey], lang) ? 'en' : lang);
 
 	/** This form's answer for a function (own keys only, so an id like `constructor` reads nothing inherited). */
 	const answer = (id: string): number | undefined => (Object.hasOwn(counts, id) ? counts[id] : undefined);
@@ -123,8 +125,8 @@
 					);
 					meal = d.own.meal && c.rsvp.mealOptions.includes(d.own.meal) ? d.own.meal : '';
 					message = d.own.message ?? '';
-					hasReply = true;
 				}
+				revision = d.own?.revision ?? null;
 				status = d.sample ? 'sample' : d.open ? 'open' : 'closed';
 			})
 			.catch(() => !cancelled && (status = 'error'));
@@ -184,6 +186,7 @@
 		paused: 'rsvpErrorPaused',
 		closed: 'rsvpClosed',
 		taken: 'rsvpErrorTaken',
+		changed: 'rsvpErrorChanged',
 		full: 'rsvpErrorFull',
 		meal: 'rsvpErrorMeal',
 		sample: 'rsvpSample',
@@ -206,17 +209,20 @@
 					name,
 					phone,
 					region: c.region,
+					revision,
 					events: Object.fromEntries(events.map((ev) => [ev.id, answer(ev.id) ?? 0])),
 					meal: anyComing && meal ? meal : undefined,
 					message: message.trim() || undefined,
 					turnstileToken: token
 				})
 			});
-			const d = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string; own?: { phone: string } };
+			const d = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string; own?: RsvpState['own'] };
 			if (r.ok && d.ok) {
 				saved = true;
-				hasReply = true;
-				if (d.own) phone = d.own.phone;
+				if (d.own) {
+					phone = d.own.phone;
+					revision = d.own.revision;
+				}
 			} else {
 				if (d.error === 'closed') status = 'closed';
 				if (d.error === 'sample') status = 'sample';
@@ -326,7 +332,7 @@
 					</button>
 				</fieldset>
 				{#if saved}<p class="inv-rsvp-ok" role="status"><CheckCircleIcon size={18} /> {u('rsvpThanks')}</p>{/if}
-				{#if errorKey}<p class="inv-rsvp-err" role="alert">{u(errorKey)}</p>{/if}
+				{#if errorKey}<p class="inv-rsvp-err" role="alert" lang={errorLang}>{u(errorKey)}</p>{/if}
 				{#if status === 'error'}<p class="inv-rsvp-err" role="alert">{u('rsvpError')}</p>{/if}
 			</form>
 		{/if}

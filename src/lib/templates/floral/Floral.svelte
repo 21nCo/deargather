@@ -305,6 +305,7 @@
 			{/if}
 			{#if c.music?.credit}<p class="credit">♪ {c.music.title ? `${c.music.title} — ` : ''}{c.music.credit}</p>{/if}
 			<a class="made" href="/">{ui('madeWith', lang)}</a>
+			{@render props.manageRsvp?.()}
 		</footer>
 	</main>
 

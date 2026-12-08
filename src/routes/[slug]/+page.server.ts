@@ -34,6 +34,7 @@ export const load: PageServerLoad = async ({ params, url, setHeaders, locals }) 
 		skipGate: url.searchParams.get('gate') === '0',
 		ogVersion: ogVersion(content, invitation.design),
 		turnstileSiteKey: env?.TURNSTILE_SITE_KEY,
+		sample: invitation.sample,
 		noindex: invitation.noindex
 	};
 };
