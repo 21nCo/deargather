@@ -1,0 +1,21 @@
+src/lib/invitation/i18n.ts
+  s_03d8a67f499a80::t_7cdccaf780dd7c 91-94
+src/routes/privacy/+page.svelte
+  s_03d8a67f499a80::t_fa2fb9fab84524 54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f59b2755869e8f94d8196e02ac161aa91c045eab",
+  "prompts": {},
+  "sessions": {
+    "s_03d8a67f499a80": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25468-8856-7520-b4da-8f12eddcc087",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
