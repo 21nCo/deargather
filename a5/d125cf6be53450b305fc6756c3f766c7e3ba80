@@ -1,0 +1,35 @@
+docs/legal-release-review.md
+  s_03d8a67f499a80::t_ae8313621fcdb1 3
+src/lib/invitation/components/Rsvp.svelte
+  s_03d8a67f499a80::t_9545a97a9c72ca 34,331-334
+src/lib/invitation/i18n.ts
+  s_03d8a67f499a80::t_307d9bacc1a9a3 96-101
+src/lib/legal.ts
+  s_03d8a67f499a80::t_18bae8a173e3d8 1-4
+src/lib/ui/LegalPage.svelte
+  s_03d8a67f499a80::t_c0087103b5fed8 19
+src/lib/ui/SiteFooter.svelte
+  s_03d8a67f499a80::t_74eeda9c07146e 2,9,13
+src/routes/login/+page.svelte
+  s_03d8a67f499a80::t_08aa146af3b71f 2,73
+src/routes/login/verify/+page.svelte
+  s_03d8a67f499a80::t_a51ef52224948e 2,58
+src/routes/privacy/+page.server.ts
+  s_03d8a67f499a80::t_e73ae0692d2477 2,5-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a5d125cf6be53450b305fc6756c3f766c7e3ba80",
+  "prompts": {},
+  "sessions": {
+    "s_03d8a67f499a80": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25468-8856-7520-b4da-8f12eddcc087",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "thyaravind <samalaaravind02@gmail.com>"
+    }
+  }
+}
