@@ -10,4 +10,8 @@ This window applies to database records such as account details, invitation cont
 
 ## Recovering from a failure
 
-A restore to a point before a deletion can bring deleted records back. Keep the restored data out of live use until deletions after the restore point have been identified and reapplied. If the team cannot verify them, resolve that gap before reopening the restored database for guest or host traffic.
+D1 Time Travel overwrites the production database in place. Restoring to a point before a deletion can bring that record back.
+
+1. Before starting the restore, put production behind a maintenance response that blocks guest and host reads and writes. Verify the public and host endpoints no longer serve database records. `READ_ONLY=1` still serves reads.
+2. Record the pre-restore bookmark returned by the restore. Identify and reapply the deletions made after the chosen restore point. Check the restored media references against R2 and repair any broken references.
+3. Restore traffic once you have verified those checks. If you cannot verify them, keep the maintenance response active and use the pre-restore bookmark to undo the restore.
