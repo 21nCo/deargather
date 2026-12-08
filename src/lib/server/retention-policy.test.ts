@@ -19,6 +19,15 @@ describe('invitation retention', () => {
 		});
 	});
 
+	it('preserves the later published deadline and skips data it cannot validate', () => {
+		const content = starterContent({ partner1: 'Asha', partner2: 'Ravi', date: '2027-02-13' });
+		const publishedContent = starterContent({ partner1: 'Asha', partner2: 'Ravi', date: '2027-03-13' });
+		expect(invitationRetention({ content, publishedContent })).toEqual(invitationRetention({
+			content: publishedContent, publishedContent: null
+		}));
+		expect(invitationRetention({ content, publishedContent: { ...publishedContent, events: [] } })).toBeNull();
+	});
+
 	it('deletes only the due invitation’s replies and refuses stale dates after a reschedule', async () => {
 		const d1 = await migratedD1();
 		await d1.prepare("INSERT INTO authfn_users (id, primary_email, created_at, updated_at) VALUES ('test-host', 'host@example.test', 0, 0)").run();

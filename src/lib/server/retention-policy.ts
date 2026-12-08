@@ -38,7 +38,7 @@ function deadlines(content: InvitationContent) {
 /** Both the draft and live invitation may contain a rescheduled event. Use the later deadline. */
 export function invitationRetention(invitation: Pick<InvitationRow, 'content' | 'publishedContent'>) {
 	const draft = invitationContentSchema.safeParse(invitation.content);
-	const live = invitation.publishedContent ? invitationContentSchema.safeParse(invitation.publishedContent) : null;
+	const live = invitation.publishedContent === null ? null : invitationContentSchema.safeParse(invitation.publishedContent);
 	// A record we cannot read could contain a later event.
 	if (!draft.success || live?.success === false) return null;
 	const d = deadlines(draft.data);
