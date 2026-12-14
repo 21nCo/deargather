@@ -146,7 +146,7 @@ The sign-up flow accepts the registered OpenAI Ads and DearGather landing labels
 
 ### Privacy notice and terms pages
 
-The `/privacy` and `/terms` pages and their links are off by default. The hosted deployment turns them on with the `PUBLIC_LEGAL_PUBLISHED` Wrangler variable set to `"1"` in the `production` environment (`wrangler.jsonc` does not set it, so add it for the deploy, for example `--var PUBLIC_LEGAL_PUBLISHED:1`). Deploy the app and check that `/privacy` and `/terms` load before publishing the landing footer that links to them. For a local preview, build first and run `pnpm preview --var PUBLIC_LEGAL_PUBLISHED:1`. Self-hosters should supply their own privacy notice and terms.
+The `/privacy` and `/terms` pages and their links are off by default. The hosted deployment turns them on with the `PUBLIC_LEGAL_PUBLISHED` variable set to `"1"`. `wrangler.jsonc` does not set it, so pass it on the production deploy (`pnpm deploy:prod --var PUBLIC_LEGAL_PUBLISHED:1`) and on every later production deploy, because a deploy without the flag turns the pages off again. Before the first deploy that enables them, run the existing-link check from [Self-hosting](#self-hosting) to make sure no invitation uses the `privacy` or `terms` slug. Deploy the app and check that `/privacy` and `/terms` load before publishing the landing footer that links to them. For a local preview, build first and run `pnpm preview --var PUBLIC_LEGAL_PUBLISHED:1`. Self-hosters should supply their own privacy notice and terms.
 
 After changing `wrangler.jsonc`, run `pnpm gen` to refresh `worker-configuration.d.ts`.
 
