@@ -144,6 +144,10 @@ Analytics is disabled without the `POSTHOG_PROJECT_KEY` binding. Set the public 
 
 The sign-up flow accepts the registered OpenAI Ads and DearGather landing labels. Add any new campaign to the allowlist in `src/lib/attribution.ts` and its counterpart in `21nCo/21n/deargather-landing` before distributing campaign links. The companion landing owns pageviews and sign-in link forwarding.
 
+### Privacy notice and terms pages
+
+The `/privacy` and `/terms` pages and their links are off by default. The hosted deployment turns them on with the `PUBLIC_LEGAL_PUBLISHED` Wrangler variable set to `"1"` in the `production` environment. Deploy the app before the landing footer that links to them. For a local preview, build first and run `pnpm preview --var PUBLIC_LEGAL_PUBLISHED:1`. Self-hosters should supply their own privacy notice and terms.
+
 After changing `wrangler.jsonc`, run `pnpm gen` to refresh `worker-configuration.d.ts`.
 
 ## Contributing and security
