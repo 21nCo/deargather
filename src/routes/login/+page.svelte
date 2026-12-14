@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { legalPublished } from '#lib/legal.ts';
 	import HostShell from '#lib/ui/HostShell.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import EnvelopeSimpleIcon from 'phosphor-svelte/lib/EnvelopeSimpleIcon';
@@ -69,6 +70,13 @@
 					<span class="ed-label">Email</span>
 					<input class="ed-input" type="email" name="email" autocomplete="email" placeholder="you@example.com" required bind:value={email} />
 				</label>
+				{#if legalPublished()}
+					<p class="text-sm text-muted">
+						We use your email to sign you in and send account or invitation notices. We remove inactive accounts after two years.
+						<a href="/privacy" target="_blank" rel="noopener" class="underline underline-offset-4">Privacy notice (opens in a new tab)</a>
+						<span aria-hidden="true"> · </span><a href="/terms" target="_blank" rel="noopener" class="underline underline-offset-4">Terms (opens in a new tab)</a>
+					</p>
+				{/if}
 				<Button type="submit" variant="primary" icon={ArrowRightIcon} iconEnd block disabled={busy}>{busy ? 'Sending…' : 'Email me a code'}</Button>
 			</form>
 		{:else}
