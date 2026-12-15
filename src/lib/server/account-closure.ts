@@ -120,8 +120,9 @@ interface Snapshot {
  * Copy one invitation: media first (skipping files a previous attempt stored), then the RSVP CSV,
  * then invitation.json last, so a stored invitation.json means the whole invitation was copied.
  */
-async function exportInvitation(deps: ClosureDeps, storage: StorageAdapter, closure: AccountClosureRow, row: InvitationRow): Promise<Snapshot> {
+async function exportInvitation(deps: ClosureDeps, storage: StorageAdapter, closure: AccountClosureRow, row: InvitationRow, lease: string): Promise<Snapshot> {
 	const { db, bucket } = deps;
+	await keepLease(db, closure.id, lease);
 	const base = `invitations/${row.id}/`;
 	const stored = new Set((await db.select({ path: accountClosureFiles.path }).from(accountClosureFiles)
 		.where(and(eq(accountClosureFiles.closureId, closure.id), gte(accountClosureFiles.bytes, 0))).all()).map((f) => f.path));
@@ -269,7 +270,7 @@ export async function prepareClosure(
 		const storage = closureStorage(deps.bucket);
 		const owned = await db.select().from(invitations).where(eq(invitations.ownerId, input.userId)).orderBy(invitations.id).all();
 		const snapshots: Snapshot[] = [];
-		for (const row of owned) snapshots.push(await exportInvitation(deps, storage, closure, row));
+		for (const row of owned) snapshots.push(await exportInvitation(deps, storage, closure, row, lease));
 
 		await keepLease(db, closure.id, lease);
 		const closedAt = closure.closedAt ?? now;
@@ -289,7 +290,7 @@ export async function prepareClosure(
 				const current = await db.select().from(invitations).where(eq(invitations.id, snapshot.row.id)).get();
 				if (!current) break;
 				if (attempt >= 2) throw new Error('An invitation kept changing during account closure. Try again.');
-				snapshot = await exportInvitation(deps, storage, closure, current);
+				snapshot = await exportInvitation(deps, storage, closure, current, lease);
 			}
 		}
 		await keepLease(db, closure.id, lease);
