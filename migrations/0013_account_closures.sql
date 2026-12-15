@@ -22,6 +22,8 @@ CREATE TABLE `account_closures` (
 	`state` text NOT NULL,
 	`closed_at` integer,
 	`expires_at` integer,
+	`lease_id` text,
+	`lease_until` integer,
 	`created_at` integer NOT NULL,
 	`updated_at` integer NOT NULL
 );

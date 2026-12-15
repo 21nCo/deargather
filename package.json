@@ -86,7 +86,6 @@
 		"@superfunctions/storage-r2": "0.4.0",
 		"@uifn/tokens": "0.0.1",
 		"authfn": "0.12.0",
-		"sendfn": "0.0.8",
 		"drizzle-orm": "0.45.2",
 		"uqr": "0.1.3"
 	}

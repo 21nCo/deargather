@@ -29,12 +29,21 @@ DearGather's `beforeAccountDelete` hook (`src/lib/server/auth.ts`), which calls
 Then AuthFn deletes the API keys (agent tokens), sign-in code challenges, sessions and the
 user. `@authfn/oauth-provider` 0.5 erases the user's OAuth grants, tokens, codes, consents
 and disconnect records (connected AI apps). The `afterAccountDelete` hook marks the closure
-`closed` and emails a retrieval link through sendfn's Cloudflare Email Service provider.
+`closed` and emails a retrieval link through Cloudflare Email Service.
 
 If any step before the AuthFn deletion fails, the request fails and the account stays.
-The host is still signed in and can try again. Anything already removed is in the
-completed copy: invitations are removed only after the copy is complete. A retry copies
-invitations created since the first attempt before removing them.
+The host is still signed in and can try again. Each attempt copies every invitation it
+is about to remove. An invitation is removed only if nothing changed since it was
+copied: no edit, publish, or reply added, changed or removed. One statement checks and
+deletes, and a changed invitation is copied again first. A copied file is indexed before
+its upload and marked complete after it, so cleanup always knows its key. An
+invitation's `invitation.json` is written last, so it shows the whole invitation was copied.
+One attempt at a time holds a closure (a lease in `account_closures`); a second attempt,
+from another tab, is refused until the first finishes.
+
+AuthFn's OAuth provider erases provider data after the user is deleted, but it only
+reports a failure. DearGather runs the same erasure again before marking the closure
+`closed`. If that fails, the closure stays `exported` and `finishClosures` retries it.
 
 ## Retrieval
 

@@ -1,4 +1,5 @@
-import { and, eq, gt, inArray, lte, or } from 'drizzle-orm';
+import { and, eq, gt, gte, inArray, isNull, like, lte, notExists, or, type SQL } from 'drizzle-orm';
+import { eraseOAuthUserData } from '@authfn/oauth-provider';
 import { createR2StorageAdapter, type R2BucketBinding } from '@superfunctions/storage-r2';
 import {
 	accountClosureFiles,
@@ -10,7 +11,9 @@ import {
 } from './db/app-schema.ts';
 import type { Db } from './db/client.ts';
 import { exportedAccount, invitationRecord, matchesOwner } from './host-export.ts';
-import { deleteInvitation, isUniqueViolation } from './invitations.ts';
+import { users } from './db/generated/authfn-schema.ts';
+import { isUniqueViolation } from './invitations.ts';
+import { oauthStore } from './oauth.ts';
 import { contentTypeFor, deleteInvitationMedia } from './media.ts';
 import { listRsvps, rsvpCsv } from './rsvps.ts';
 import { invitationContentSchema } from '#lib/invitation/schema.ts';
@@ -63,13 +66,18 @@ const closurePrefix = (closureId: string) => `closure/${closureId}/`;
 const exportContentType = (path: string) =>
 	path.endsWith('.json') ? 'application/json' : path.endsWith('.csv') ? 'text/csv; charset=utf-8' : contentTypeFor(path);
 
-async function writeText(storage: StorageAdapter, key: string, body: string, contentType: string): Promise<number> {
-	const bytes = new TextEncoder().encode(body);
-	const sink = await storage.openUploadStream!({ key, contentType });
-	const writer = sink.getWriter();
-	await writer.write(bytes);
-	await writer.close();
-	return bytes.byteLength;
+/** A closure attempt holds the closure this long; a crashed attempt's hold lapses after it. */
+const LEASE_MS = 10 * 60 * 1000;
+/** Cleanup never releases its claim (it deletes the closure); a crashed cleanup's claim lapses after this. */
+const PURGE_LEASE_MS = 60 * 60 * 1000;
+/** An index row is written before its upload with this size, and gets its real size once stored. */
+const PENDING = -1;
+
+/** Another closure attempt (or cleanup) is working on this closure right now. */
+export class ClosureBusyError extends Error {
+	constructor() {
+		super('Account closure is already in progress. Try again in a few minutes.');
+	}
 }
 
 async function indexFile(db: Db, closureId: string, path: string, key: string, bytes: number) {
@@ -78,42 +86,85 @@ async function indexFile(db: Db, closureId: string, path: string, key: string, b
 		.run();
 }
 
-async function exportInvitation(deps: ClosureDeps, storage: StorageAdapter, closure: AccountClosureRow, row: InvitationRow) {
+/**
+ * Store one export file. The index row comes first, so cleanup always knows the key even if the
+ * Worker stops mid-upload; it is marked complete only once the object is stored.
+ */
+async function putFile(db: Db, storage: StorageAdapter, closureId: string, path: string, contentType: string, body: ReadableStream | string, size?: number) {
+	const key = closurePrefix(closureId) + path;
+	await indexFile(db, closureId, path, key, PENDING);
+	const sink = await storage.openUploadStream!({ key, contentType });
+	let bytes = size ?? 0;
+	if (typeof body === 'string') {
+		const encoded = new TextEncoder().encode(body);
+		const writer = sink.getWriter();
+		await writer.write(encoded);
+		await writer.close();
+		bytes = encoded.byteLength;
+	} else {
+		await body.pipeTo(sink);
+	}
+	await indexFile(db, closureId, path, key, bytes);
+}
+
+/** What the copy of an invitation was taken from; removal goes ahead only if nothing changed since. */
+interface Snapshot {
+	row: InvitationRow;
+	replies: number;
+	lastReply: number;
+}
+
+/**
+ * Copy one invitation: media first (skipping files a previous attempt stored), then the RSVP CSV,
+ * then invitation.json last, so a stored invitation.json means the whole invitation was copied.
+ */
+async function exportInvitation(deps: ClosureDeps, storage: StorageAdapter, closure: AccountClosureRow, row: InvitationRow): Promise<Snapshot> {
 	const { db, bucket } = deps;
 	const base = `invitations/${row.id}/`;
-	const put = async (path: string, body: string, type: string) => {
-		const key = closurePrefix(closure.id) + path;
-		await indexFile(db, closure.id, path, key, await writeText(storage, key, body, type));
-	};
-	const replies = await listRsvps(db, row.id, closure.userId);
-	await put(`${base}invitation.json`, JSON.stringify(invitationRecord(row, replies), null, 2), 'application/json');
-	const parsed = invitationContentSchema.safeParse(row.publishedContent ?? row.content);
-	await put(`${base}rsvps.csv`, rsvpCsv(parsed.success ? parsed.data : row.content, replies), 'text/csv; charset=utf-8');
-
-	// Original media. A retry skips files it already copied, so a large account makes progress.
-	const copied = new Set((await db.select({ path: accountClosureFiles.path }).from(accountClosureFiles)
-		.where(eq(accountClosureFiles.closureId, closure.id)).all()).map((f) => f.path));
+	const stored = new Set((await db.select({ path: accountClosureFiles.path }).from(accountClosureFiles)
+		.where(and(eq(accountClosureFiles.closureId, closure.id), gte(accountClosureFiles.bytes, 0))).all()).map((f) => f.path));
 	let cursor: string | undefined;
 	do {
 		const page = await bucket.list({ prefix: `inv/${row.id}/`, cursor, limit: 1000, include: ['customMetadata'] });
 		for (const object of page.objects) {
 			if (!matchesOwner(object, closure.userId, row.id)) continue;
 			const path = `${base}media/${object.key.slice(object.key.lastIndexOf('/') + 1)}`;
-			if (copied.has(path)) continue;
+			if (stored.has(path)) continue;
 			const source = await bucket.get(object.key);
 			if (!source) continue;
-			const key = closurePrefix(closure.id) + path;
-			await source.body.pipeTo(await storage.openUploadStream!({ key, contentType: contentTypeFor(object.key) }));
-			await indexFile(db, closure.id, path, key, source.size);
+			await putFile(db, storage, closure.id, path, contentTypeFor(object.key), source.body, source.size);
 		}
 		cursor = page.truncated ? page.cursor : undefined;
 	} while (cursor);
+
+	const replies = await listRsvps(db, row.id, closure.userId);
+	const parsed = invitationContentSchema.safeParse(row.publishedContent ?? row.content);
+	await putFile(db, storage, closure.id, `${base}rsvps.csv`, 'text/csv; charset=utf-8', rsvpCsv(parsed.success ? parsed.data : row.content, replies));
+	await putFile(db, storage, closure.id, `${base}invitation.json`, 'application/json', JSON.stringify(invitationRecord(row, replies), null, 2));
+	return { row, replies: replies.length, lastReply: Math.max(0, ...replies.map((r) => r.updatedAt.getTime())) };
 }
 
-async function exportedInvitationIds(db: Db, closureId: string): Promise<Set<string>> {
-	const rows = await db.select({ path: accountClosureFiles.path }).from(accountClosureFiles)
-		.where(eq(accountClosureFiles.closureId, closureId)).all();
-	return new Set(rows.flatMap((r) => /^invitations\/([^/]+)\/invitation\.json$/.exec(r.path)?.[1] ?? []));
+/**
+ * Delete the invitation only if it is exactly what was copied: same draft and live versions, and
+ * no reply added, changed or removed since (a guest can answer during the copy). One statement,
+ * so nothing can slip in between the check and the delete. Its files go after the row.
+ */
+async function removeCopiedInvitation(deps: ClosureDeps, snapshot: Snapshot): Promise<boolean> {
+	const { row } = snapshot;
+	const removed = await deps.d1.prepare(
+		`DELETE FROM invitations WHERE id = ?1 AND owner_id = ?2 AND updated_at = ?3
+		   AND published_at IS ?4 AND published_version IS ?5
+		   AND (SELECT COUNT(*) FROM rsvps WHERE invitation_id = ?1) = ?6
+		   AND COALESCE((SELECT MAX(updated_at) FROM rsvps WHERE invitation_id = ?1), 0) = ?7
+		 RETURNING id`
+	).bind(
+		row.id, row.ownerId, row.updatedAt.getTime(),
+		row.publishedAt?.getTime() ?? null, row.publishedVersion?.getTime() ?? null,
+		snapshot.replies, snapshot.lastReply
+	).first();
+	if (!removed) return false;
+	await deleteInvitationMedia(deps.bucket, deps.d1, row.id);
+	return true;
 }
 
 async function findClosure(db: Db, userId: string) {
@@ -122,24 +173,59 @@ async function findClosure(db: Db, userId: string) {
 
 async function startClosure(db: Db, userId: string, email: string, now: Date): Promise<AccountClosureRow> {
 	const existing = await findClosure(db, userId);
-	if (existing) {
-		await db.update(accountClosures).set({ updatedAt: now }).where(eq(accountClosures.id, existing.id)).run();
-		return { ...existing, updatedAt: now };
-	}
+	if (existing) return existing;
 	const row: AccountClosureRow = {
 		id: crypto.randomUUID(), userId, email, state: 'exporting',
-		closedAt: null, expiresAt: null, createdAt: now, updatedAt: now
+		closedAt: null, expiresAt: null, leaseId: null, leaseUntil: null, createdAt: now, updatedAt: now
 	};
 	try {
 		await db.insert(accountClosures).values(row).run();
 		return row;
 	} catch (e) {
-		// A second tab started the same closure: continue with that one.
+		// A second tab started the same closure: continue with that one (the lease decides who works).
 		if (!isUniqueViolation(e)) throw e;
 		const raced = await findClosure(db, userId);
 		if (!raced) throw e;
 		return raced;
 	}
+}
+
+/** Take the closure's lease if it is free (and `when` still holds); returns the lease id. */
+async function takeLease(db: Db, closureId: string, now: Date, ms: number, when?: SQL, purge = false): Promise<string | undefined> {
+	const leaseId = `${purge ? 'purge:' : ''}${crypto.randomUUID()}`;
+	const free = or(isNull(accountClosures.leaseUntil), lte(accountClosures.leaseUntil, now));
+	const taken = await db.update(accountClosures)
+		// Cleanup doesn't count as activity, and may continue a closure an earlier cleanup pass claimed.
+		.set({ leaseId, leaseUntil: new Date(now.getTime() + ms), ...(purge ? {} : { updatedAt: now }) })
+		.where(and(eq(accountClosures.id, closureId), purge ? or(free, like(accountClosures.leaseId, 'purge:%')) : free, when))
+		.returning({ id: accountClosures.id });
+	return taken.length ? leaseId : undefined;
+}
+
+async function releaseLease(db: Db, closureId: string, leaseId: string) {
+	await db.update(accountClosures).set({ leaseId: null, leaseUntil: null })
+		.where(and(eq(accountClosures.id, closureId), eq(accountClosures.leaseId, leaseId))).run();
+}
+
+async function copiedInvitationIds(db: Db, closureId: string): Promise<string[]> {
+	const files = await db.select({ path: accountClosureFiles.path }).from(accountClosureFiles)
+		.where(and(eq(accountClosureFiles.closureId, closureId), gte(accountClosureFiles.bytes, 0))).orderBy(accountClosureFiles.path).all();
+	return files.flatMap((f) => /^invitations\/([^/]+)\/invitation\.json$/.exec(f.path)?.[1] ?? []);
+}
+
+/** account.json: the account record, the deadline, and every invitation copied so far. */
+async function writeManifest(deps: ClosureDeps, storage: StorageAdapter, closure: AccountClosureRow, closedAt: Date, expiresAt: Date) {
+	const account = await exportedAccount(deps.db, closure.userId);
+	if (!account) throw new Error('Account not found');
+	const copied = await copiedInvitationIds(deps.db, closure.id);
+	const body = JSON.stringify({
+		version: 1,
+		account,
+		closedAt,
+		availableUntil: expiresAt,
+		invitations: copied.map((id) => ({ id, data: `invitations/${id}/invitation.json` }))
+	}, null, 2);
+	await putFile(deps.db, storage, closure.id, 'account.json', 'application/json', body);
 }
 
 /**
@@ -156,54 +242,81 @@ export async function prepareClosure(
 	const email = normalizeEmail(input.email);
 
 	let closure = await startClosure(db, input.userId, email, now);
-	// An earlier attempt that never finished and whose export has expired starts again from nothing.
-	if (closure.state !== 'closed' && closure.expiresAt && closure.expiresAt.getTime() <= now.getTime()) {
-		await removeClosure(deps, closure);
-		closure = await startClosure(db, input.userId, email, now);
-	}
-	if (closure.state === 'closed') return closure;
+	let lease = await takeLease(db, closure.id, now, LEASE_MS);
+	if (!lease) throw new ClosureBusyError();
+	try {
+		// An earlier attempt that never finished and whose export has expired starts again from nothing.
+		if (closure.state !== 'closed' && closure.expiresAt && closure.expiresAt.getTime() <= now.getTime()) {
+			await removeClosure(deps, closure);
+			closure = await startClosure(db, input.userId, email, now);
+			lease = await takeLease(db, closure.id, now, LEASE_MS);
+			if (!lease) throw new ClosureBusyError();
+		}
+		if (closure.state === 'closed') return closure;
 
-	const storage = closureStorage(deps.bucket);
-	const owned = await db.select().from(invitations).where(eq(invitations.ownerId, input.userId)).orderBy(invitations.id).all();
+		// Every invitation that will be removed is copied in this attempt, so the copy matches what is removed.
+		const storage = closureStorage(deps.bucket);
+		const owned = await db.select().from(invitations).where(eq(invitations.ownerId, input.userId)).orderBy(invitations.id).all();
+		const snapshots: Snapshot[] = [];
+		for (const row of owned) snapshots.push(await exportInvitation(deps, storage, closure, row));
 
-	if (closure.state === 'exporting') {
-		const account = await exportedAccount(db, input.userId);
-		if (!account) throw new Error('Account not found');
-		for (const row of owned) await exportInvitation(deps, storage, closure, row);
-		const closedAt = now;
-		const expiresAt = new Date(now.getTime() + EXPORT_DAYS * DAY_MS);
-		const accountKey = `${closurePrefix(closure.id)}account.json`;
-		const body = JSON.stringify({
-			version: 1,
-			account,
-			closedAt,
-			availableUntil: expiresAt,
-			invitations: owned.map(({ id, title }) => ({ id, title, data: `invitations/${id}/invitation.json` }))
-		}, null, 2);
-		await indexFile(db, closure.id, 'account.json', accountKey, await writeText(storage, accountKey, body, 'application/json'));
-		// Only the first attempt to complete the copy sets the closure time.
-		await db.update(accountClosures).set({ state: 'exported', closedAt, expiresAt, updatedAt: now })
-			.where(and(eq(accountClosures.id, closure.id), eq(accountClosures.state, 'exporting'))).run();
-		closure = (await findClosure(db, input.userId))!;
-	} else {
-		// A retry after the copy finished: invitations created since then are copied before removal.
-		const done = await exportedInvitationIds(db, closure.id);
-		for (const row of owned) if (!done.has(row.id)) await exportInvitation(deps, storage, closure, row);
-	}
+		const closedAt = closure.closedAt ?? now;
+		const expiresAt = closure.expiresAt ?? new Date(now.getTime() + EXPORT_DAYS * DAY_MS);
+		await writeManifest(deps, storage, closure, closedAt, expiresAt);
+		if (closure.state === 'exporting') {
+			// Only the first attempt to complete the copy sets the closure time.
+			await db.update(accountClosures).set({ state: 'exported', closedAt, expiresAt, updatedAt: now })
+				.where(and(eq(accountClosures.id, closure.id), eq(accountClosures.state, 'exporting'))).run();
+			closure = (await findClosure(db, input.userId))!;
+		}
 
-	for (const row of owned) {
-		await deleteInvitationMedia(deps.bucket, deps.d1, row.id);
-		await deleteInvitation(db, row.id, input.userId);
+		for (let snapshot of snapshots) {
+			// Changed during the copy (a new reply, an edit): copy it again, a few times at most.
+			for (let attempt = 0; !(await removeCopiedInvitation(deps, snapshot)); attempt++) {
+				const current = await db.select().from(invitations).where(eq(invitations.id, snapshot.row.id)).get();
+				if (!current) break;
+				if (attempt >= 2) throw new Error('An invitation kept changing during account closure. Try again.');
+				snapshot = await exportInvitation(deps, storage, closure, current);
+			}
+		}
+		// Files of invitations an earlier attempt removed, if removing their files failed then.
+		const manifestIds = await copiedInvitationIds(db, closure.id);
+		for (const id of manifestIds) if (!owned.some((row) => row.id === id)) await deleteInvitationMedia(deps.bucket, deps.d1, id);
+		await writeManifest(deps, storage, closure, closedAt, expiresAt);
+		return closure;
+	} finally {
+		if (lease) await releaseLease(db, closure.id, lease);
 	}
-	return closure;
 }
 
-/** AuthFn deleted the user: the closure is final. */
+/** The closure's email address, for the closing email (AuthFn has deleted the user by then). */
+export async function closureFor(db: Db, userId: string) {
+	return findClosure(db, userId);
+}
+
+/**
+ * AuthFn deleted the user: erase the user's OAuth provider data again (the provider's own sweep
+ * only reports failures), then mark the closure final. If erasure fails the closure stays
+ * 'exported' and `finishClosures` retries it.
+ */
 export async function completeClosure(db: Db, userId: string, now = new Date()): Promise<AccountClosureRow | undefined> {
+	await eraseOAuthUserData(oauthStore(db), userId);
 	await db.update(accountClosures).set({ state: 'closed', updatedAt: now })
 		.where(and(eq(accountClosures.userId, userId), eq(accountClosures.state, 'exported'))).run();
 	const closure = await findClosure(db, userId);
 	return closure?.state === 'closed' ? closure : undefined;
+}
+
+/** Retry `completeClosure` for closures whose account is gone but that were never marked final. */
+export async function finishClosures(db: Db, now = new Date(), limit = 50): Promise<number> {
+	const pending = await db.select({ userId: accountClosures.userId }).from(accountClosures).where(and(
+		eq(accountClosures.state, 'exported'),
+		or(isNull(accountClosures.leaseUntil), lte(accountClosures.leaseUntil, now)),
+		notExists(db.select({ id: users.id }).from(users).where(eq(users.id, accountClosures.userId)))
+	)).limit(limit).all();
+	let finished = 0;
+	for (const { userId } of pending) if (await completeClosure(db, userId, now)) finished++;
+	return finished;
 }
 
 // --- Retrieval ---------------------------------------------------------------------------------
@@ -267,7 +380,8 @@ export async function retrievableExports(db: Db, token: string | undefined, now 
 	if (!link) return undefined;
 	const closures = await liveClosures(db, link.email, now);
 	const files = closures.length
-		? await db.select().from(accountClosureFiles).where(inArray(accountClosureFiles.closureId, closures.map((c) => c.id)))
+		? await db.select().from(accountClosureFiles)
+			.where(and(inArray(accountClosureFiles.closureId, closures.map((c) => c.id)), gte(accountClosureFiles.bytes, 0)))
 			.orderBy(accountClosureFiles.path).all()
 		: [];
 	return {
@@ -292,6 +406,7 @@ export async function openExportFile(deps: Pick<ClosureDeps, 'db' | 'bucket'>, t
 		.where(and(
 			eq(accountClosureFiles.closureId, closureId),
 			eq(accountClosureFiles.path, path),
+			gte(accountClosureFiles.bytes, 0),
 			eq(accountClosures.email, link.email),
 			retrievable(now)
 		)).get();
@@ -308,7 +423,7 @@ async function removeClosure(deps: Pick<ClosureDeps, 'db' | 'bucket'>, closure: 
 	let files = 0;
 	while (files < limit) {
 		const batch = await db.select({ path: accountClosureFiles.path, key: accountClosureFiles.key }).from(accountClosureFiles)
-			.where(eq(accountClosureFiles.closureId, closure.id)).limit(Math.min(100, limit - files)).all();
+			.where(eq(accountClosureFiles.closureId, closure.id)).limit(Math.min(50, limit - files)).all();
 		if (!batch.length) {
 			await db.delete(accountClosures).where(eq(accountClosures.id, closure.id)).run();
 			return { files, done: true };
@@ -332,14 +447,19 @@ export async function purgeClosures(deps: Pick<ClosureDeps, 'db' | 'bucket'>, no
 	const { db } = deps;
 	const links = await db.delete(accountClosureLinks).where(lte(accountClosureLinks.expiresAt, now))
 		.returning({ tokenHash: accountClosureLinks.tokenHash });
-	const due = await db.select({ id: accountClosures.id }).from(accountClosures).where(or(
+	const isDue = or(
 		lte(accountClosures.expiresAt, now),
 		and(eq(accountClosures.state, 'exporting'), lte(accountClosures.updatedAt, new Date(now.getTime() - ABANDONED_EXPORT_MS)))
-	)).orderBy(accountClosures.expiresAt).limit(50).all();
+	);
+	const due = await db.select({ id: accountClosures.id }).from(accountClosures).where(isDue)
+		.orderBy(accountClosures.expiresAt).limit(50).all();
 	let files = 0;
 	let closures = 0;
 	let hasMore = due.length === 50;
 	for (const closure of due) {
+		// Claim it, re-checking that it is still due: a closure attempt that just started holds the
+		// lease (and refreshed updatedAt), and a closure attempt can't start while cleanup holds it.
+		if (!(await takeLease(db, closure.id, now, PURGE_LEASE_MS, isDue, true))) continue;
 		const result = await removeClosure(deps, closure, limit - files);
 		files += result.files;
 		if (result.done) closures++;

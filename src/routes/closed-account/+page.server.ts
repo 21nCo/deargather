@@ -45,16 +45,21 @@ export const actions: Actions = {
 			: perIp;
 		if (!perEmail.allowed) return fail(429, { error: 'Too many requests. Try again in an hour.' });
 
-		// The answer is the same whether or not the address has a closed account.
-		const link = await createRetrievalLink(db, parsed.data.email);
-		if (link) {
-			await sendClosedAccountEmail(env, {
-				to: link.email,
-				link: `${env.PUBLIC_ORIGIN}/closed-account/open#${link.token}`,
-				linkExpiresAt: link.expiresAt,
-				exportExpiresAt: link.exportExpiresAt,
-				closing: false
-			});
+		// The answer is the same whether or not the address has a closed account, and whether or not
+		// the email could be sent (a failure is logged, never shown).
+		try {
+			const link = await createRetrievalLink(db, parsed.data.email);
+			if (link) {
+				await sendClosedAccountEmail(env, {
+					to: link.email,
+					link: `${env.PUBLIC_ORIGIN}/closed-account/open#${link.token}`,
+					linkExpiresAt: link.expiresAt,
+					exportExpiresAt: link.exportExpiresAt,
+					closing: false
+				});
+			}
+		} catch (error) {
+			console.error('closed account: retrieval link request failed', error);
 		}
 		return { sent: true };
 	}

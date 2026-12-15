@@ -6,6 +6,7 @@ import {
 	ABANDONED_EXPORT_MS,
 	createRetrievalLink,
 	EXPORT_DAYS,
+	finishClosures,
 	openExportFile,
 	purgeClosures,
 	retrievableExports
@@ -69,14 +70,17 @@ async function setup() {
 	vi.spyOn(console, 'info').mockImplementation((line: string) => void mail.push(String(line)));
 
 	/** DELETE /auth/account through DearGather's route, as the account page sends it. */
-	const closeAccount = (session: Session | null, confirm?: string) => {
+	const closeAccount = (session: Session | null, confirm?: string, extra: Record<string, string> = {}) => {
+		const body = JSON.stringify(confirm === undefined ? {} : { confirm });
 		const request = new Request(`${ORIGIN}/auth/account`, {
 			method: 'DELETE',
 			headers: {
 				'content-type': 'application/json',
-				...(session ? { cookie: session.cookie, 'x-authfn-csrf': decodeURIComponent(session.csrf) } : {})
+				'content-length': String(new TextEncoder().encode(body).byteLength),
+				...(session ? { cookie: session.cookie, 'x-authfn-csrf': decodeURIComponent(session.csrf) } : {}),
+				...extra
 			},
-			body: JSON.stringify(confirm === undefined ? {} : { confirm })
+			body
 		});
 		return fallback({
 			request,
@@ -281,16 +285,67 @@ describe('account closure', () => {
 		const paths = (await t.db.select().from(accountClosureFiles).all()).map((f) => f.path);
 		expect(paths).toContain(`invitations/${late.id}/invitation.json`);
 		expect(paths).toContain(`invitations/${second.id}/invitation.json`);
+		const manifest = JSON.parse(t.r2.text(`closure/${closure.id}/account.json`)) as { invitations: Array<{ id: string }> };
+		expect(manifest.invitations.map((i) => i.id).sort()).toEqual([...alice.invitations.map((i) => i.id), late.id].sort());
 		expect(await t.db.select().from(invitations).all()).toHaveLength(0);
 		expect(t.r2.keys('inv/')).toEqual([]);
+	});
+
+	it('refuses bearer credentials and oversized confirmations', async () => {
+		const t = await setup();
+		const alice = await t.host('alice@example.com', 'Asha');
+		expect((await t.closeAccount(alice.session, alice.email, { authorization: 'Bearer test-api-token' })).status).toBe(401);
+		expect((await t.closeAccount(alice.session, alice.email, { 'content-length': '100000' })).status).toBe(413);
+		expect(await t.db.select().from(accountClosures).all()).toHaveLength(0);
+	});
+
+	it('lets only one closure attempt work at a time', async () => {
+		const t = await setup();
+		const alice = await t.host('alice@example.com', 'Asha');
+		let second: Response | undefined;
+		t.r2.beforePut((key) => key.startsWith('closure/'), async () => {
+			second = await t.closeAccount(alice.session, alice.email);
+		});
+		expect((await t.closeAccount(alice.session, alice.email)).status).toBe(200);
+		expect(second?.ok).toBe(false);
+		const closure = (await t.db.select().from(accountClosures).get())!;
+		expect(closure).toMatchObject({ state: 'closed', leaseId: null });
+		const record = JSON.parse(t.r2.text(`closure/${closure.id}/invitations/${alice.invitations[0].id}/invitation.json`));
+		expect(record.rsvps).toHaveLength(1);
+	});
+
+	it('copies a reply that arrives during the copy before removing the invitation', async () => {
+		const t = await setup();
+		const alice = await t.host('alice@example.com', 'Asha');
+		const [first] = alice.invitations;
+		t.r2.beforePut((key) => key.endsWith(`${first.id}/rsvps.csv`), async () => {
+			expect((await saveRsvp(t.db, first.id, { name: 'Late Guest', phone: '+12025550199', events: { wedding: 1 }, meal: null, message: null })).ok).toBe(true);
+		});
+		expect((await t.closeAccount(alice.session, alice.email)).status).toBe(200);
+		const closure = (await t.db.select().from(accountClosures).get())!;
+		const record = JSON.parse(t.r2.text(`closure/${closure.id}/invitations/${first.id}/invitation.json`));
+		expect(record.rsvps.map((r: { name: string }) => r.name).sort()).toEqual(['Jay', 'Late Guest']);
+		expect(await t.db.select().from(invitations).all()).toHaveLength(0);
+	});
+
+	it('finishes a closure whose final OAuth erasure did not complete', async () => {
+		const t = await setup();
+		const alice = await t.host('alice@example.com', 'Asha');
+		expect((await t.closeAccount(alice.session, alice.email)).status).toBe(200);
+		await t.db.update(accountClosures).set({ state: 'exported' }).run();
+		expect(await finishClosures(t.db)).toBe(1);
+		expect(await t.db.select().from(accountClosures).get()).toMatchObject({ state: 'closed' });
+		expect(await finishClosures(t.db)).toBe(0);
 	});
 
 	it('removes an export that was never completed once it has been abandoned for a week', async () => {
 		const t = await setup();
 		const alice = await t.host('alice@example.com', 'Asha');
-		t.r2.fail('put', (key) => key.startsWith('closure/') && key.endsWith('.png'));
+		t.r2.fail('put', (key) => key.startsWith('closure/') && key.endsWith('rsvps.csv'));
 		expect((await t.closeAccount(alice.session, alice.email)).ok).toBe(false);
 		expect(t.r2.keys('closure/').length).toBeGreaterThan(0);
+		// The file whose upload failed is indexed as pending, so cleanup still knows its key; it isn't offered for download.
+		expect((await t.db.select().from(accountClosureFiles).all()).some((f) => f.bytes === -1)).toBe(true);
 		const deps = { db: t.db, bucket: t.r2.bucket };
 		expect(await purgeClosures(deps, new Date(T0 + ABANDONED_EXPORT_MS - 1))).toMatchObject({ closures: 0 });
 		expect(await purgeClosures(deps, new Date(T0 + ABANDONED_EXPORT_MS))).toMatchObject({ closures: 1 });

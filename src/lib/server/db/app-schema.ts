@@ -138,6 +138,9 @@ export const accountClosures = sqliteTable(
 		state: text('state', { enum: ['exporting', 'exported', 'closed'] }).notNull(),
 		closedAt: integer('closed_at', { mode: 'timestamp_ms' }),
 		expiresAt: integer('expires_at', { mode: 'timestamp_ms' }),
+		/** One worker at a time (a closure attempt or cleanup) holds the closure until `leaseUntil`. */
+		leaseId: text('lease_id'),
+		leaseUntil: integer('lease_until', { mode: 'timestamp_ms' }),
 		createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
 		updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull()
 	},

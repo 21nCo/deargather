@@ -22,6 +22,7 @@ async function toBytes(value: unknown): Promise<Uint8Array> {
 export function memoryBucket() {
 	const objects = new Map<string, Stored>();
 	const failures: Array<{ op: string; match: (key: string) => boolean }> = [];
+	const hooks: Array<{ match: (key: string) => boolean; run: () => Promise<void> }> = [];
 	const maybeFail = (op: string, key: string) => {
 		const i = failures.findIndex((f) => f.op === op && f.match(key));
 		if (i >= 0) {
@@ -51,6 +52,8 @@ export function memoryBucket() {
 		},
 		async put(key: string, value: unknown, options?: { customMetadata?: Record<string, string>; httpMetadata?: { contentType?: string } }) {
 			maybeFail('put', key);
+			const hook = hooks.findIndex((h) => h.match(key));
+			if (hook >= 0) await hooks.splice(hook, 1)[0].run();
 			const stored = { bytes: await toBytes(value), customMetadata: options?.customMetadata, contentType: options?.httpMetadata?.contentType, uploaded: new Date() };
 			objects.set(key, stored);
 			return meta(key, stored);
@@ -95,6 +98,10 @@ export function memoryBucket() {
 		objects,
 		fail(op: 'get' | 'put' | 'delete', match: (key: string) => boolean) {
 			failures.push({ op, match });
+		},
+		/** Run `run` once, just before the next matching put (to interleave another request). */
+		beforePut(match: (key: string) => boolean, run: () => Promise<void>) {
+			hooks.push({ match, run });
 		},
 		keys: (prefix = '') => [...objects.keys()].filter((k) => k.startsWith(prefix)).sort(),
 		text: (key: string) => new TextDecoder().decode(objects.get(key)!.bytes)

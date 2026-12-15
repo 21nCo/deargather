@@ -3,7 +3,7 @@ import type { AuthFnServer } from 'authfn';
 import { authApp } from './auth-app.ts';
 import { getDb } from './db/client.ts';
 import { sendClosedAccountEmail, sendSignInEmail, type MailEnv } from './mail.ts';
-import { completeClosure, createRetrievalLink, prepareClosure } from './account-closure.ts';
+import { closureFor, completeClosure, createRetrievalLink, prepareClosure } from './account-closure.ts';
 import { oauthProviderRuntime } from './oauth.ts';
 import { safeNext } from '../redirect.ts';
 import { campaignFrom } from '../attribution.ts';
@@ -87,8 +87,11 @@ export function getAuth(env: AuthEnv): AuthFnServer {
 			},
 			async afterAccountDelete(_ctx, result) {
 				const db = getDb(env.DB);
-				const closure = await completeClosure(db, result.userId);
-				const link = closure && (await createRetrievalLink(db, closure.email));
+				const closure = await closureFor(db, result.userId);
+				if (!closure) return;
+				// If this fails the closure stays 'exported'; finishClosures retries it. The export link works either way.
+				await completeClosure(db, result.userId).catch((error) => console.error('account closure: final OAuth erasure failed', error));
+				const link = await createRetrievalLink(db, closure.email);
 				if (!link) return;
 				await sendClosedAccountEmail(env, {
 					to: link.email,

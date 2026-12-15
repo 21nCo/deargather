@@ -1,5 +1,4 @@
 import { HOST_COLOURS } from '#lib/brand/colors.ts';
-import { cloudflareEmailAdapter, type CloudflareSendEmailBinding } from 'sendfn/adapters/cloudflare-email';
 
 export interface SignInEmail {
 	to: string;
@@ -41,9 +40,9 @@ export function signInMessage({ code, link }: SignInEmail) {
 }
 
 /**
- * Send one message through sendfn's Cloudflare Email Service provider (the `EMAIL` send_email
- * binding). With EMAIL_DELIVERY=log (local development only, set solely in the top-level wrangler
- * config) the message is printed instead.
+ * Send one message through Cloudflare Email Service (the `EMAIL` send_email binding). With
+ * EMAIL_DELIVERY=log (local development only, set solely in the top-level wrangler config) the
+ * message is printed instead.
  */
 async function deliver(env: MailEnv, to: string, message: { subject: string; text: string; html: string }, logLine: string) {
 	if (env.EMAIL_DELIVERY === 'log' || !env.EMAIL) {
@@ -51,9 +50,13 @@ async function deliver(env: MailEnv, to: string, message: { subject: string; tex
 		console.info(`[dev mail] to=${to} ${logLine}`);
 		return;
 	}
-	const result = await cloudflareEmailAdapter({ binding: env.EMAIL as unknown as CloudflareSendEmailBinding })
-		.sendEmail({ from: env.MAIL_FROM, to: [to], ...message });
-	if (!result.success) throw new Error(`Email was not sent (${result.error?.code ?? 'unknown'})`);
+	await env.EMAIL.send({ to, from: parseAddress(env.MAIL_FROM), ...message });
+}
+
+/** "Name <addr>" → { name, email }; a bare address is returned as-is. */
+function parseAddress(value: string): string | { name: string; email: string } {
+	const m = /^\s*(.+?)\s*<([^>]+)>\s*$/.exec(value);
+	return m ? { name: m[1], email: m[2] } : value.trim();
 }
 
 export async function sendSignInEmail(env: MailEnv, mail: SignInEmail): Promise<void> {

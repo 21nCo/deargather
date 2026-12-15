@@ -21,9 +21,13 @@ export const fallback: RequestHandler = async (event) => {
 	// Only a signed-in browser session can close an account, and only after typing its email address.
 	if (request.method === 'DELETE' && path === '/auth/account') {
 		const refuse = (status: number, code: string, message: string) => json({ ok: false, error: { code, message } }, { status });
+		// Cookie sessions only: AuthFn's route would also accept a bearer credential, which skips its CSRF check.
+		if (request.headers.has('authorization')) return refuse(401, 'AUTHFN_UNAUTHENTICATED', 'Sign in to close your account');
 		const session = await locals.getSession();
 		if (!session || session.type !== 'session') return refuse(401, 'AUTHFN_UNAUTHENTICATED', 'Sign in to close your account');
-		const body = (await request.clone().json().catch(() => null)) as { confirm?: unknown } | null;
+		const length = Number(request.headers.get('content-length') ?? NaN);
+		if (!(length > 0 && length <= 4096)) return refuse(413, 'CONFIRMATION_REQUIRED', 'Type your account email address to confirm');
+		const body = (await request.clone().text().then((text) => JSON.parse(text.slice(0, 4096))).catch(() => null)) as { confirm?: unknown } | null;
 		const email = session.subject.email;
 		if (!email || typeof body?.confirm !== 'string' || normalizeEmail(body.confirm) !== normalizeEmail(email)) {
 			return refuse(400, 'CONFIRMATION_REQUIRED', 'Type your account email address to confirm');
