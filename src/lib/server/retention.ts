@@ -147,6 +147,9 @@ export async function removeDueInvitation(deps: RetentionDeps, row: InvitationRo
  * Uploads stored under this invitation that a page uses: its own draft or live version, or any
  * other invitation that links to them (a host can paste a photo's address into another invitation).
  */
+/** Most other invitations read when checking whether an upload is linked from elsewhere. */
+const MAX_LINKING = 20;
+
 async function mediaInUse(deps: RetentionDeps, row: InvitationRow, uploadedBefore: number) {
 	const own = referencedMedia(row.content, row.publishedContent);
 	// Only look at other invitations when there is an old upload this one doesn't use (the search
@@ -155,12 +158,19 @@ async function mediaInUse(deps: RetentionDeps, row: InvitationRow, uploadedBefor
 		.bind(row.id, uploadedBefore).all<{ key: string }>();
 	const candidates = old.results.map((r) => r.key).filter((key) => !own.has(mediaPath(key)));
 	if (!candidates.length) return own;
-	// One lookup for all of them, returning only the paths another invitation links to (never content).
-	const linked = await deps.d1.prepare(
-		`SELECT j.value AS path FROM json_each(?2) j WHERE EXISTS (
-		   SELECT 1 FROM invitations WHERE id != ?1 AND (instr(content, j.value) > 0 OR instr(published_content, j.value) > 0))`
-	).bind(row.id, JSON.stringify(candidates.map(mediaPath))).all<{ path: string }>();
-	return new Set([...own, ...linked.results.map((r) => r.path)]);
+	// One scan for all of them: ids of other invitations linking to anything stored under this one.
+	const linking = await deps.d1.prepare(
+		`SELECT id FROM invitations WHERE id != ?1 AND (instr(content, ?2) > 0 OR instr(published_content, ?2) > 0) LIMIT ${MAX_LINKING + 1}`
+	).bind(row.id, `/media/inv/${row.id}/`).all<{ id: string }>();
+	// Linked from more places than we read here: keep every candidate this pass.
+	if (linking.results.length > MAX_LINKING) return new Set([...own, ...candidates.map(mediaPath)]);
+	const used = new Set(own);
+	for (const { id } of linking.results) {
+		const other = await deps.db.select({ content: invitations.content, publishedContent: invitations.publishedContent })
+			.from(invitations).where(eq(invitations.id, id)).get();
+		if (other) for (const path of referencedMedia(other.content, other.publishedContent)) used.add(path);
+	}
+	return used;
 }
 
 /** One bounded retention pass. See the module comment for the rules. */
@@ -213,9 +223,14 @@ export async function runRetention(deps: RetentionDeps, options: RetentionOption
 			}
 		}
 		report.rsvpsRemoved += await pruneExpiredRsvps(deps.db, row, now);
-		report.unusedMediaRemoved += await reclaimUnusedMedia(
-			deps.bucket, deps.d1, row.id, await mediaInUse(deps, row, nowMs - RETENTION_POLICY.unusedPhotoDays * DAY_MS), nowMs, RETENTION_POLICY.unusedPhotoDays * DAY_MS
-		);
+		try {
+			report.unusedMediaRemoved += await reclaimUnusedMedia(
+				deps.bucket, deps.d1, row.id, await mediaInUse(deps, row, nowMs - RETENTION_POLICY.unusedPhotoDays * DAY_MS), nowMs, RETENTION_POLICY.unusedPhotoDays * DAY_MS
+			);
+		} catch (error) {
+			// The files stay; a later pass tries again. The rest of the pass carries on.
+			console.error(`retention: unused uploads of invitation ${row.id} not checked`, error);
+		}
 	}
 	report.next = ids.length === page ? ids.at(-1) : undefined;
 	if (report.next) report.hasMore = true;
