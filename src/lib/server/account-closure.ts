@@ -1,4 +1,4 @@
-import { and, eq, gt, gte, inArray, isNull, like, lte, notExists, or, sql, type SQL } from 'drizzle-orm';
+import { and, eq, gt, gte, inArray, isNull, like, lte, ne, notExists, or, sql, type SQL } from 'drizzle-orm';
 import { eraseOAuthUserData } from '@authfn/oauth-provider';
 import { createR2StorageAdapter, type R2BucketBinding } from '@superfunctions/storage-r2';
 import {
@@ -148,7 +148,7 @@ async function exportInvitation(deps: ClosureDeps, storage: StorageAdapter, clos
 }
 
 /**
- * Delete the invitation only if it is exactly what was copied: same draft and live versions, and
+ * Delete the invitation only if it is exactly what was copied: same draft and live versions and link, and
  * no reply added, changed or removed since (a guest can answer during the copy). One statement,
  * so nothing can slip in between the check and the delete. Its files go after the row.
  */
@@ -156,14 +156,14 @@ async function removeCopiedInvitation(deps: ClosureDeps, snapshot: Snapshot): Pr
 	const { row } = snapshot;
 	const removed = await deps.d1.prepare(
 		`DELETE FROM invitations WHERE id = ?1 AND owner_id = ?2 AND updated_at = ?3
-		   AND published_at IS ?4 AND published_version IS ?5
+		   AND published_at IS ?4 AND published_version IS ?5 AND slug = ?8
 		   AND (SELECT COUNT(*) FROM rsvps WHERE invitation_id = ?1) = ?6
 		   AND COALESCE((SELECT SUM(updated_at) FROM rsvps WHERE invitation_id = ?1), 0) = ?7
 		 RETURNING id`
 	).bind(
 		row.id, row.ownerId, row.updatedAt.getTime(),
 		row.publishedAt?.getTime() ?? null, row.publishedVersion?.getTime() ?? null,
-		snapshot.replies, snapshot.replyStamps
+		snapshot.replies, snapshot.replyStamps, row.slug
 	).first();
 	if (!removed) return false;
 	await deleteInvitationMedia(deps.bucket, deps.d1, row.id);
@@ -317,14 +317,15 @@ export async function closureFor(db: Db, userId: string) {
  * only reports failures), then mark the closure final. If erasure fails the closure stays
  * 'exported' and `finishClosures` retries it.
  */
-export async function completeClosure(db: Db, userId: string, now = new Date()): Promise<AccountClosureRow | undefined> {
+export async function completeClosure(db: Db, userId: string, now = new Date()): Promise<boolean> {
 	await eraseOAuthUserData(oauthStore(db), userId);
 	// A bare retry record (its export already removed at the deadline) has nothing left to keep.
-	await db.delete(accountClosures).where(and(eq(accountClosures.userId, userId), eq(accountClosures.email, ''))).run();
-	await db.update(accountClosures).set({ state: 'closed', updatedAt: now })
-		.where(and(eq(accountClosures.userId, userId), eq(accountClosures.state, 'exported'))).run();
-	const closure = await findClosure(db, userId);
-	return closure?.state === 'closed' ? closure : undefined;
+	const bare = await db.delete(accountClosures).where(and(eq(accountClosures.userId, userId), eq(accountClosures.email, '')))
+		.returning({ id: accountClosures.id });
+	const marked = await db.update(accountClosures).set({ state: 'closed', updatedAt: now })
+		.where(and(eq(accountClosures.userId, userId), eq(accountClosures.state, 'exported')))
+		.returning({ id: accountClosures.id });
+	return bare.length + marked.length > 0;
 }
 
 /** Retry `completeClosure` for closures whose account is gone but that were never marked final. */
@@ -438,8 +439,14 @@ export async function openExportFile(deps: Pick<ClosureDeps, 'db' | 'bucket'>, t
 			retrievable(now)
 		)).get();
 	if (!file) return undefined;
-	const body = await closureStorage(deps.bucket).openDownloadStream!({ key: file.key });
-	return { body, bytes: file.bytes, contentType: exportContentType(path) };
+	try {
+		const body = await closureStorage(deps.bucket).openDownloadStream!({ key: file.key });
+		return { body, bytes: file.bytes, contentType: exportContentType(path) };
+	} catch (error) {
+		// Cleanup removed it between the lookup and the read (at the deadline).
+		if ((error as { code?: unknown }).code === 'STORAGE_NOT_FOUND') return undefined;
+		throw error;
+	}
 }
 
 // --- Cleanup -------------------------------------------------------------------------------------
@@ -459,8 +466,10 @@ async function removeClosure(
 		if (!batch.length) {
 			if (keepRetryRecord) {
 				// Only what finishClosures needs to retry the OAuth erasure: no email, no deadline, no files.
+				// If the erasure finished meanwhile (the row is no longer 'exported'), nothing is kept.
 				await db.update(accountClosures).set({ email: '', expiresAt: null, leaseId: null, leaseUntil: null })
-					.where(eq(accountClosures.id, closure.id)).run();
+					.where(and(eq(accountClosures.id, closure.id), eq(accountClosures.state, 'exported'))).run();
+				await db.delete(accountClosures).where(and(eq(accountClosures.id, closure.id), ne(accountClosures.state, 'exported'))).run();
 			} else {
 				await db.delete(accountClosures).where(eq(accountClosures.id, closure.id)).run();
 			}

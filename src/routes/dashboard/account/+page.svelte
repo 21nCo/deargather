@@ -11,6 +11,7 @@
 	let confirm = $state('');
 	let closing = $state(false);
 	let failure = $state('');
+	let unconfirmed = $state(false);
 	const matches = $derived(!!data.email && confirm.trim().toLowerCase() === data.email.trim().toLowerCase());
 
 	async function closeAccount(event: SubmitEvent) {
@@ -32,10 +33,15 @@
 			return;
 		}
 		closing = false;
-		const body = (await response?.json().catch(() => null)) as { error?: { message?: string } } | null;
-		failure = response?.status === 503
+		if (!response) {
+			// The connection dropped: the account may or may not be closed.
+			unconfirmed = true;
+			return;
+		}
+		const body = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
+		failure = response.status === 503
 			? 'Account closure is paused right now. Nothing was removed. Try again later.'
-			: body?.error?.message && response?.status === 400
+			: body?.error?.message && response.status === 400
 				? body.error.message
 				: 'Your account could not be closed. Your export copy is kept, and you can try again.';
 	}
@@ -96,6 +102,11 @@
 		/>
 		{#if failure}
 			<p class="mt-2 text-sm text-danger" role="alert">{failure}</p>
+		{:else if unconfirmed}
+			<p class="mt-2 text-sm text-danger" role="alert">
+				We couldn't confirm whether your account was closed. Reload this page: if you're signed out, it was closed, and you can
+				<a class="underline underline-offset-4" href="/closed-account">get your export link here</a>.
+			</p>
 		{/if}
 		<div class="mt-3">
 			<Button type="submit" variant="danger" icon={TrashIcon} disabled={!matches || closing}>

@@ -90,7 +90,9 @@ export function getAuth(env: AuthEnv): AuthFnServer {
 				const closure = await closureFor(db, result.userId);
 				if (!closure) return;
 				// If this fails the closure stays 'exported'; finishClosures retries it. The export link works either way.
-				await completeClosure(db, result.userId).catch((error) => console.error('account closure: final OAuth erasure failed', error));
+				await completeClosure(db, result.userId).catch((error) => {
+					console.error('account closure: final OAuth erasure failed', error);
+				});
 				const link = await createRetrievalLink(db, closure.email);
 				if (!link) return;
 				await sendClosedAccountEmail(env, {

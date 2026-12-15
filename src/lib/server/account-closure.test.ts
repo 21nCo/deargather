@@ -13,7 +13,7 @@ import {
 } from './account-closure.ts';
 import { authenticateAgent, createAgentToken } from './agent-tokens.ts';
 import { getAuth } from './auth.ts';
-import { createInvitation, publishInvitation } from './invitations.ts';
+import { changeSlug, createInvitation, publishInvitation } from './invitations.ts';
 import { listConnectedApps, verifyMcpAccessToken } from './oauth.ts';
 import { saveRsvp } from './rsvps.ts';
 import { oauthHarness, type Session } from './test-oauth.ts';
@@ -343,6 +343,19 @@ describe('account closure', () => {
 		expect(record.rsvps).toMatchObject([{ message: 'Edited', events: { wedding: 4 } }]);
 	});
 
+	it('copies an invitation again when its link changes during the copy', async () => {
+		const t = await setup();
+		const alice = await t.host('alice@example.com', 'Asha');
+		const [first] = alice.invitations;
+		t.r2.beforePut((key) => key.endsWith(`${first.id}/rsvps.csv`), async () => {
+			expect(await changeSlug(t.db, first.id, alice.session.userId, 'asha-renamed-test')).toBe('ok');
+		});
+		expect((await t.closeAccount(alice.session, alice.email)).status).toBe(200);
+		const closure = (await t.db.select().from(accountClosures).get())!;
+		const record = JSON.parse(t.r2.text(`closure/${closure.id}/invitations/${first.id}/invitation.json`));
+		expect(record.invitation.slug).toBe('asha-renamed-test');
+	});
+
 	it('stops an attempt that lost its lease before it removes anything', async () => {
 		const t = await setup();
 		const alice = await t.host('alice@example.com', 'Asha');
@@ -371,7 +384,7 @@ describe('account closure', () => {
 		expect(t.r2.keys('closure/')).toEqual([]);
 		expect(await t.db.select().from(accountClosureFiles).all()).toHaveLength(0);
 		expect(await t.db.select().from(accountClosures).get()).toMatchObject({ state: 'exported', email: '', expiresAt: null });
-		expect(await finishClosures(t.db)).toEqual({ finished: 0, hasMore: false });
+		expect(await finishClosures(t.db)).toEqual({ finished: 1, hasMore: false });
 		expect(await t.db.select().from(accountClosures).all()).toHaveLength(0);
 	});
 

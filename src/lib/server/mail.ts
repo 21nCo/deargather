@@ -120,14 +120,17 @@ export function closedAccountMessage({ link, linkExpiresAt, exportExpiresAt, clo
 	const intro = closing
 		? 'Your DearGather account is closed. Your invitations, replies, photos and agent connections have been removed.'
 		: 'Here is the link you asked for to download the export of your closed DearGather account.';
-	const hours = Math.max(1, Math.round((linkExpiresAt.getTime() - Date.now()) / 3_600_000));
+	const until = `${new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC' }).format(linkExpiresAt)} UTC`;
+	const renew = linkExpiresAt.getTime() < exportExpiresAt.getTime()
+		? 'After that, ask for a new one at the same address while your data is still available.'
+		: 'Your data is no longer available after that.';
 	const text = [
 		intro,
 		'',
 		`A private copy of your data stays available to you until ${longDate(exportExpiresAt)} (UTC). Download it here:`,
 		link,
 		'',
-		`The link works for ${hours} hours. After that, ask for a new one at the same address.`,
+		`The link works until ${until}. ${renew}`,
 		'If you did not close a DearGather account, reply to let us know.'
 	].join('\n');
 	const html = `<!doctype html><html><body style="margin:0;background:${HOST_COLOURS.paper};font-family:Georgia,serif;color:${HOST_COLOURS.ink}">
@@ -138,7 +141,7 @@ export function closedAccountMessage({ link, linkExpiresAt, exportExpiresAt, clo
 <p style="margin:0 0 16px">${escapeHtml(intro)}</p>
 <p style="margin:0 0 24px">A private copy of your data stays available to you until ${escapeHtml(longDate(exportExpiresAt))} (UTC).</p>
 <p style="margin:0 0 24px"><a href="${escapeHtml(link)}" style="display:inline-block;padding:12px 20px;border-radius:999px;background:${HOST_COLOURS.accent};color:${HOST_COLOURS['accent-ink']};text-decoration:none">Download your data</a></p>
-<p style="margin:0;font-size:13px;color:${HOST_COLOURS.muted}">The link works for ${hours} hours. After that, ask for a new one at the same address. If you did not close a DearGather account, reply to let us know.</p>
+<p style="margin:0;font-size:13px;color:${HOST_COLOURS.muted}">The link works until ${escapeHtml(until)}. ${escapeHtml(renew)} If you did not close a DearGather account, reply to let us know.</p>
 </td></tr></table></td></tr></table></body></html>`;
 	return { subject, text, html };
 }

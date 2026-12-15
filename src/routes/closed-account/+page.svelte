@@ -29,13 +29,13 @@
 			<h1 class="mt-4 font-serif text-3xl font-normal">Your closed account's data</h1>
 			<p class="mt-1 text-sm text-muted">For <strong class="font-medium text-ink">{data.exports.email}</strong>.</p>
 			{#if !data.exports.closures.length}
-				<p class="mt-4">There is no export available for this address any more. Exports are deleted 90 days after an account is closed.</p>
+				<p class="mt-4">There is no export available for this address any more. Exports can be downloaded for 90 days after an account is closed, then they are deleted.</p>
 			{/if}
 			{#each data.exports.closures as closure (closure.id)}
 				<div class="mt-6">
 					<p class="text-sm">
-						Closed {date.format(new Date(closure.closedAt))} UTC. Available until
-						<strong>{date.format(new Date(closure.expiresAt))} UTC</strong>, then deleted.
+						Closed {date.format(new Date(closure.closedAt))} UTC. Downloads stop at
+						<strong>{date.format(new Date(closure.expiresAt))} UTC</strong>, and the copy is deleted after that.
 					</p>
 					<ul class="mt-3 divide-y divide-line rounded-xl border border-line">
 						{#each closure.files as file (file.path)}
@@ -78,7 +78,7 @@
 
 		{#if form && 'sent' in form}
 			<p class="mt-6 rounded-xl border border-line bg-paper p-4 text-sm" role="status">
-				If that address has a closed account with an export still available, we've emailed it a link. The link works for 24 hours.
+				If that address has a closed account with an export still available, we've emailed it a link. The link works for up to 24 hours, and never past the export's deadline.
 			</p>
 		{:else}
 			<form
