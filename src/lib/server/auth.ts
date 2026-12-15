@@ -2,7 +2,8 @@ import { drizzleAdapter } from '@superfunctions/db/adapters/drizzle';
 import type { AuthFnServer } from 'authfn';
 import { authApp } from './auth-app.ts';
 import { getDb } from './db/client.ts';
-import { sendSignInEmail, type MailEnv } from './mail.ts';
+import { sendClosedAccountEmail, sendSignInEmail, type MailEnv } from './mail.ts';
+import { closureFor, completeClosure, createRetrievalLink, prepareClosure } from './account-closure.ts';
 import { oauthProviderRuntime } from './oauth.ts';
 import { safeNext } from '../redirect.ts';
 import { campaignFrom } from '../attribution.ts';
@@ -11,7 +12,7 @@ import { waitUntil } from 'cloudflare:workers';
 
 export { safeNext };
 
-export type AuthEnv = MailEnv & { DB: D1Database; PUBLIC_ORIGIN: string; POSTHOG_PROJECT_KEY?: string };
+export type AuthEnv = MailEnv & { DB: D1Database; MEDIA?: R2Bucket; PUBLIC_ORIGIN: string; POSTHOG_PROJECT_KEY?: string };
 
 const servers = new WeakMap<D1Database, AuthFnServer>();
 
@@ -73,6 +74,34 @@ export function getAuth(env: AuthEnv): AuthFnServer {
 				if (!ctx.request || typeof user.id !== 'string') return;
 				const key = projectKey(env, new URL(ctx.request.url));
 				if (key) waitUntil(captureEvent(key, { event: 'signup_completed', hostId: user.id, from: signupAttribution(user.metadata) }));
+			},
+			// Account closure (src/lib/server/account-closure.ts). AuthFn deletes the user, sessions,
+			// sign-in codes and API keys, and the OAuth provider erases MCP connections. First, DearGather
+			// copies the private 90-day export and removes the invitations; a failure here stops the deletion.
+			async beforeAccountDelete(_ctx, input) {
+				if (!env.MEDIA) throw new Error('Storage is unavailable');
+				await prepareClosure(
+					{ db: getDb(env.DB), d1: env.DB, bucket: env.MEDIA },
+					{ userId: String(input.userId), email: typeof input.primaryEmail === 'string' ? input.primaryEmail : undefined }
+				);
+			},
+			async afterAccountDelete(_ctx, result) {
+				const db = getDb(env.DB);
+				const closure = await closureFor(db, result.userId);
+				if (!closure) return;
+				// If this fails the closure stays 'exported'; finishClosures retries it. The export link works either way.
+				await completeClosure(db, result.userId).catch((error) => {
+					console.error('account closure: final OAuth erasure failed', error);
+				});
+				const link = await createRetrievalLink(db, closure.email);
+				if (!link) return;
+				await sendClosedAccountEmail(env, {
+					to: link.email,
+					link: `${env.PUBLIC_ORIGIN}/closed-account/open#${link.token}`,
+					linkExpiresAt: link.expiresAt,
+					exportExpiresAt: link.exportExpiresAt,
+					closing: true
+				});
 			}
 		}
 	});

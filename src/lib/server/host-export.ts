@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
-import { invitations, type InvitationRow } from './db/app-schema.ts';
+import { invitations, type InvitationRow, type RsvpRow } from './db/app-schema.ts';
 import { users } from './db/generated/authfn-schema.ts';
 import type { Host } from './guard.ts';
 import { contentTypeFor, isMediaKey, mediaPath } from './media.ts';
@@ -21,13 +21,7 @@ function exportUrl(origin: string, id: string, params?: Record<string, string>):
 }
 
 export async function accountExport({ db, id }: Host, origin: string): Promise<Response> {
-	const account = await db.select({
-		id: users.id,
-		email: users.primaryEmail,
-		emailVerifiedAt: users.emailVerifiedAt,
-		createdAt: users.createdAt,
-		updatedAt: users.updatedAt
-	}).from(users).where(eq(users.id, id)).get();
+	const account = await exportedAccount(db, id);
 	if (!account) error(404, 'Not found');
 
 	const owned = await db.select({ id: invitations.id, title: invitations.title })
@@ -42,17 +36,35 @@ export async function accountExport({ db, id }: Host, origin: string): Promise<R
 	}, { headers: attachment('deargather-account.json') });
 }
 
-async function invitationExport(host: Host, row: InvitationRow, origin: string) {
-	const replies = await listRsvps(host.db, row.id, host.id);
+/** The account fields every export includes (the live download and the closure copy). */
+export function exportedAccount(db: Host['db'], id: string) {
+	return db.select({
+		id: users.id,
+		email: users.primaryEmail,
+		emailVerifiedAt: users.emailVerifiedAt,
+		createdAt: users.createdAt,
+		updatedAt: users.updatedAt
+	}).from(users).where(eq(users.id, id)).get();
+}
+
+/** An invitation's settings and full RSVP data, as both exports write them. */
+export function invitationRecord(row: InvitationRow, replies: RsvpRow[]) {
 	const { id, slug, title, content, design, publishedContent, publishedDesign, publishedAt, createdAt, updatedAt } = row;
-	return Response.json({
+	return {
 		version: 1,
 		invitation: { id, slug, title, content, design, publishedContent, publishedDesign, publishedAt, createdAt, updatedAt },
 		rsvps: replies.map(({ id, name, phone, events, meal, message, createdAt, updatedAt }) => ({
 			id, name, phone, events, meal, message, createdAt, updatedAt
-		})),
-		rsvpCsv: exportUrl(origin, id),
-		media: exportUrl(origin, id, { export: 'media-index' })
+		}))
+	};
+}
+
+async function invitationExport(host: Host, row: InvitationRow, origin: string) {
+	const replies = await listRsvps(host.db, row.id, host.id);
+	return Response.json({
+		...invitationRecord(row, replies),
+		rsvpCsv: exportUrl(origin, row.id),
+		media: exportUrl(origin, row.id, { export: 'media-index' })
 	}, { headers: attachment('deargather-invitation.json') });
 }
 
@@ -61,7 +73,7 @@ function inInvitation(key: string, invitationId: string): boolean {
 }
 
 /** Older uploads can lack metadata. Their immutable key still identifies the owning invitation. */
-function matchesOwner(object: R2Object, ownerId: string, invitationId: string): boolean {
+export function matchesOwner(object: R2Object, ownerId: string, invitationId: string): boolean {
 	const { owner, invitation } = object.customMetadata ?? {};
 	return inInvitation(object.key, invitationId) &&
 		(owner === undefined || owner === ownerId) && (invitation === undefined || invitation === invitationId);

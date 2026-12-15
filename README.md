@@ -105,13 +105,13 @@ DearGather runs on one Cloudflare Worker. To run your own copy (under your own n
 
 The link-preview image (`/<slug>/og.png`) needs the Workers Paid plan's CPU time. Sign-in codes go out through Cloudflare Email Service: check its current [plan limits](https://developers.cloudflare.com/email-service/), since on the free plan it may deliver only to verified addresses, which is enough for private testing but not for other hosts. `TURNSTILE_SECRET` is the only secret.
 
-`/security` and `/.well-known/security.txt` name security@21n.co, the DearGather maintainers, and the page's scope names deargather.co. If your copy needs its own policy, change the contact and commitments in `src/lib/security.ts`, the scope in `src/routes/security/+page.svelte`, and the expectations in `src/lib/security.test.ts`, which pin the hosted policy. Top-level routes can't be invitation links (`RESERVED_SLUGS` in `src/lib/server/slugs.ts`), so when an upgrade adds one, check first that none of your invitations already uses it, since the new route would take over that link. For the `/security` route: `npx wrangler d1 execute DB --remote --env <env> --command "SELECT slug FROM invitations WHERE slug = 'security'"` lists any invitation that already uses the link. If it returns a row, stop: change that invitation's link in the dashboard and run the query again. Upgrade only once it returns no rows.
+`/security` and `/.well-known/security.txt` name security@21n.co, the DearGather maintainers, and the page's scope names deargather.co. If your copy needs its own policy, change the contact and commitments in `src/lib/security.ts`, the scope in `src/routes/security/+page.svelte`, and the expectations in `src/lib/security.test.ts`, which pin the hosted policy. Top-level routes can't be invitation links (`RESERVED_SLUGS` in `src/lib/server/slugs.ts`), so when an upgrade adds one, check first that none of your invitations already uses it, since the new route would take over that link. For the `/security` route: `npx wrangler d1 execute DB --remote --env <env> --command "SELECT slug FROM invitations WHERE slug = 'security'"` lists any invitation that already uses the link. If it returns a row, stop: change that invitation's link in the dashboard and run the query again. Upgrade only once it returns no rows. Account closure added `/closed-account` the same way: run the query with `slug = 'closed-account'` before upgrading past it.
 
 ## Deploying deargather.co
 
 The maintainers deploy deargather.co by hand from the `dev` and `production` environments in `wrangler.jsonc`; each environment's `routes` say which hostnames it serves. CI only runs the checks.
 
-See [Database backup retention](docs/backup-retention.md) for the recovery window and proposed privacy-notice wording.
+See [Database backup retention](docs/backup-retention.md) for the recovery window and proposed privacy-notice wording, and [Account closure](docs/account-closure.md) for how closing an account removes its data and keeps a private 90-day export.
 
 ```sh
 pnpm db:migrate:dev # apply migrations to the dev D1 database
