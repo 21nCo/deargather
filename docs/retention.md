@@ -14,6 +14,8 @@ are named in `RETENTION_POLICY` (`src/lib/server/retention-policy.ts`), and
 | Closed-account exports | 90 days after closure | `purgeClosures` ([account closure](account-closure.md)); `finishClosures` first retries any final OAuth erasure that failed |
 | Rate-limit windows | A day after they end | `sweep` |
 
+Removing an invitation removes every file uploaded to it, even if another invitation links to one of them by address (as deleting it from the dashboard does). The unused-upload rule is different: a file a live page shows is never treated as unused.
+
 Deadlines use the invitation's own time zone and the later of the draft and
 published versions. An invitation whose content can't be read is kept.
 Rescheduling moves the deadlines. A warning for an old deadline doesn't

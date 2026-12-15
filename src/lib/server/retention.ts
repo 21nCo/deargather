@@ -93,7 +93,8 @@ const CLAIM_TIMEOUT_MS = 60 * 60 * 1000;
 
 async function warn(deps: RetentionDeps, row: InvitationRow, invitationAt: number, now: Date): Promise<boolean> {
 	const owner = await deps.db.select({ email: users.primaryEmail }).from(users).where(eq(users.id, row.ownerId)).get();
-	if (!owner?.email) return false;
+	// No address to warn: the invitation is kept (never removed unwarned) and reported.
+	if (!owner?.email) throw new Error('the host has no email address to warn');
 	// Another pass is sending it right now.
 	if (row.retentionWarningClaimedAt && row.retentionWarningClaimedAt.getTime() > now.getTime() - CLAIM_TIMEOUT_MS) return false;
 	// Claim it on the row as read, so two passes never both send it. The warning only counts once
