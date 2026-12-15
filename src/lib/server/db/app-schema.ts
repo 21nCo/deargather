@@ -1,4 +1,4 @@
-import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import type { Design, InvitationContent } from '../../invitation/schema.ts';
 import { users } from './generated/authfn-schema.ts';
 
@@ -120,3 +120,58 @@ export const publishRequests = sqliteTable('publish_requests', {
 });
 
 export type PublishRequestRow = typeof publishRequests.$inferSelect;
+
+/**
+ * A host account being closed or closed (src/lib/server/account-closure.ts). The row outlives the
+ * AuthFn user on purpose, so it has no foreign key: it holds the private export's index and its
+ * deadline. `closedAt` is set once the export copy is complete, before anything is removed, and a
+ * retried closure keeps it; `expiresAt` is 90 days later. Retention removes the row and its copy.
+ */
+export const accountClosures = sqliteTable(
+	'account_closures',
+	{
+		id: text('id').primaryKey().notNull(),
+		userId: text('user_id').notNull(),
+		/** Lower-cased primary email: the former host proves control of it to retrieve the export. */
+		email: text('email').notNull(),
+		/** 'exporting' → 'exported' (copy complete, live data being removed) → 'closed' (AuthFn user deleted). */
+		state: text('state', { enum: ['exporting', 'exported', 'closed'] }).notNull(),
+		closedAt: integer('closed_at', { mode: 'timestamp_ms' }),
+		expiresAt: integer('expires_at', { mode: 'timestamp_ms' }),
+		createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+		updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull()
+	},
+	(t) => ({
+		userIdx: uniqueIndex('idx_account_closures_user').on(t.userId),
+		emailIdx: index('idx_account_closures_email').on(t.email),
+		expiresIdx: index('idx_account_closures_expires').on(t.expiresAt)
+	})
+);
+
+export type AccountClosureRow = typeof accountClosures.$inferSelect;
+
+/** One file of a closure's private export copy: its path inside the export and its storage key. */
+export const accountClosureFiles = sqliteTable(
+	'account_closure_files',
+	{
+		closureId: text('closure_id')
+			.notNull()
+			.references(() => accountClosures.id, { onDelete: 'cascade' }),
+		path: text('path').notNull(),
+		key: text('key').notNull(),
+		bytes: integer('bytes').notNull()
+	},
+	(t) => ({ pk: primaryKey({ columns: [t.closureId, t.path] }) })
+);
+
+/** Emailed retrieval links for closed accounts. Only a hash of the secret is stored. */
+export const accountClosureLinks = sqliteTable(
+	'account_closure_links',
+	{
+		tokenHash: text('token_hash').primaryKey().notNull(),
+		email: text('email').notNull(),
+		expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+		createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull()
+	},
+	(t) => ({ expiresIdx: index('idx_account_closure_links_expires').on(t.expiresAt) })
+);

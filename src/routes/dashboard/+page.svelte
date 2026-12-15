@@ -9,7 +9,7 @@
 	import Badge from '#lib/ui/Badge.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import PlusIcon from 'phosphor-svelte/lib/PlusIcon';
-	import DownloadSimpleIcon from 'phosphor-svelte/lib/DownloadSimpleIcon';
+	import UserCircleIcon from 'phosphor-svelte/lib/UserCircleIcon';
 	import CalendarBlankIcon from 'phosphor-svelte/lib/CalendarBlankIcon';
 	import UsersThreeIcon from 'phosphor-svelte/lib/UsersThreeIcon';
 	import CaretRightIcon from 'phosphor-svelte/lib/CaretRightIcon';
@@ -101,7 +101,7 @@
 		<p class="mt-1 text-sm text-muted">Create, edit and share your invitations.</p>
 	</div>
 	<div class="flex flex-wrap gap-2">
-		<Button href="/dashboard/account.json" icon={DownloadSimpleIcon} data-sveltekit-reload>Export account data</Button>
+		<Button href="/dashboard/account" icon={UserCircleIcon}>Account and export</Button>
 		{#if data.invitations.length}
 			<Button id="new-invitation-button" href="?new#new-invitation" variant="primary" icon={PlusIcon} onclick={openForm} aria-expanded={formOpen}>New invitation</Button>
 		{/if}

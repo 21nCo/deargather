@@ -2,6 +2,7 @@ import { error, json, type RequestHandler } from '@sveltejs/kit';
 import { hit, ipBucket, limitKey, normalizeEmailKey, SIGN_IN_LIMITS, sweep } from '#lib/server/limits.ts';
 import { env } from 'cloudflare:workers';
 import { oauthEndpoint, serveAuthorize, serveOAuthEndpoint, withCors } from '#lib/server/oauth-route.ts';
+import { normalizeEmail } from '#lib/server/account-closure.ts';
 
 const rateLimited = () =>
 	json(
@@ -15,13 +16,19 @@ export const fallback: RequestHandler = async (event) => {
 	if (!locals.auth) error(503, 'Sign-in is unavailable');
 	const path = url.pathname.replace(/\/+$/, '');
 
-	// Account deletion isn't offered yet: it must also remove the host's invitations
-	// (owner_id references the user), which authfn's route does not know about.
+	// Account closure: AuthFn's route deletes the account after DearGather's beforeAccountDelete hook
+	// has copied the private export and removed the invitations (src/lib/server/account-closure.ts).
+	// Only a signed-in browser session can close an account, and only after typing its email address.
 	if (request.method === 'DELETE' && path === '/auth/account') {
-		return json(
-			{ ok: false, error: { code: 'NOT_AVAILABLE', message: 'Account deletion is not available yet' } },
-			{ status: 405, headers: { allow: 'GET' } }
-		);
+		const refuse = (status: number, code: string, message: string) => json({ ok: false, error: { code, message } }, { status });
+		const session = await locals.getSession();
+		if (!session || session.type !== 'session') return refuse(401, 'AUTHFN_UNAUTHENTICATED', 'Sign in to close your account');
+		const body = (await request.clone().json().catch(() => null)) as { confirm?: unknown } | null;
+		const email = session.subject.email;
+		if (!email || typeof body?.confirm !== 'string' || normalizeEmail(body.confirm) !== normalizeEmail(email)) {
+			return refuse(400, 'CONFIRMATION_REQUIRED', 'Type your account email address to confirm');
+		}
+		if (!env.MEDIA) return refuse(503, 'STORAGE_UNAVAILABLE', 'Account closure is unavailable right now');
 	}
 
 	// API keys are DearGather's MCP credentials and are managed only through the dashboard and

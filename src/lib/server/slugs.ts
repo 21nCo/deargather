@@ -8,6 +8,7 @@ export const RESERVED_SLUGS = new Set([
 	'auth',
 	'blog',
 	'brand',
+	'closed-account',
 	'create',
 	'dashboard',
 	'demo',

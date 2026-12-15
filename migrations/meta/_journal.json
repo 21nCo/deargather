@@ -92,6 +92,13 @@
       "when": 1796231167284,
       "tag": "0012_drop_old_oauth_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1797335865478,
+      "tag": "0013_account_closures",
+      "breakpoints": true
     }
   ]
 }

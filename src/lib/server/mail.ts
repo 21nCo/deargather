@@ -1,4 +1,5 @@
 import { HOST_COLOURS } from '#lib/brand/colors.ts';
+import { cloudflareEmailAdapter, type CloudflareSendEmailBinding } from 'sendfn/adapters/cloudflare-email';
 
 export interface SignInEmail {
 	to: string;
@@ -39,22 +40,24 @@ export function signInMessage({ code, link }: SignInEmail) {
 	return { subject, text, html };
 }
 
-export async function sendSignInEmail(env: MailEnv, mail: SignInEmail): Promise<void> {
-	const { subject, text, html } = signInMessage(mail);
+/**
+ * Send one message through sendfn's Cloudflare Email Service provider (the `EMAIL` send_email
+ * binding). With EMAIL_DELIVERY=log (local development only, set solely in the top-level wrangler
+ * config) the message is printed instead.
+ */
+async function deliver(env: MailEnv, to: string, message: { subject: string; text: string; html: string }, logLine: string) {
 	if (env.EMAIL_DELIVERY === 'log' || !env.EMAIL) {
 		if (env.EMAIL_DELIVERY !== 'log') throw new Error('Email binding is not configured');
-		// Local development only (EMAIL_DELIVERY=log is set solely in the top-level wrangler config).
-		console.info(`[dev mail] to=${mail.to} code=${mail.code} link=${mail.link}`);
+		console.info(`[dev mail] to=${to} ${logLine}`);
 		return;
 	}
-	const from = parseAddress(env.MAIL_FROM);
-	await env.EMAIL.send({ to: mail.to, from, subject, text, html });
+	const result = await cloudflareEmailAdapter({ binding: env.EMAIL as unknown as CloudflareSendEmailBinding })
+		.sendEmail({ from: env.MAIL_FROM, to: [to], ...message });
+	if (!result.success) throw new Error(`Email was not sent (${result.error?.code ?? 'unknown'})`);
 }
 
-/** "Name <addr>" → { name, email }; a bare address is returned as-is. */
-function parseAddress(value: string): string | { name: string; email: string } {
-	const m = /^\s*(.+?)\s*<([^>]+)>\s*$/.exec(value);
-	return m ? { name: m[1], email: m[2] } : value.trim();
+export async function sendSignInEmail(env: MailEnv, mail: SignInEmail): Promise<void> {
+	await deliver(env, mail.to, signInMessage(mail), `code=${mail.code} link=${mail.link}`);
 }
 
 export interface PublishRequestEmail {
@@ -90,11 +93,54 @@ ${note ? `<p style="margin:0 0 16px;padding:12px 16px;background:${HOST_COLOURS.
 }
 
 export async function sendPublishRequestEmail(env: MailEnv, mail: PublishRequestEmail): Promise<void> {
-	const { subject, text, html } = publishRequestMessage(mail);
-	if (env.EMAIL_DELIVERY === 'log' || !env.EMAIL) {
-		if (env.EMAIL_DELIVERY !== 'log') throw new Error('Email binding is not configured');
-		console.info(`[dev mail] to=${mail.to} subject=${subject} link=${mail.link}`);
-		return;
-	}
-	await env.EMAIL.send({ to: mail.to, from: parseAddress(env.MAIL_FROM), subject, text, html });
+	const message = publishRequestMessage(mail);
+	await deliver(env, mail.to, message, `subject=${message.subject} link=${mail.link}`);
+}
+
+export interface ClosedAccountEmail {
+	to: string;
+	/** Retrieval link; carries its secret in the URL fragment so it never reaches server logs. */
+	link: string;
+	/** When the link stops working. */
+	linkExpiresAt: Date;
+	/** When the export is removed (90 days after closure). */
+	exportExpiresAt: Date;
+	/** True for the message sent when the account is closed; false for a requested link. */
+	closing: boolean;
+}
+
+const longDate = (d: Date) =>
+	new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(d);
+
+export function closedAccountMessage({ link, linkExpiresAt, exportExpiresAt, closing }: ClosedAccountEmail) {
+	const subject = closing ? 'Your DearGather account is closed' : 'Your DearGather export link';
+	const intro = closing
+		? 'Your DearGather account is closed. Your invitations, replies, photos and agent connections have been removed.'
+		: 'Here is the link you asked for to download the export of your closed DearGather account.';
+	const hours = Math.max(1, Math.round((linkExpiresAt.getTime() - Date.now()) / 3_600_000));
+	const text = [
+		intro,
+		'',
+		`A private copy of your data stays available to you until ${longDate(exportExpiresAt)} (UTC). Download it here:`,
+		link,
+		'',
+		`The link works for ${hours} hours. After that, ask for a new one at the same address.`,
+		'If you did not close a DearGather account, reply to let us know.'
+	].join('\n');
+	const html = `<!doctype html><html><body style="margin:0;background:${HOST_COLOURS.paper};font-family:Georgia,serif;color:${HOST_COLOURS.ink}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:40px 16px">
+<table role="presentation" width="100%" style="max-width:480px;background:${HOST_COLOURS.card};border:1px solid ${HOST_COLOURS.line};border-radius:12px" cellpadding="0" cellspacing="0"><tr><td style="padding:32px">
+<p style="margin:0 0 4px;font-size:12px;letter-spacing:3px;text-transform:uppercase;color:${HOST_COLOURS.accent}">DearGather</p>
+<h1 style="margin:0 0 16px;font-size:22px;font-weight:normal">${escapeHtml(subject)}</h1>
+<p style="margin:0 0 16px">${escapeHtml(intro)}</p>
+<p style="margin:0 0 24px">A private copy of your data stays available to you until ${escapeHtml(longDate(exportExpiresAt))} (UTC).</p>
+<p style="margin:0 0 24px"><a href="${escapeHtml(link)}" style="display:inline-block;padding:12px 20px;border-radius:999px;background:${HOST_COLOURS.accent};color:${HOST_COLOURS['accent-ink']};text-decoration:none">Download your data</a></p>
+<p style="margin:0;font-size:13px;color:${HOST_COLOURS.muted}">The link works for ${hours} hours. After that, ask for a new one at the same address. If you did not close a DearGather account, reply to let us know.</p>
+</td></tr></table></td></tr></table></body></html>`;
+	return { subject, text, html };
+}
+
+export async function sendClosedAccountEmail(env: MailEnv, mail: ClosedAccountEmail): Promise<void> {
+	const message = closedAccountMessage(mail);
+	await deliver(env, mail.to, message, `subject=${message.subject} link=${mail.link}`);
 }
