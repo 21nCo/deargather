@@ -28,3 +28,5 @@ vite.config.ts.timestamp-*
 /static/brand/
 /static/favicon.ico
 /src/lib/brand/
+
+/.depot/agent-check.command
