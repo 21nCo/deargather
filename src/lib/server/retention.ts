@@ -45,7 +45,7 @@ export interface RetentionOptions {
 	/** Invitations examined in this pass (ordered by id, default 50); continue from `next`. */
 	invitations?: number;
 	after?: string;
-	/** Records removed per kind of auth record, closure file batch, and orphaned media batch. */
+	/** Batch size (default 50): auth records per kind; twice this many closure files; at most 20 orphaned invitations. */
 	limit?: number;
 }
 
@@ -155,17 +155,19 @@ async function mediaInUse(deps: RetentionDeps, row: InvitationRow, uploadedBefor
 		.bind(row.id, uploadedBefore).all<{ key: string }>();
 	const candidates = old.results.map((r) => r.key).filter((key) => !own.has(mediaPath(key)));
 	if (!candidates.length) return own;
-	// One lookup for all of them: other invitations that link to anything stored under this one.
-	const others = await deps.d1.prepare(
-		'SELECT content, published_content FROM invitations WHERE id != ?1 AND (instr(content, ?2) > 0 OR instr(published_content, ?2) > 0)'
-	).bind(row.id, `/media/inv/${row.id}/`).all<{ content: string | null; published_content: string | null }>();
-	return referencedMedia(row.content, row.publishedContent, ...others.results.flatMap((o) => [o.content ?? '', o.published_content ?? '']));
+	// One lookup for all of them, returning only the paths another invitation links to (never content).
+	const linked = await deps.d1.prepare(
+		`SELECT j.value AS path FROM json_each(?2) j WHERE EXISTS (
+		   SELECT 1 FROM invitations WHERE id != ?1 AND (instr(content, j.value) > 0 OR instr(published_content, j.value) > 0))`
+	).bind(row.id, JSON.stringify(candidates.map(mediaPath))).all<{ path: string }>();
+	return new Set([...own, ...linked.results.map((r) => r.path)]);
 }
 
 /** One bounded retention pass. See the module comment for the rules. */
 export async function runRetention(deps: RetentionDeps, options: RetentionOptions = {}): Promise<RetentionReport> {
 	const now = options.now ?? new Date();
-	const limit = options.limit ?? 200;
+	// Batches are sized so a whole pass stays well inside a Worker's 1,000 D1 queries.
+	const limit = options.limit ?? 50;
 	const report: RetentionReport = {
 		invitationsChecked: 0, rsvpsRemoved: 0, warningsSent: 0, warningsFailed: 0, invitationsRemoved: 0,
 		unusedMediaRemoved: 0, orphanedMediaInvitations: 0, authRecordsRemoved: 0,
@@ -221,10 +223,10 @@ export async function runRetention(deps: RetentionDeps, options: RetentionOption
 	// Files left behind by an interrupted invitation removal (here or from the dashboard).
 	const orphans = await deps.db.selectDistinct({ invitationId: mediaFiles.invitationId }).from(mediaFiles)
 		.where(notExists(deps.db.select({ one: sql`1` }).from(invitations).where(eq(invitations.id, mediaFiles.invitationId))))
-		.limit(limit).all();
+		.limit(Math.min(limit, 20)).all();
 	for (const { invitationId } of orphans) await deleteInvitationMedia(deps.bucket, deps.d1, invitationId);
 	report.orphanedMediaInvitations = orphans.length;
-	if (orphans.length === limit) report.hasMore = true;
+	if (orphans.length === Math.min(limit, 20)) report.hasMore = true;
 
 	const auth = await deps.auth.pruneExpiredAuthRecords({
 		createdBefore: new Date(now.getTime() - RETENTION_POLICY.authRecordDays * DAY_MS),
@@ -235,10 +237,10 @@ export async function runRetention(deps: RetentionDeps, options: RetentionOption
 	if (auth.hasMore) report.hasMore = true;
 
 	// Closures whose final OAuth erasure failed, then expired and abandoned exports.
-	const finished = await finishClosures(deps.db, now);
+	const finished = await finishClosures(deps.db, now, 10);
 	report.closuresFinished = finished.finished;
 	if (finished.hasMore) report.hasMore = true;
-	const closures = await purgeClosures(deps, now, limit);
+	const closures = await purgeClosures(deps, now, limit * 2);
 	report.closureFilesRemoved = closures.files;
 	report.closuresRemoved = closures.closures;
 	report.closureLinksRemoved = closures.links;
