@@ -360,14 +360,19 @@ describe('account closure', () => {
 		const alice = await t.host('alice@example.com', 'Asha');
 		expect((await t.closeAccount(alice.session, alice.email)).status).toBe(200);
 		await t.db.update(accountClosures).set({ state: 'exported' }).run();
-		// Cleanup keeps the record while the erasure is still owed, even past the deadline.
-		const deadline = (await t.db.select().from(accountClosures).get())!.expiresAt!;
-		const deps = { db: t.db, bucket: t.r2.bucket };
-		expect(await purgeClosures(deps, deadline)).toMatchObject({ closures: 0 });
 		expect(await finishClosures(t.db)).toEqual({ finished: 1, hasMore: false });
 		expect(await t.db.select().from(accountClosures).get()).toMatchObject({ state: 'closed' });
 		expect(await finishClosures(t.db)).toEqual({ finished: 0, hasMore: false });
-		expect(await purgeClosures(deps, deadline)).toMatchObject({ closures: 1 });
+
+		// Still owed at the deadline: the files and email go, a bare record stays for the retry.
+		await t.db.update(accountClosures).set({ state: 'exported' }).run();
+		const deadline = (await t.db.select().from(accountClosures).get())!.expiresAt!;
+		expect(await purgeClosures({ db: t.db, bucket: t.r2.bucket }, deadline)).toMatchObject({ closures: 1 });
+		expect(t.r2.keys('closure/')).toEqual([]);
+		expect(await t.db.select().from(accountClosureFiles).all()).toHaveLength(0);
+		expect(await t.db.select().from(accountClosures).get()).toMatchObject({ state: 'exported', email: '', expiresAt: null });
+		expect(await finishClosures(t.db)).toEqual({ finished: 0, hasMore: false });
+		expect(await t.db.select().from(accountClosures).all()).toHaveLength(0);
 	});
 
 	it('removes an export that was never completed once it has been abandoned for a week', async () => {

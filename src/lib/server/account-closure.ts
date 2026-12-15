@@ -1,4 +1,4 @@
-import { and, eq, gt, gte, inArray, isNull, like, lte, not, notExists, or, type SQL } from 'drizzle-orm';
+import { and, eq, gt, gte, inArray, isNull, like, lte, notExists, or, sql, type SQL } from 'drizzle-orm';
 import { eraseOAuthUserData } from '@authfn/oauth-provider';
 import { createR2StorageAdapter, type R2BucketBinding } from '@superfunctions/storage-r2';
 import {
@@ -319,6 +319,8 @@ export async function closureFor(db: Db, userId: string) {
  */
 export async function completeClosure(db: Db, userId: string, now = new Date()): Promise<AccountClosureRow | undefined> {
 	await eraseOAuthUserData(oauthStore(db), userId);
+	// A bare retry record (its export already removed at the deadline) has nothing left to keep.
+	await db.delete(accountClosures).where(and(eq(accountClosures.userId, userId), eq(accountClosures.email, ''))).run();
 	await db.update(accountClosures).set({ state: 'closed', updatedAt: now })
 		.where(and(eq(accountClosures.userId, userId), eq(accountClosures.state, 'exported'))).run();
 	const closure = await findClosure(db, userId);
@@ -442,7 +444,12 @@ export async function openExportFile(deps: Pick<ClosureDeps, 'db' | 'bucket'>, t
 
 // --- Cleanup -------------------------------------------------------------------------------------
 
-async function removeClosure(deps: Pick<ClosureDeps, 'db' | 'bucket'>, closure: Pick<AccountClosureRow, 'id'>, limit = Infinity): Promise<{ files: number; done: boolean }> {
+async function removeClosure(
+	deps: Pick<ClosureDeps, 'db' | 'bucket'>,
+	closure: Pick<AccountClosureRow, 'id'>,
+	limit = Infinity,
+	keepRetryRecord = false
+): Promise<{ files: number; done: boolean }> {
 	const { db } = deps;
 	const storage = closureStorage(deps.bucket);
 	let files = 0;
@@ -450,7 +457,13 @@ async function removeClosure(deps: Pick<ClosureDeps, 'db' | 'bucket'>, closure: 
 		const batch = await db.select({ path: accountClosureFiles.path, key: accountClosureFiles.key }).from(accountClosureFiles)
 			.where(eq(accountClosureFiles.closureId, closure.id)).limit(Math.min(50, limit - files)).all();
 		if (!batch.length) {
-			await db.delete(accountClosures).where(eq(accountClosures.id, closure.id)).run();
+			if (keepRetryRecord) {
+				// Only what finishClosures needs to retry the OAuth erasure: no email, no deadline, no files.
+				await db.update(accountClosures).set({ email: '', expiresAt: null, leaseId: null, leaseUntil: null })
+					.where(eq(accountClosures.id, closure.id)).run();
+			} else {
+				await db.delete(accountClosures).where(eq(accountClosures.id, closure.id)).run();
+			}
 			return { files, done: true };
 		}
 		// Storage first, then the index row: an interrupted run leaves rows the next run finishes.
@@ -476,12 +489,12 @@ export async function purgeClosures(deps: Pick<ClosureDeps, 'db' | 'bucket'>, no
 		or(
 			lte(accountClosures.expiresAt, now),
 			and(eq(accountClosures.state, 'exporting'), lte(accountClosures.updatedAt, new Date(now.getTime() - ABANDONED_EXPORT_MS)))
-		),
-		// Keep a closure whose account is gone but whose OAuth erasure still has to be retried (finishClosures).
-		// Its files are no longer downloadable after the deadline either way.
-		not(and(eq(accountClosures.state, 'exported'), notExists(db.select({ id: users.id }).from(users).where(eq(users.id, accountClosures.userId))))!)
+		)
 	);
-	const due = await db.select({ id: accountClosures.id }).from(accountClosures).where(isDue)
+	// A closure whose account is gone but whose OAuth erasure still has to be retried (finishClosures)
+	// loses its files and email at the deadline like any other, but keeps a bare record for the retry.
+	const pendingErasure = and(eq(accountClosures.state, 'exported'), notExists(db.select({ id: users.id }).from(users).where(eq(users.id, accountClosures.userId))));
+	const due = await db.select({ id: accountClosures.id, pendingErasure: sql<number>`${pendingErasure}` }).from(accountClosures).where(isDue)
 		.orderBy(accountClosures.expiresAt).limit(50).all();
 	let files = 0;
 	let closures = 0;
@@ -490,7 +503,7 @@ export async function purgeClosures(deps: Pick<ClosureDeps, 'db' | 'bucket'>, no
 		// Claim it, re-checking that it is still due: a closure attempt that just started holds the
 		// lease (and refreshed updatedAt), and a closure attempt can't start while cleanup holds it.
 		if (!(await takeLease(db, closure.id, now, PURGE_LEASE_MS, isDue, true))) continue;
-		const result = await removeClosure(deps, closure, limit - files);
+		const result = await removeClosure(deps, closure, limit - files, Boolean(closure.pendingErasure));
 		files += result.files;
 		if (result.done) closures++;
 		else {
