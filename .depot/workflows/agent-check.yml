@@ -157,6 +157,16 @@ jobs:
             if (!/^[a-z][a-z0-9-]{0,30}$/.test(user)) fail("AGENT_CHECK_USER must be a plain user name");
             const base = `/var/lib/${user}`, home = `${base}/home`, src = `${base}/src`, tools = `${base}/tools`;
             const workspace = process.env.GITHUB_WORKSPACE;
+
+            // Depot writes client credentials into the runner home before the job starts.
+            // Keep the whole home private before creating the unprivileged account.
+            const runnerHome = process.env.HOME;
+            if (!runnerHome || !path.isAbsolute(runnerHome) || path.resolve(runnerHome) === "/") fail("the runner home is invalid");
+            const runnerHomeInfo = fs.lstatSync(runnerHome);
+            if (!runnerHomeInfo.isDirectory() || runnerHomeInfo.uid === 0 || runnerHomeInfo.uid !== process.geteuid()) {
+              fail("the runner home must be a directory owned by the runner user");
+            }
+            fs.chmodSync(runnerHome, 0o700);
             const lastLine = (text) => String(text ?? "").trim().split("\n").pop();
             const system = (command, args, what) => {
               const result = spawnSync(command, args, { cwd: "/", env: SYSTEM, stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024 });
