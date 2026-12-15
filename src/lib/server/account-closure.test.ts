@@ -360,9 +360,9 @@ describe('account closure', () => {
 		const alice = await t.host('alice@example.com', 'Asha');
 		expect((await t.closeAccount(alice.session, alice.email)).status).toBe(200);
 		await t.db.update(accountClosures).set({ state: 'exported' }).run();
-		expect(await finishClosures(t.db)).toBe(1);
+		expect(await finishClosures(t.db)).toEqual({ finished: 1, hasMore: false });
 		expect(await t.db.select().from(accountClosures).get()).toMatchObject({ state: 'closed' });
-		expect(await finishClosures(t.db)).toBe(0);
+		expect(await finishClosures(t.db)).toEqual({ finished: 0, hasMore: false });
 	});
 
 	it('removes an export that was never completed once it has been abandoned for a week', async () => {

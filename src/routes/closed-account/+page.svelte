@@ -12,6 +12,7 @@
 	const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC' });
 	const size = (bytes: number) =>
 		bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+	const fileName = (path: string) => path.slice(path.lastIndexOf('/') + 1);
 	const fileUrl = (closure: string, path: string) =>
 		`/closed-account/files/${encodeURIComponent(closure)}/${path.split('/').map(encodeURIComponent).join('/')}`;
 </script>
@@ -39,9 +40,17 @@
 					<ul class="mt-3 divide-y divide-line rounded-xl border border-line">
 						{#each closure.files as file (file.path)}
 							<li class="flex items-center gap-3 px-3 py-2 text-sm">
-								<span class="min-w-0 flex-1 truncate font-mono text-xs">{file.path}</span>
-								<span class="text-muted">{size(file.bytes)}</span>
-								<a class="inline-flex items-center gap-1 text-accent" href={fileUrl(closure.id, file.path)} download>
+								<span class="min-w-0 flex-1">
+									<span class="block font-medium break-all">{fileName(file.path)}</span>
+									<span class="block font-mono text-xs break-all text-muted">{file.path}</span>
+								</span>
+								<span class="shrink-0 text-muted">{size(file.bytes)}</span>
+								<a
+									class="inline-flex shrink-0 items-center gap-1 text-accent"
+									href={fileUrl(closure.id, file.path)}
+									download
+									aria-label={`Download ${file.path}`}
+								>
 									<DownloadSimpleIcon size={16} /> Download
 								</a>
 							</li>
@@ -56,8 +65,8 @@
 			<h1 class="mt-4 font-serif text-3xl font-normal">{data.closed ? 'Your account is closed' : 'Download a closed account’s data'}</h1>
 			{#if data.closed}
 				<p class="mt-2">
-					We emailed you a link to your private export. It stays available for 90 days. Didn't get the email? Ask for a new
-					link below.
+					A private copy of your data stays available for 90 days. We're emailing a download link to your account's address. If
+					it doesn't arrive, ask for a new link below.
 				</p>
 			{:else}
 				<p class="mt-2 text-sm text-muted">

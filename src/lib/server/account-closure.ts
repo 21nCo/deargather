@@ -257,6 +257,8 @@ export async function prepareClosure(
 	let lease = await takeLease(db, closure.id, now, LEASE_MS);
 	if (!lease) throw new ClosureBusyError();
 	try {
+		// Read it again under the lease: an attempt that finished meanwhile may have set the deadline.
+		closure = (await findClosure(db, input.userId)) ?? closure;
 		// An earlier attempt that never finished and whose export has expired starts again from nothing.
 		if (closure.state !== 'closed' && closure.expiresAt && closure.expiresAt.getTime() <= now.getTime()) {
 			await removeClosure(deps, closure);
@@ -323,15 +325,22 @@ export async function completeClosure(db: Db, userId: string, now = new Date()):
 }
 
 /** Retry `completeClosure` for closures whose account is gone but that were never marked final. */
-export async function finishClosures(db: Db, now = new Date(), limit = 50): Promise<number> {
+export async function finishClosures(db: Db, now = new Date(), limit = 50): Promise<{ finished: number; hasMore: boolean }> {
 	const pending = await db.select({ userId: accountClosures.userId }).from(accountClosures).where(and(
 		eq(accountClosures.state, 'exported'),
 		or(isNull(accountClosures.leaseUntil), lte(accountClosures.leaseUntil, now)),
 		notExists(db.select({ id: users.id }).from(users).where(eq(users.id, accountClosures.userId)))
 	)).limit(limit).all();
 	let finished = 0;
-	for (const { userId } of pending) if (await completeClosure(db, userId, now)) finished++;
-	return finished;
+	for (const { userId } of pending) {
+		// One account that keeps failing must not hold up the others (or the cleanup after this).
+		try {
+			if (await completeClosure(db, userId, now)) finished++;
+		} catch (error) {
+			console.error(`account closure: OAuth erasure retry failed for a closed account`, error);
+		}
+	}
+	return { finished, hasMore: pending.length === limit };
 }
 
 // --- Retrieval ---------------------------------------------------------------------------------
