@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "3a28fe4c-79cb-4c26-b28a-cddb5a5a2a24",
+  "id": "ac1ed4d3-dde8-41f9-bf55-261114ce8a8b",
   "prevId": "524203c0-c4dd-4d58-a728-1c57c702bdaa",
   "tables": {
     "authfn_api_keys": {
@@ -1462,7 +1462,21 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {},
+      "foreignKeys": {
+        "host_activity_user_id_authfn_users_id_fk": {
+          "name": "host_activity_user_id_authfn_users_id_fk",
+          "tableFrom": "host_activity",
+          "tableTo": "authfn_users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
@@ -1556,6 +1570,13 @@
         },
         "retention_warned_at": {
           "name": "retention_warned_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "retention_warning_claimed_at": {
+          "name": "retention_warning_claimed_at",
           "type": "integer",
           "primaryKey": false,
           "notNull": false,

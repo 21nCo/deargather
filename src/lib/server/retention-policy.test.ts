@@ -19,6 +19,13 @@ describe('invitation retention', () => {
 		});
 	});
 
+	it('never moves a deadline earlier when it falls in a daylight-saving gap', () => {
+		const content = starterContent({ partner1: 'Avery', partner2: 'Jordan', date: '2026-09-14', region: 'US', timezone: 'America/New_York' });
+		content.events = [{ ...content.events[0], start: '23:30', end: '02:30' }];
+		// 180 days after 02:30 on 15 September is 02:30 on 14 March 2027, which clocks skip in New York.
+		expect(invitationRetention({ content, publishedContent: null })!.rsvpsAt).toBe(Date.parse('2027-03-14T07:30:00Z'));
+	});
+
 	it('preserves the later published deadline and skips data it cannot validate', () => {
 		const content = starterContent({ partner1: 'Asha', partner2: 'Ravi', date: '2027-02-13' });
 		const publishedContent = starterContent({ partner1: 'Asha', partner2: 'Ravi', date: '2027-03-13' });

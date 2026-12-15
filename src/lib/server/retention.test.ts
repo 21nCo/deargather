@@ -207,4 +207,56 @@ describe('retention drill', () => {
 		expect(second).toMatchObject({ invitationsChecked: 1, next: undefined });
 		expect(await t.db.select().from(rsvps).all()).toHaveLength(3);
 	});
+
+	it('keeps an unreadable invitation and carries on with the rest', async () => {
+		const t = await drill();
+		const bad = await t.invitation('2027-02-13', 'Bad');
+		const good = await t.invitation('2027-02-13', 'Good');
+		await t.d1.prepare("UPDATE invitations SET content = '{not json' WHERE id = ?1").bind(bad.id).run();
+		const policy = invitationRetention(good)!;
+		const pass = await t.run(policy.rsvpsAt);
+		expect(pass.invitationsChecked).toBe(2);
+		expect(await countRsvps(t.db, good.id)).toBe(0);
+		expect(await countRsvps(t.db, bad.id)).toBe(1);
+	});
+
+	it('keeps an upload that another invitation links to', async () => {
+		const t = await drill();
+		const owner = await t.invitation('2030-02-13', 'Owner');
+		const other = await t.invitation('2030-02-13', 'Other');
+		const shared = await t.photo(owner.id, 'e', T0);
+		const current = (await t.row(other.id))!;
+		const content = { ...current.content, cover: { ...(current.content.cover ?? {}), src: `https://deargather.test/media/${shared}` } };
+		expect((await saveDraft(t.db, other.id, t.host.userId, { title: current.title, design: current.design, content, saveId: 'link' }, current.updatedAt)).ok).toBe(true);
+		expect((await t.run(T0 + 31 * DAY)).unusedMediaRemoved).toBe(0);
+		expect(t.r2.keys(shared)).toEqual([shared]);
+	});
+
+	it('takes over a warning claim left by a pass that stopped, and never removes on a claim alone', async () => {
+		const t = await drill();
+		const inv = await t.invitation('2027-02-13');
+		const policy = invitationRetention(inv)!;
+		// A pass claimed the warning and stopped before the email went out.
+		await t.db.update(invitations).set({ retentionWarningFor: new Date(policy.invitationAt), retentionWarningClaimedAt: new Date(policy.invitationAt) })
+			.where(eq(invitations.id, inv.id)).run();
+		expect(await t.run(policy.invitationAt + 30 * 60 * 1000)).toMatchObject({ warningsSent: 0, invitationsRemoved: 0 });
+		const takeover = await t.run(policy.invitationAt + 60 * 60 * 1000);
+		expect(takeover).toMatchObject({ warningsSent: 1, invitationsRemoved: 0 });
+		const warned = (await t.row(inv.id))!;
+		expect(warned.retentionWarnedAt!.getTime()).toBe(policy.invitationAt + 60 * 60 * 1000);
+		expect(warned.retentionWarningClaimedAt).toBeNull();
+		expect((await t.run(warned.retentionWarnedAt!.getTime() + 30 * DAY)).invitationsRemoved).toBe(1);
+	});
+
+	it('removes the activity record with the account and never moves a sign-in back', async () => {
+		const t = await drill();
+		const { recordSignIn } = await import('./retention.ts');
+		await recordSignIn(t.db, t.host.userId, new Date(T0 + 2 * DAY));
+		await recordSignIn(t.db, t.host.userId, new Date(T0 + DAY));
+		expect(await t.db.select().from(hostActivity).get()).toMatchObject({ lastSignInAt: new Date(T0 + 2 * DAY) });
+		await t.d1.prepare('DELETE FROM authfn_sessions WHERE user_id = ?1').bind(t.host.userId).run();
+		await t.d1.prepare('DELETE FROM authfn_otp_challenges').run();
+		await t.d1.prepare('DELETE FROM authfn_users WHERE id = ?1').bind(t.host.userId).run();
+		expect(await t.db.select().from(hostActivity).all()).toHaveLength(0);
+	});
 });

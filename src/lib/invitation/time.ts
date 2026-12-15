@@ -43,6 +43,20 @@ export function zonedToUtc(date: string, time: string, timeZone: string): Date {
 	return new Date(utc);
 }
 
+/**
+ * Like zonedToUtc, but never earlier than the local time asked for: a time skipped by a DST change
+ * resolves to just after the gap, and a repeated time to its second occurrence. For deadlines.
+ */
+export function zonedToUtcNotBefore(date: string, time: string, timeZone: string): Date {
+	const [y, m, d] = date.split('-').map(Number);
+	const [hh, mm] = time.split(':').map(Number);
+	const guess = Date.UTC(y, m - 1, d, hh, mm);
+	const day = 24 * 60 * 60 * 1000;
+	const before = guess - tzOffsetMs(new Date(guess - day), timeZone);
+	const after = guess - tzOffsetMs(new Date(guess + day), timeZone);
+	return new Date(Math.max(before, after, zonedToUtc(date, time, timeZone).getTime()));
+}
+
 export function addDays(isoDate: string, days: number): string {
 	const [y, m, d] = isoDate.split('-').map(Number);
 	return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);

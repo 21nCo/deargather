@@ -154,20 +154,20 @@ export async function sendClosedAccountEmail(env: MailEnv, mail: ClosedAccountEm
 export interface RetentionWarningEmail {
 	to: string;
 	invitationTitle: string;
-	/** When the invitation, its replies and photos are removed. */
+	/** When the invitation and its photos are removed (never sooner than 30 days after this email). */
 	removeAt: Date;
-	/** The invitation's dashboard page, where the host can download its data. */
+	/** The host's account page, where they can download their data. */
 	link: string;
 }
 
 export function retentionWarningMessage({ invitationTitle, removeAt, link }: RetentionWarningEmail) {
 	const when = longDate(removeAt);
 	const subject = `“${invitationTitle}” will be removed on ${when}`;
+	const intro = `Your DearGather invitation “${invitationTitle}” and its photos will be removed on ${when} (UTC). We remove invitations a year after their last event.`;
 	const text = [
-		`Your DearGather invitation “${invitationTitle}” will be removed on ${when} (UTC), one year after its last event.`,
-		'Its page, RSVPs and photos will be deleted then.',
+		intro,
 		'',
-		`To keep a copy, download its RSVPs and your account data before then: ${link}`,
+		`To keep a copy, download your data before then: ${link}`,
 		'',
 		'You do not need to do anything else.'
 	].join('\n');
@@ -176,8 +176,8 @@ export function retentionWarningMessage({ invitationTitle, removeAt, link }: Ret
 <table role="presentation" width="100%" style="max-width:480px;background:${HOST_COLOURS.card};border:1px solid ${HOST_COLOURS.line};border-radius:12px" cellpadding="0" cellspacing="0"><tr><td style="padding:32px">
 <p style="margin:0 0 4px;font-size:12px;letter-spacing:3px;text-transform:uppercase;color:${HOST_COLOURS.accent}">DearGather</p>
 <h1 style="margin:0 0 16px;font-size:22px;font-weight:normal">${escapeHtml(subject)}</h1>
-<p style="margin:0 0 16px">Your invitation “${escapeHtml(invitationTitle)}” will be removed on ${escapeHtml(when)} (UTC), one year after its last event. Its page, RSVPs and photos will be deleted then.</p>
-<p style="margin:0 0 24px"><a href="${escapeHtml(link)}" style="display:inline-block;padding:12px 20px;border-radius:999px;background:${HOST_COLOURS.accent};color:${HOST_COLOURS['accent-ink']};text-decoration:none">Download a copy</a></p>
+<p style="margin:0 0 16px">${escapeHtml(intro)}</p>
+<p style="margin:0 0 24px"><a href="${escapeHtml(link)}" style="display:inline-block;padding:12px 20px;border-radius:999px;background:${HOST_COLOURS.accent};color:${HOST_COLOURS['accent-ink']};text-decoration:none">Download your data</a></p>
 <p style="margin:0;font-size:13px;color:${HOST_COLOURS.muted}">You do not need to do anything else.</p>
 </td></tr></table></td></tr></table></body></html>`;
 	return { subject, text, html };

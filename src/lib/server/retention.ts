@@ -74,6 +74,8 @@ export function removalTime(row: Pick<InvitationRow, 'retentionWarningFor' | 're
 	return Math.max(invitationAt, row.retentionWarnedAt.getTime() + RETENTION_POLICY.invitationWarningDays * DAY_MS);
 }
 
+const sameValue = (column: Parameters<typeof eq>[0], value: Date | null) => (value ? eq(column, value) : isNull(column));
+
 /** The same draft and live snapshot that was checked, so a host's edit since then wins. */
 function unchanged(row: InvitationRow) {
 	return and(
@@ -84,45 +86,73 @@ function unchanged(row: InvitationRow) {
 	);
 }
 
+/** A claim this old belongs to a pass that stopped before it could finish sending. */
+const CLAIM_TIMEOUT_MS = 60 * 60 * 1000;
+
 async function warn(deps: RetentionDeps, row: InvitationRow, invitationAt: number, now: Date): Promise<boolean> {
 	const owner = await deps.db.select({ email: users.primaryEmail }).from(users).where(eq(users.id, row.ownerId)).get();
 	if (!owner?.email) return false;
-	// Claim the warning first, so two passes never both send it; release the claim if sending fails.
+	// Another pass is sending it right now.
+	if (row.retentionWarningClaimedAt && row.retentionWarningClaimedAt.getTime() > now.getTime() - CLAIM_TIMEOUT_MS) return false;
+	// Claim it on the row as read, so two passes never both send it. The warning only counts once
+	// the mail provider has accepted it (retention_warned_at, set below with the actual send time).
+	const claimedAt = now;
 	const claimed = await deps.db.update(invitations)
-		.set({ retentionWarningFor: new Date(invitationAt), retentionWarnedAt: now })
+		.set({ retentionWarningFor: new Date(invitationAt), retentionWarnedAt: null, retentionWarningClaimedAt: claimedAt })
 		.where(and(
 			unchanged(row),
-			row.retentionWarningFor ? eq(invitations.retentionWarningFor, row.retentionWarningFor) : isNull(invitations.retentionWarningFor)
+			sameValue(invitations.retentionWarningFor, row.retentionWarningFor),
+			sameValue(invitations.retentionWarnedAt, row.retentionWarnedAt),
+			sameValue(invitations.retentionWarningClaimedAt, row.retentionWarningClaimedAt)
 		))
 		.returning({ id: invitations.id });
 	if (!claimed.length) return false;
-	const removeAt = new Date(Math.max(invitationAt, now.getTime() + RETENTION_POLICY.invitationWarningDays * DAY_MS));
+	const mine = and(eq(invitations.id, row.id), eq(invitations.retentionWarningClaimedAt, claimedAt));
 	try {
 		await sendRetentionWarningEmail(deps.mail, {
 			to: owner.email,
 			invitationTitle: row.title,
-			removeAt,
-			link: `${deps.mail.PUBLIC_ORIGIN}/dashboard/${encodeURIComponent(row.id)}`
+			removeAt: new Date(Math.max(invitationAt, Date.now() + RETENTION_POLICY.invitationWarningDays * DAY_MS)),
+			link: `${deps.mail.PUBLIC_ORIGIN}/dashboard/account`
 		});
-		return true;
 	} catch (error) {
 		await deps.db.update(invitations)
-			.set({ retentionWarningFor: row.retentionWarningFor, retentionWarnedAt: row.retentionWarnedAt })
-			.where(and(eq(invitations.id, row.id), eq(invitations.retentionWarnedAt, now))).run();
+			.set({ retentionWarningFor: row.retentionWarningFor, retentionWarnedAt: row.retentionWarnedAt, retentionWarningClaimedAt: null })
+			.where(mine).run();
 		throw error;
 	}
+	// The notice period starts when the email went out, not when the pass began.
+	await deps.db.update(invitations).set({ retentionWarnedAt: new Date(), retentionWarningClaimedAt: null }).where(mine).run();
+	return true;
 }
 
 /** Remove one invitation whose removal time has come, if nobody changed it since it was read. */
 export async function removeDueInvitation(deps: RetentionDeps, row: InvitationRow, invitationAt: number): Promise<boolean> {
+	if (!row.retentionWarnedAt) return false;
 	const removed = await deps.db.delete(invitations)
-		.where(and(unchanged(row), eq(invitations.retentionWarningFor, new Date(invitationAt))))
+		.where(and(
+			unchanged(row),
+			eq(invitations.retentionWarningFor, new Date(invitationAt)),
+			eq(invitations.retentionWarnedAt, row.retentionWarnedAt)
+		))
 		.returning({ id: invitations.id });
 	if (!removed.length) return false;
 	// RSVPs, guests and publish requests cascade. Files go after the row: if this fails, the orphan
 	// sweep below finishes it on a later pass.
 	await deleteInvitationMedia(deps.bucket, deps.d1, row.id);
 	return true;
+}
+
+/**
+ * Uploads stored under this invitation that a page uses: its own draft or live version, or any
+ * other invitation that links to them (a host can paste a photo's address into another invitation).
+ */
+async function mediaInUse(deps: RetentionDeps, row: InvitationRow) {
+	const pattern = `%/media/inv/${row.id}/%`;
+	const others = await deps.d1.prepare(
+		'SELECT content, published_content FROM invitations WHERE id != ?1 AND (content LIKE ?2 OR published_content LIKE ?2)'
+	).bind(row.id, pattern).all<{ content: string | null; published_content: string | null }>();
+	return referencedMedia(row.content, row.publishedContent, ...others.results.flatMap((o) => [o.content ?? '', o.published_content ?? '']));
 }
 
 /** One bounded retention pass. See the module comment for the rules. */
@@ -135,17 +165,27 @@ export async function runRetention(deps: RetentionDeps, options: RetentionOption
 		closuresFinished: 0, closureFilesRemoved: 0, closuresRemoved: 0, closureLinksRemoved: 0, hasMore: false
 	};
 
+	// Page by id first, then read each row on its own: one row whose stored JSON can't be decoded
+	// (or whose dates can't be computed) is kept and skipped, never stops the pass.
 	const page = options.invitations ?? 200;
-	const rows = await deps.db.select().from(invitations)
-		.where(options.after ? gt(invitations.id, options.after) : undefined)
-		.orderBy(invitations.id).limit(page).all();
-	for (const row of rows) {
+	const ids = (await deps.d1.prepare('SELECT id FROM invitations WHERE id > ?1 ORDER BY id LIMIT ?2')
+		.bind(options.after ?? '', page).all<{ id: string }>()).results.map((r) => r.id);
+	for (const id of ids) {
 		report.invitationsChecked++;
-		const policy = invitationRetention(row);
+		let row: InvitationRow | undefined;
+		let policy: ReturnType<typeof invitationRetention> = null;
+		try {
+			row = await deps.db.select().from(invitations).where(eq(invitations.id, id)).get();
+			policy = row ? invitationRetention(row) : null;
+		} catch (error) {
+			console.error(`retention: invitation ${id} could not be read; kept`, error);
+			continue;
+		}
 		// Content we can't read could hold a later event: keep everything.
-		if (!policy) continue;
+		if (!row || !policy) continue;
 		const nowMs = now.getTime();
-		if (nowMs >= policy.invitationAt || nowMs >= policy.warningAt) {
+		// warningAt is always before invitationAt.
+		if (nowMs >= policy.warningAt) {
 			const at = removalTime(row, policy.invitationAt);
 			if (at === null) {
 				try {
@@ -164,10 +204,10 @@ export async function runRetention(deps: RetentionDeps, options: RetentionOption
 		}
 		report.rsvpsRemoved += await pruneExpiredRsvps(deps.db, row, now);
 		report.unusedMediaRemoved += await reclaimUnusedMedia(
-			deps.bucket, deps.d1, row.id, referencedMedia(row.content, row.publishedContent), nowMs, RETENTION_POLICY.unusedPhotoDays * DAY_MS
+			deps.bucket, deps.d1, row.id, await mediaInUse(deps, row), nowMs, RETENTION_POLICY.unusedPhotoDays * DAY_MS
 		);
 	}
-	report.next = rows.length === page ? rows.at(-1)!.id : undefined;
+	report.next = ids.length === page ? ids.at(-1) : undefined;
 	if (report.next) report.hasMore = true;
 
 	// Files left behind by an interrupted invitation removal (here or from the dashboard).
@@ -187,7 +227,9 @@ export async function runRetention(deps: RetentionDeps, options: RetentionOption
 	if (auth.hasMore) report.hasMore = true;
 
 	// Closures whose final OAuth erasure failed, then expired and abandoned exports.
-	report.closuresFinished = await finishClosures(deps.db, now);
+	const finished = await finishClosures(deps.db, now);
+	report.closuresFinished = finished.finished;
+	if (finished.hasMore) report.hasMore = true;
 	const closures = await purgeClosures(deps, now, limit);
 	report.closureFilesRemoved = closures.files;
 	report.closuresRemoved = closures.closures;
@@ -201,6 +243,7 @@ export async function runRetention(deps: RetentionDeps, options: RetentionOption
 
 /** Record a host's sign-in for the idle-account rule (AuthFn afterSessionIssue hook). */
 export async function recordSignIn(db: Db, userId: string, at = new Date()): Promise<void> {
+	// Never move it back: two sign-ins can finish out of order.
 	await db.insert(hostActivity).values({ userId, lastSignInAt: at })
-		.onConflictDoUpdate({ target: hostActivity.userId, set: { lastSignInAt: at } }).run();
+		.onConflictDoUpdate({ target: hostActivity.userId, set: { lastSignInAt: sql`max(${hostActivity.lastSignInAt}, excluded.last_sign_in_at)` } }).run();
 }

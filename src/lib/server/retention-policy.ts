@@ -1,6 +1,6 @@
 import { and, eq, exists, isNull } from 'drizzle-orm';
 import { invitationContentSchema, type InvitationContent } from '#lib/invitation/schema.ts';
-import { addDays, dateIn, eventEnd, zonedToUtc } from '#lib/invitation/time.ts';
+import { addDays, dateIn, eventEnd, zonedToUtcNotBefore } from '#lib/invitation/time.ts';
 import { invitations, rsvps, type InvitationRow } from './db/app-schema.ts';
 import type { Db } from './db/client.ts';
 
@@ -29,9 +29,9 @@ function deadlines(content: InvitationContent) {
 	}).format(end);
 	const removeDate = anniversary(date, RETENTION_POLICY.invitationYearsAfterLastEvent);
 	return {
-		rsvpsAt: zonedToUtc(addDays(date, RETENTION_POLICY.rsvpDaysAfterLastEvent), time, timezone).getTime(),
-		invitationAt: zonedToUtc(removeDate, time, timezone).getTime(),
-		warningAt: zonedToUtc(addDays(removeDate, -RETENTION_POLICY.invitationWarningDays), time, timezone).getTime()
+		rsvpsAt: zonedToUtcNotBefore(addDays(date, RETENTION_POLICY.rsvpDaysAfterLastEvent), time, timezone).getTime(),
+		invitationAt: zonedToUtcNotBefore(removeDate, time, timezone).getTime(),
+		warningAt: zonedToUtcNotBefore(addDays(removeDate, -RETENTION_POLICY.invitationWarningDays), time, timezone).getTime()
 	};
 }
 
