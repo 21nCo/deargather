@@ -320,10 +320,12 @@ export async function closureFor(db: Db, userId: string) {
 export async function completeClosure(db: Db, userId: string, now = new Date()): Promise<boolean> {
 	await eraseOAuthUserData(oauthStore(db), userId);
 	// A bare retry record (its export already removed at the deadline) has nothing left to keep.
-	const bare = await db.delete(accountClosures).where(and(eq(accountClosures.userId, userId), eq(accountClosures.email, '')))
+	// Never while cleanup holds the closure: it decides at its own final write whether a record stays.
+	const free = or(isNull(accountClosures.leaseUntil), lte(accountClosures.leaseUntil, now));
+	const bare = await db.delete(accountClosures).where(and(eq(accountClosures.userId, userId), eq(accountClosures.email, ''), free))
 		.returning({ id: accountClosures.id });
 	const marked = await db.update(accountClosures).set({ state: 'closed', updatedAt: now })
-		.where(and(eq(accountClosures.userId, userId), eq(accountClosures.state, 'exported')))
+		.where(and(eq(accountClosures.userId, userId), eq(accountClosures.state, 'exported'), free))
 		.returning({ id: accountClosures.id });
 	return bare.length + marked.length > 0;
 }

@@ -104,8 +104,8 @@
 			<p class="mt-2 text-sm text-danger" role="alert">{failure}</p>
 		{:else if unconfirmed}
 			<p class="mt-2 text-sm text-danger" role="alert">
-				We couldn't confirm whether your account was closed. Reload this page: if you're signed out, it was closed, and you can
-				<a class="underline underline-offset-4" href="/closed-account">get your export link here</a>.
+				We couldn't confirm whether your account was closed. Sign in again to check: if your account still exists, you can try
+				again from this page. If it was closed, <a class="underline underline-offset-4" href="/closed-account">get your export link here</a>.
 			</p>
 		{/if}
 		<div class="mt-3">
