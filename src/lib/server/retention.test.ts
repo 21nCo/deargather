@@ -208,6 +208,13 @@ describe('retention drill', () => {
 		expect(await t.db.select().from(rsvps).all()).toHaveLength(3);
 	});
 
+	it('refuses an invalid time before changing anything', async () => {
+		const t = await drill();
+		const inv = await t.invitation('2030-02-13');
+		await expect(runRetention(t.deps, { now: new Date(Number.NaN) })).rejects.toThrow(RangeError);
+		expect(await countRsvps(t.db, inv.id)).toBe(1);
+	});
+
 	it('keeps an unreadable invitation and carries on with the rest', async () => {
 		const t = await drill();
 		const bad = await t.invitation('2027-02-13', 'Bad');

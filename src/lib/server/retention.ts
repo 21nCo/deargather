@@ -173,6 +173,8 @@ async function mediaInUse(deps: RetentionDeps, row: InvitationRow, uploadedBefor
 /** One bounded retention pass. See the module comment for the rules. */
 export async function runRetention(deps: RetentionDeps, options: RetentionOptions = {}): Promise<RetentionReport> {
 	const now = options.now ?? new Date();
+	// Every cutoff below compares against now; an invalid date would make them all pass.
+	if (!Number.isFinite(now.getTime())) throw new RangeError('runRetention needs a valid time');
 	// Batches are sized so a whole pass stays well inside a Worker's 1,000 D1 queries.
 	const limit = options.limit ?? 50;
 	const report: RetentionReport = {

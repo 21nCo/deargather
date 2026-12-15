@@ -54,7 +54,7 @@ export function invitationRetention(invitation: Pick<InvitationRow, 'content' | 
 /** Purge replies only while both snapshots still match the invitation that was checked. */
 export async function pruneExpiredRsvps(db: Db, invitation: InvitationRow, now: Date): Promise<number> {
 	const policy = invitationRetention(invitation);
-	if (!policy || now.getTime() < policy.rsvpsAt) return 0;
+	if (!policy || !Number.isFinite(now.getTime()) || now.getTime() < policy.rsvpsAt) return 0;
 	const sameVersion = db.select({ id: invitations.id }).from(invitations).where(and(
 		eq(invitations.id, invitation.id),
 		eq(invitations.updatedAt, invitation.updatedAt),
