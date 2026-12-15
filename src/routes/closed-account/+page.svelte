@@ -65,8 +65,8 @@
 			<h1 class="mt-4 font-serif text-3xl font-normal">{data.closed ? 'Your account is closed' : 'Download a closed account’s data'}</h1>
 			{#if data.closed}
 				<p class="mt-2">
-					A private copy of your data stays available for 90 days. We're emailing a download link to your account's address. If
-					it doesn't arrive, ask for a new link below.
+					A private copy of your data stays available for 90 days. To download it, use the link in the email we send to your
+					account's address, or ask for a new link below.
 				</p>
 			{:else}
 				<p class="mt-2 text-sm text-muted">

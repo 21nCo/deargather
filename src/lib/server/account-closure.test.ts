@@ -360,9 +360,14 @@ describe('account closure', () => {
 		const alice = await t.host('alice@example.com', 'Asha');
 		expect((await t.closeAccount(alice.session, alice.email)).status).toBe(200);
 		await t.db.update(accountClosures).set({ state: 'exported' }).run();
+		// Cleanup keeps the record while the erasure is still owed, even past the deadline.
+		const deadline = (await t.db.select().from(accountClosures).get())!.expiresAt!;
+		const deps = { db: t.db, bucket: t.r2.bucket };
+		expect(await purgeClosures(deps, deadline)).toMatchObject({ closures: 0 });
 		expect(await finishClosures(t.db)).toEqual({ finished: 1, hasMore: false });
 		expect(await t.db.select().from(accountClosures).get()).toMatchObject({ state: 'closed' });
 		expect(await finishClosures(t.db)).toEqual({ finished: 0, hasMore: false });
+		expect(await purgeClosures(deps, deadline)).toMatchObject({ closures: 1 });
 	});
 
 	it('removes an export that was never completed once it has been abandoned for a week', async () => {

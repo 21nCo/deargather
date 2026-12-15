@@ -1,4 +1,4 @@
-import { and, eq, gt, gte, inArray, isNull, like, lte, notExists, or, type SQL } from 'drizzle-orm';
+import { and, eq, gt, gte, inArray, isNull, like, lte, not, notExists, or, type SQL } from 'drizzle-orm';
 import { eraseOAuthUserData } from '@authfn/oauth-provider';
 import { createR2StorageAdapter, type R2BucketBinding } from '@superfunctions/storage-r2';
 import {
@@ -265,6 +265,7 @@ export async function prepareClosure(
 			closure = await startClosure(db, input.userId, email, now);
 			lease = await takeLease(db, closure.id, now, LEASE_MS);
 			if (!lease) throw new ClosureBusyError();
+			closure = (await findClosure(db, input.userId)) ?? closure;
 		}
 		if (closure.state === 'closed') return closure;
 
@@ -471,9 +472,14 @@ export async function purgeClosures(deps: Pick<ClosureDeps, 'db' | 'bucket'>, no
 	const { db } = deps;
 	const links = await db.delete(accountClosureLinks).where(lte(accountClosureLinks.expiresAt, now))
 		.returning({ tokenHash: accountClosureLinks.tokenHash });
-	const isDue = or(
-		lte(accountClosures.expiresAt, now),
-		and(eq(accountClosures.state, 'exporting'), lte(accountClosures.updatedAt, new Date(now.getTime() - ABANDONED_EXPORT_MS)))
+	const isDue = and(
+		or(
+			lte(accountClosures.expiresAt, now),
+			and(eq(accountClosures.state, 'exporting'), lte(accountClosures.updatedAt, new Date(now.getTime() - ABANDONED_EXPORT_MS)))
+		),
+		// Keep a closure whose account is gone but whose OAuth erasure still has to be retried (finishClosures).
+		// Its files are no longer downloadable after the deadline either way.
+		not(and(eq(accountClosures.state, 'exported'), notExists(db.select({ id: users.id }).from(users).where(eq(users.id, accountClosures.userId))))!)
 	);
 	const due = await db.select({ id: accountClosures.id }).from(accountClosures).where(isDue)
 		.orderBy(accountClosures.expiresAt).limit(50).all();
