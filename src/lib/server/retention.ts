@@ -42,7 +42,7 @@ export interface RetentionDeps {
 
 export interface RetentionOptions {
 	now?: Date;
-	/** Invitations examined in this pass (ordered by id); continue from `next`. */
+	/** Invitations examined in this pass (ordered by id, default 50); continue from `next`. */
 	invitations?: number;
 	after?: string;
 	/** Records removed per kind of auth record, closure file batch, and orphaned media batch. */
@@ -155,14 +155,11 @@ async function mediaInUse(deps: RetentionDeps, row: InvitationRow, uploadedBefor
 		.bind(row.id, uploadedBefore).all<{ key: string }>();
 	const candidates = old.results.map((r) => r.key).filter((key) => !own.has(mediaPath(key)));
 	if (!candidates.length) return own;
-	const used = new Set(own);
-	for (const key of candidates) {
-		const other = await deps.d1.prepare(
-			'SELECT 1 FROM invitations WHERE id != ?1 AND (instr(content, ?2) > 0 OR instr(published_content, ?2) > 0) LIMIT 1'
-		).bind(row.id, mediaPath(key)).first();
-		if (other) used.add(mediaPath(key));
-	}
-	return used;
+	// One lookup for all of them: other invitations that link to anything stored under this one.
+	const others = await deps.d1.prepare(
+		'SELECT content, published_content FROM invitations WHERE id != ?1 AND (instr(content, ?2) > 0 OR instr(published_content, ?2) > 0)'
+	).bind(row.id, `/media/inv/${row.id}/`).all<{ content: string | null; published_content: string | null }>();
+	return referencedMedia(row.content, row.publishedContent, ...others.results.flatMap((o) => [o.content ?? '', o.published_content ?? '']));
 }
 
 /** One bounded retention pass. See the module comment for the rules. */
@@ -177,7 +174,8 @@ export async function runRetention(deps: RetentionDeps, options: RetentionOption
 
 	// Page by id first, then read each row on its own: one row whose stored JSON can't be decoded
 	// (or whose dates can't be computed) is kept and skipped, never stops the pass.
-	const page = options.invitations ?? 200;
+	// About six D1 queries per invitation: 50 keeps a pass well inside a Worker's 1,000-query limit.
+	const page = options.invitations ?? 50;
 	const ids = (await deps.d1.prepare('SELECT id FROM invitations WHERE id > ?1 ORDER BY id LIMIT ?2')
 		.bind(options.after ?? '', page).all<{ id: string }>()).results.map((r) => r.id);
 	for (const id of ids) {

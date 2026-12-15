@@ -21,7 +21,7 @@ count, so the host is warned again for the new one. A pass that first runs
 after a deadline only warns. Removal follows 30 days later.
 
 Each step is safe to repeat and to run beside another pass. A step that stops
-at its limit sets `hasMore`. The invitation scan pages by id and returns
+at its limit sets `hasMore`. The invitation scan pages by id (50 invitations a pass by default, well inside a Worker's 1,000 D1 queries) and returns
 `next` to continue from.
 
 ## Idle accounts
