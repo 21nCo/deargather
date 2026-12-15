@@ -62,6 +62,8 @@ export interface RetentionReport {
 	closureFilesRemoved: number;
 	closuresRemoved: number;
 	closureLinksRemoved: number;
+	/** Steps that failed this pass (logged); the rest of the pass still ran. */
+	failures: string[];
 	/** Continue the invitation scan after this id; undefined when the scan reached the end. */
 	next?: string;
 	/** True when some step stopped at its limit and another pass would do more. */
@@ -180,7 +182,16 @@ export async function runRetention(deps: RetentionDeps, options: RetentionOption
 	const report: RetentionReport = {
 		invitationsChecked: 0, rsvpsRemoved: 0, warningsSent: 0, warningsFailed: 0, invitationsRemoved: 0,
 		unusedMediaRemoved: 0, orphanedMediaInvitations: 0, authRecordsRemoved: 0,
-		closuresFinished: 0, closureFilesRemoved: 0, closuresRemoved: 0, closureLinksRemoved: 0, hasMore: false
+		closuresFinished: 0, closureFilesRemoved: 0, closuresRemoved: 0, closureLinksRemoved: 0, failures: [], hasMore: false
+	};
+	/** Run one step; a failure is logged and recorded, and the rest of the pass carries on. */
+	const step = async (name: string, run: () => Promise<void>) => {
+		try {
+			await run();
+		} catch (error) {
+			report.failures.push(name);
+			console.error(`retention: ${name} failed`, error);
+		}
 	};
 
 	// Page by id first, then read each row on its own: one row whose stored JSON can't be decoded
@@ -204,64 +215,80 @@ export async function runRetention(deps: RetentionDeps, options: RetentionOption
 		if (!row || !policy) continue;
 		const nowMs = now.getTime();
 		// warningAt is always before invitationAt.
+		const current = row;
+		let removed = false;
 		if (nowMs >= policy.warningAt) {
-			const at = removalTime(row, policy.invitationAt);
+			const at = removalTime(current, policy.invitationAt);
 			if (at === null) {
 				try {
-					if (await warn(deps, row, policy.invitationAt, now)) report.warningsSent++;
+					if (await warn(deps, current, policy.invitationAt, now)) report.warningsSent++;
 				} catch (error) {
 					report.warningsFailed++;
-					console.error(`retention: warning for invitation ${row.id} failed`, error);
+					console.error(`retention: warning for invitation ${current.id} failed`, error);
 				}
 				// RSVPs can still be due; the rest waits for the notice period.
 			} else if (nowMs >= at) {
-				if (await removeDueInvitation(deps, row, policy.invitationAt)) {
-					report.invitationsRemoved++;
-					continue;
-				}
+				// If removing its files fails after the row is gone, the orphan sweep finishes it later.
+				await step(`removal of invitation ${current.id}`, async () => {
+					removed = await removeDueInvitation(deps, current, policy.invitationAt);
+					if (removed) report.invitationsRemoved++;
+				});
 			}
 		}
-		report.rsvpsRemoved += await pruneExpiredRsvps(deps.db, row, now);
-		try {
+		if (removed) continue;
+		await step(`reply cleanup of invitation ${current.id}`, async () => {
+			report.rsvpsRemoved += await pruneExpiredRsvps(deps.db, current, now);
+		});
+		// If this fails the files stay; a later pass tries again.
+		await step(`unused uploads of invitation ${current.id}`, async () => {
 			report.unusedMediaRemoved += await reclaimUnusedMedia(
-				deps.bucket, deps.d1, row.id, await mediaInUse(deps, row, nowMs - RETENTION_POLICY.unusedPhotoDays * DAY_MS), nowMs, RETENTION_POLICY.unusedPhotoDays * DAY_MS
+				deps.bucket, deps.d1, current.id, await mediaInUse(deps, current, nowMs - RETENTION_POLICY.unusedPhotoDays * DAY_MS), nowMs, RETENTION_POLICY.unusedPhotoDays * DAY_MS
 			);
-		} catch (error) {
-			// The files stay; a later pass tries again. The rest of the pass carries on.
-			console.error(`retention: unused uploads of invitation ${row.id} not checked`, error);
-		}
+		});
 	}
 	report.next = ids.length === page ? ids.at(-1) : undefined;
 	if (report.next) report.hasMore = true;
 
 	// Files left behind by an interrupted invitation removal (here or from the dashboard).
-	const orphans = await deps.db.selectDistinct({ invitationId: mediaFiles.invitationId }).from(mediaFiles)
-		.where(notExists(deps.db.select({ one: sql`1` }).from(invitations).where(eq(invitations.id, mediaFiles.invitationId))))
-		.limit(Math.min(limit, 20)).all();
-	for (const { invitationId } of orphans) await deleteInvitationMedia(deps.bucket, deps.d1, invitationId);
-	report.orphanedMediaInvitations = orphans.length;
-	if (orphans.length === Math.min(limit, 20)) report.hasMore = true;
-
-	const auth = await deps.auth.pruneExpiredAuthRecords({
-		createdBefore: new Date(now.getTime() - RETENTION_POLICY.authRecordDays * DAY_MS),
-		now,
-		limit: Math.min(limit, 1000)
+	await step('orphaned upload lookup', async () => {
+		const orphans = await deps.db.selectDistinct({ invitationId: mediaFiles.invitationId }).from(mediaFiles)
+			.where(notExists(deps.db.select({ one: sql`1` }).from(invitations).where(eq(invitations.id, mediaFiles.invitationId))))
+			.limit(Math.min(limit, 20)).all();
+		for (const { invitationId } of orphans) {
+			await step(`orphaned uploads of invitation ${invitationId}`, async () => {
+				await deleteInvitationMedia(deps.bucket, deps.d1, invitationId);
+				report.orphanedMediaInvitations++;
+			});
+		}
+		if (orphans.length === Math.min(limit, 20)) report.hasMore = true;
 	});
-	report.authRecordsRemoved = auth.deleted;
-	if (auth.hasMore) report.hasMore = true;
+
+	await step('sign-in record cleanup', async () => {
+		const auth = await deps.auth.pruneExpiredAuthRecords({
+			createdBefore: new Date(now.getTime() - RETENTION_POLICY.authRecordDays * DAY_MS),
+			now,
+			limit: Math.min(limit, 1000)
+		});
+		report.authRecordsRemoved = auth.deleted;
+		if (auth.hasMore) report.hasMore = true;
+	});
 
 	// Closures whose final OAuth erasure failed, then expired and abandoned exports.
-	const finished = await finishClosures(deps.db, now, 10);
-	report.closuresFinished = finished.finished;
-	if (finished.hasMore) report.hasMore = true;
-	const closures = await purgeClosures(deps, now, limit * 2);
-	report.closureFilesRemoved = closures.files;
-	report.closuresRemoved = closures.closures;
-	report.closureLinksRemoved = closures.links;
-	if (closures.hasMore) report.hasMore = true;
+	await step('closure completion', async () => {
+		const finished = await finishClosures(deps.db, now, 10);
+		report.closuresFinished = finished.finished;
+		if (finished.hasMore) report.hasMore = true;
+	});
+	await step('closure cleanup', async () => {
+		const closures = await purgeClosures(deps, now, limit * 2);
+		report.closureFilesRemoved = closures.files;
+		report.closuresRemoved = closures.closures;
+		report.closureLinksRemoved = closures.links;
+		if (closures.hasMore) report.hasMore = true;
+	});
 
 	// Rate-limit windows that ended over a day ago.
-	await sweep(deps.d1, 24 * 60 * 60, now.getTime());
+	await step('rate-limit cleanup', () => sweep(deps.d1, 24 * 60 * 60, now.getTime()));
 	return report;
 }
 

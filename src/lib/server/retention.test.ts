@@ -215,6 +215,25 @@ describe('retention drill', () => {
 		expect(await countRsvps(t.db, inv.id)).toBe(1);
 	});
 
+	it('carries on when one step fails, and finishes the removal on a later pass', async () => {
+		const t = await drill();
+		const due = await t.invitation('2027-02-13', 'Due');
+		const key = await t.photo(due.id, 'f', T0);
+		const current = (await t.row(due.id))!;
+		const content = { ...current.content, cover: { ...(current.content.cover ?? {}), src: `/media/${key}` } };
+		expect((await saveDraft(t.db, due.id, t.host.userId, { title: current.title, design: current.design, content, saveId: 'cover' }, current.updatedAt)).ok).toBe(true);
+		const policy = invitationRetention((await t.row(due.id))!)!;
+		await t.run(policy.warningAt);
+		const warnedAt = (await t.row(due.id))!.retentionWarnedAt!.getTime();
+		t.r2.fail('delete', (k) => k === key);
+		const pass = await t.run(Math.max(policy.invitationAt, warnedAt + 30 * DAY));
+		expect(pass.failures).toEqual([`removal of invitation ${due.id}`]);
+		expect(await t.row(due.id)).toBeUndefined();
+		// The later steps still ran: the orphan sweep in the same pass removed the files left behind.
+		expect(pass.orphanedMediaInvitations).toBe(1);
+		expect(t.r2.keys(key)).toEqual([]);
+	});
+
 	it('keeps an unreadable invitation and carries on with the rest', async () => {
 		const t = await drill();
 		const bad = await t.invitation('2027-02-13', 'Bad');
