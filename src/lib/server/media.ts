@@ -361,7 +361,8 @@ export async function reclaimUnusedMedia(
 	for (let i = 0; i < unused.length; i += 500) {
 		const keys = unused.slice(i, i + 500);
 		await bucket.delete(keys);
-		await db.batch(keys.map((key) => db.prepare('DELETE FROM media_files WHERE key = ?1').bind(key)));
+		// One statement per chunk: a Worker has a limited number of D1 queries per request.
+		await db.prepare('DELETE FROM media_files WHERE key IN (SELECT value FROM json_each(?1))').bind(JSON.stringify(keys)).run();
 	}
 	return unused.length;
 }
