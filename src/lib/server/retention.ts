@@ -1,4 +1,4 @@
-import { and, eq, gt, isNull, notExists, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull, notExists, sql } from 'drizzle-orm';
 import type { AuthFnServer } from 'authfn';
 import { finishClosures, purgeClosures } from './account-closure.ts';
 import { hostActivity, invitations, mediaFiles, type InvitationRow } from './db/app-schema.ts';
@@ -164,13 +164,10 @@ async function mediaInUse(deps: RetentionDeps, row: InvitationRow, uploadedBefor
 	).bind(row.id, `/media/inv/${row.id}/`).all<{ id: string }>();
 	// Linked from more places than we read here: keep every candidate this pass.
 	if (linking.results.length > MAX_LINKING) return new Set([...own, ...candidates.map(mediaPath)]);
-	const used = new Set(own);
-	for (const { id } of linking.results) {
-		const other = await deps.db.select({ content: invitations.content, publishedContent: invitations.publishedContent })
-			.from(invitations).where(eq(invitations.id, id)).get();
-		if (other) for (const path of referencedMedia(other.content, other.publishedContent)) used.add(path);
-	}
-	return used;
+	if (!linking.results.length) return own;
+	const others = await deps.db.select({ content: invitations.content, publishedContent: invitations.publishedContent })
+		.from(invitations).where(inArray(invitations.id, linking.results.map((r) => r.id))).all();
+	return referencedMedia(row.content, row.publishedContent, ...others.flatMap((o) => [o.content, o.publishedContent]));
 }
 
 /** One bounded retention pass. See the module comment for the rules. */
