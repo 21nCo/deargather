@@ -17,6 +17,14 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22.24.0"
+      - name: Install the pinned package manager
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          # Trusted toolchain: installed before any checkout code runs and mounted read-only for the isolated user.
+          version=$(node -p 'require(process.env.GITHUB_WORKSPACE + "/package.json").packageManager' | sed -n 's/^pnpm@\([0-9][0-9.]*\)$/\1/p')
+          test -n "$version"
+          npm install -g "pnpm@$version"
       - name: Verify the shared script and read the command
         id: exact
         shell: bash
@@ -35,6 +43,11 @@ jobs:
           SHARED_SCRIPT: ${{ steps.exact.outputs.script }}
           DIGEST: ${{ steps.exact.outputs.digest }}
           AGENT_CHECK_USER: agent-check
-          AGENT_CHECK_SETUP: '[["node","scripts/brand.mjs"]]'
+          AGENT_CHECK_SETUP: '[["pnpm","install","--frozen-lockfile"],["node","scripts/brand.mjs"]]'
           CHECKOUT_TOKEN: ${{ github.token }}
         run: exec bash "$SHARED_SCRIPT" run
+      - name: Require a remote-check command
+        if: steps.exact.outputs.present != 'true'
+        run: |
+          echo "this workflow requires an automatic remote-check command; select Depot through the runner configuration" >&2
+          exit 1
