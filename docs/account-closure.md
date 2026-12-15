@@ -67,7 +67,7 @@ cleanup has not run yet.
 - copies that never completed and have had no retry for 7 days;
 - expired retrieval links.
 
-Scheduled retention (DGR-11) calls it. Until that job runs, expired copies stay in
+`runRetention` ([retention](retention.md)) calls it. Until that job runs on a schedule, expired copies stay in
 storage, but nobody can download them.
 
 ## What is not in the copy

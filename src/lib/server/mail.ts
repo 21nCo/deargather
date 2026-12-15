@@ -150,3 +150,40 @@ export async function sendClosedAccountEmail(env: MailEnv, mail: ClosedAccountEm
 	const message = closedAccountMessage(mail);
 	await deliver(env, mail.to, message, `subject=${message.subject} link=${mail.link}`);
 }
+
+export interface RetentionWarningEmail {
+	to: string;
+	invitationTitle: string;
+	/** When the invitation, its replies and photos are removed. */
+	removeAt: Date;
+	/** The invitation's dashboard page, where the host can download its data. */
+	link: string;
+}
+
+export function retentionWarningMessage({ invitationTitle, removeAt, link }: RetentionWarningEmail) {
+	const when = longDate(removeAt);
+	const subject = `“${invitationTitle}” will be removed on ${when}`;
+	const text = [
+		`Your DearGather invitation “${invitationTitle}” will be removed on ${when} (UTC), one year after its last event.`,
+		'Its page, RSVPs and photos will be deleted then.',
+		'',
+		`To keep a copy, download its RSVPs and your account data before then: ${link}`,
+		'',
+		'You do not need to do anything else.'
+	].join('\n');
+	const html = `<!doctype html><html><body style="margin:0;background:${HOST_COLOURS.paper};font-family:Georgia,serif;color:${HOST_COLOURS.ink}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:40px 16px">
+<table role="presentation" width="100%" style="max-width:480px;background:${HOST_COLOURS.card};border:1px solid ${HOST_COLOURS.line};border-radius:12px" cellpadding="0" cellspacing="0"><tr><td style="padding:32px">
+<p style="margin:0 0 4px;font-size:12px;letter-spacing:3px;text-transform:uppercase;color:${HOST_COLOURS.accent}">DearGather</p>
+<h1 style="margin:0 0 16px;font-size:22px;font-weight:normal">${escapeHtml(subject)}</h1>
+<p style="margin:0 0 16px">Your invitation “${escapeHtml(invitationTitle)}” will be removed on ${escapeHtml(when)} (UTC), one year after its last event. Its page, RSVPs and photos will be deleted then.</p>
+<p style="margin:0 0 24px"><a href="${escapeHtml(link)}" style="display:inline-block;padding:12px 20px;border-radius:999px;background:${HOST_COLOURS.accent};color:${HOST_COLOURS['accent-ink']};text-decoration:none">Download a copy</a></p>
+<p style="margin:0;font-size:13px;color:${HOST_COLOURS.muted}">You do not need to do anything else.</p>
+</td></tr></table></td></tr></table></body></html>`;
+	return { subject, text, html };
+}
+
+export async function sendRetentionWarningEmail(env: MailEnv, mail: RetentionWarningEmail): Promise<void> {
+	const message = retentionWarningMessage(mail);
+	await deliver(env, mail.to, message, `subject=${message.subject} link=${mail.link}`);
+}
