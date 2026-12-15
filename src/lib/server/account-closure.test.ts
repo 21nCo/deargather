@@ -328,6 +328,33 @@ describe('account closure', () => {
 		expect(await t.db.select().from(invitations).all()).toHaveLength(0);
 	});
 
+	it('copies a reply edited during the copy, even when the number of replies is unchanged', async () => {
+		const t = await setup();
+		const alice = await t.host('alice@example.com', 'Asha');
+		const [first] = alice.invitations;
+		t.r2.beforePut((key) => key.endsWith(`${first.id}/rsvps.csv`), async () => {
+			// The guest edits their reply from the device that sent it (count unchanged, newer timestamp).
+			await t.db.update(rsvps).set({ events: { wedding: 4 }, message: 'Edited', updatedAt: new Date(T0 + 5000) })
+				.where(eq(rsvps.invitationId, first.id)).run();
+		});
+		expect((await t.closeAccount(alice.session, alice.email)).status).toBe(200);
+		const closure = (await t.db.select().from(accountClosures).get())!;
+		const record = JSON.parse(t.r2.text(`closure/${closure.id}/invitations/${first.id}/invitation.json`));
+		expect(record.rsvps).toMatchObject([{ message: 'Edited', events: { wedding: 4 } }]);
+	});
+
+	it('stops an attempt that lost its lease before it removes anything', async () => {
+		const t = await setup();
+		const alice = await t.host('alice@example.com', 'Asha');
+		t.r2.beforePut((key) => key.endsWith('account.json'), async () => {
+			// The lease lapsed and another worker took it.
+			await t.db.update(accountClosures).set({ leaseId: 'test-other-lease', leaseUntil: new Date(T0 + 3_600_000) }).run();
+		});
+		expect((await t.closeAccount(alice.session, alice.email)).ok).toBe(false);
+		expect(await t.db.select().from(invitations).where(eq(invitations.ownerId, alice.session.userId)).all()).toHaveLength(2);
+		expect(await t.db.select().from(users).where(eq(users.id, alice.session.userId)).get()).toBeDefined();
+	});
+
 	it('finishes a closure whose final OAuth erasure did not complete', async () => {
 		const t = await setup();
 		const alice = await t.host('alice@example.com', 'Asha');

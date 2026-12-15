@@ -10,8 +10,10 @@
 
 	// The secret is in the fragment so it never reaches server logs; send it once, in a POST body.
 	onMount(() => {
-		token = decodeURIComponent(location.hash.slice(1));
+		const raw = location.hash.slice(1);
 		history.replaceState(null, '', location.pathname);
+		// Tokens are URL-safe base64; anything else (a cut-off or mangled link) can't be one.
+		token = /^[A-Za-z0-9_-]{43}$/.test(raw) ? raw : '';
 		if (!token) missing = true;
 		else if (!form) queueMicrotask(() => submitter?.requestSubmit());
 	});

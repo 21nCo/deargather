@@ -92,7 +92,8 @@ async function indexFile(db: Db, closureId: string, path: string, key: string, b
  */
 async function putFile(db: Db, storage: StorageAdapter, closureId: string, path: string, contentType: string, body: ReadableStream | string, size?: number) {
 	const key = closurePrefix(closureId) + path;
-	await indexFile(db, closureId, path, key, PENDING);
+	// A rewrite of a completed file keeps it listed: R2 replaces the object only once the upload succeeds.
+	await db.insert(accountClosureFiles).values({ closureId, path, key, bytes: PENDING }).onConflictDoNothing().run();
 	const sink = await storage.openUploadStream!({ key, contentType });
 	let bytes = size ?? 0;
 	if (typeof body === 'string') {
@@ -111,7 +112,8 @@ async function putFile(db: Db, storage: StorageAdapter, closureId: string, path:
 interface Snapshot {
 	row: InvitationRow;
 	replies: number;
-	lastReply: number;
+	/** Sum of the replies' update times: any added, edited or removed reply changes it or the count. */
+	replyStamps: number;
 }
 
 /**
@@ -141,7 +143,7 @@ async function exportInvitation(deps: ClosureDeps, storage: StorageAdapter, clos
 	const parsed = invitationContentSchema.safeParse(row.publishedContent ?? row.content);
 	await putFile(db, storage, closure.id, `${base}rsvps.csv`, 'text/csv; charset=utf-8', rsvpCsv(parsed.success ? parsed.data : row.content, replies));
 	await putFile(db, storage, closure.id, `${base}invitation.json`, 'application/json', JSON.stringify(invitationRecord(row, replies), null, 2));
-	return { row, replies: replies.length, lastReply: Math.max(0, ...replies.map((r) => r.updatedAt.getTime())) };
+	return { row, replies: replies.length, replyStamps: replies.reduce((sum, r) => sum + r.updatedAt.getTime(), 0) };
 }
 
 /**
@@ -155,12 +157,12 @@ async function removeCopiedInvitation(deps: ClosureDeps, snapshot: Snapshot): Pr
 		`DELETE FROM invitations WHERE id = ?1 AND owner_id = ?2 AND updated_at = ?3
 		   AND published_at IS ?4 AND published_version IS ?5
 		   AND (SELECT COUNT(*) FROM rsvps WHERE invitation_id = ?1) = ?6
-		   AND COALESCE((SELECT MAX(updated_at) FROM rsvps WHERE invitation_id = ?1), 0) = ?7
+		   AND COALESCE((SELECT SUM(updated_at) FROM rsvps WHERE invitation_id = ?1), 0) = ?7
 		 RETURNING id`
 	).bind(
 		row.id, row.ownerId, row.updatedAt.getTime(),
 		row.publishedAt?.getTime() ?? null, row.publishedVersion?.getTime() ?? null,
-		snapshot.replies, snapshot.lastReply
+		snapshot.replies, snapshot.replyStamps
 	).first();
 	if (!removed) return false;
 	await deleteInvitationMedia(deps.bucket, deps.d1, row.id);
@@ -200,6 +202,15 @@ async function takeLease(db: Db, closureId: string, now: Date, ms: number, when?
 		.where(and(eq(accountClosures.id, closureId), purge ? or(free, like(accountClosures.leaseId, 'purge:%')) : free, when))
 		.returning({ id: accountClosures.id });
 	return taken.length ? leaseId : undefined;
+}
+
+/** Renew the lease if this attempt still holds it; otherwise stop before writing or deleting anything more. */
+async function keepLease(db: Db, closureId: string, leaseId: string) {
+	const now = new Date();
+	const kept = await db.update(accountClosures).set({ leaseUntil: new Date(now.getTime() + LEASE_MS) })
+		.where(and(eq(accountClosures.id, closureId), eq(accountClosures.leaseId, leaseId), gt(accountClosures.leaseUntil, now)))
+		.returning({ id: accountClosures.id });
+	if (!kept.length) throw new ClosureBusyError();
 }
 
 async function releaseLease(db: Db, closureId: string, leaseId: string) {
@@ -260,6 +271,7 @@ export async function prepareClosure(
 		const snapshots: Snapshot[] = [];
 		for (const row of owned) snapshots.push(await exportInvitation(deps, storage, closure, row));
 
+		await keepLease(db, closure.id, lease);
 		const closedAt = closure.closedAt ?? now;
 		const expiresAt = closure.expiresAt ?? new Date(now.getTime() + EXPORT_DAYS * DAY_MS);
 		await writeManifest(deps, storage, closure, closedAt, expiresAt);
@@ -271,6 +283,7 @@ export async function prepareClosure(
 		}
 
 		for (let snapshot of snapshots) {
+			await keepLease(db, closure.id, lease);
 			// Changed during the copy (a new reply, an edit): copy it again, a few times at most.
 			for (let attempt = 0; !(await removeCopiedInvitation(deps, snapshot)); attempt++) {
 				const current = await db.select().from(invitations).where(eq(invitations.id, snapshot.row.id)).get();
@@ -279,6 +292,7 @@ export async function prepareClosure(
 				snapshot = await exportInvitation(deps, storage, closure, current);
 			}
 		}
+		await keepLease(db, closure.id, lease);
 		// Files of invitations an earlier attempt removed, if removing their files failed then.
 		const manifestIds = await copiedInvitationIds(db, closure.id);
 		for (const id of manifestIds) if (!owned.some((row) => row.id === id)) await deleteInvitationMedia(deps.bucket, deps.d1, id);
