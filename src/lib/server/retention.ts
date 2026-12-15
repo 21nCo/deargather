@@ -7,7 +7,7 @@ import { users } from './db/generated/authfn-schema.ts';
 import { sweep } from './limits.ts';
 import type { MailEnv } from './mail.ts';
 import { sendRetentionWarningEmail } from './mail.ts';
-import { deleteInvitationMedia, reclaimUnusedMedia, referencedMedia } from './media.ts';
+import { deleteInvitationMedia, mediaPath, reclaimUnusedMedia, referencedMedia } from './media.ts';
 import { invitationRetention, pruneExpiredRsvps, RETENTION_POLICY } from './retention-policy.ts';
 
 /*
@@ -147,12 +147,22 @@ export async function removeDueInvitation(deps: RetentionDeps, row: InvitationRo
  * Uploads stored under this invitation that a page uses: its own draft or live version, or any
  * other invitation that links to them (a host can paste a photo's address into another invitation).
  */
-async function mediaInUse(deps: RetentionDeps, row: InvitationRow) {
-	const pattern = `%/media/inv/${row.id}/%`;
-	const others = await deps.d1.prepare(
-		'SELECT content, published_content FROM invitations WHERE id != ?1 AND (content LIKE ?2 OR published_content LIKE ?2)'
-	).bind(row.id, pattern).all<{ content: string | null; published_content: string | null }>();
-	return referencedMedia(row.content, row.publishedContent, ...others.results.flatMap((o) => [o.content ?? '', o.published_content ?? '']));
+async function mediaInUse(deps: RetentionDeps, row: InvitationRow, uploadedBefore: number) {
+	const own = referencedMedia(row.content, row.publishedContent);
+	// Only look at other invitations when there is an old upload this one doesn't use (the search
+	// reads other invitations' content, so it shouldn't run for every invitation).
+	const old = await deps.d1.prepare('SELECT key FROM media_files WHERE invitation_id = ?1 AND created_at <= ?2')
+		.bind(row.id, uploadedBefore).all<{ key: string }>();
+	const candidates = old.results.map((r) => r.key).filter((key) => !own.has(mediaPath(key)));
+	if (!candidates.length) return own;
+	const used = new Set(own);
+	for (const key of candidates) {
+		const other = await deps.d1.prepare(
+			'SELECT 1 FROM invitations WHERE id != ?1 AND (instr(content, ?2) > 0 OR instr(published_content, ?2) > 0) LIMIT 1'
+		).bind(row.id, mediaPath(key)).first();
+		if (other) used.add(mediaPath(key));
+	}
+	return used;
 }
 
 /** One bounded retention pass. See the module comment for the rules. */
@@ -204,7 +214,7 @@ export async function runRetention(deps: RetentionDeps, options: RetentionOption
 		}
 		report.rsvpsRemoved += await pruneExpiredRsvps(deps.db, row, now);
 		report.unusedMediaRemoved += await reclaimUnusedMedia(
-			deps.bucket, deps.d1, row.id, await mediaInUse(deps, row), nowMs, RETENTION_POLICY.unusedPhotoDays * DAY_MS
+			deps.bucket, deps.d1, row.id, await mediaInUse(deps, row, nowMs - RETENTION_POLICY.unusedPhotoDays * DAY_MS), nowMs, RETENTION_POLICY.unusedPhotoDays * DAY_MS
 		);
 	}
 	report.next = ids.length === page ? ids.at(-1) : undefined;

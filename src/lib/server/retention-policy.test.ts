@@ -26,6 +26,13 @@ describe('invitation retention', () => {
 		expect(invitationRetention({ content, publishedContent: null })!.rsvpsAt).toBe(Date.parse('2027-03-14T07:30:00Z'));
 	});
 
+	it('keeps a valid time on the day the clocks change', () => {
+		const content = starterContent({ partner1: 'Avery', partner2: 'Jordan', date: '2026-09-15', region: 'US', timezone: 'America/New_York' });
+		content.events = [{ ...content.events[0], start: '14:00', end: '17:00' }];
+		// 180 days later is 14 March 2027, the day clocks go forward; 17:00 that day exists (EDT).
+		expect(new Date(invitationRetention({ content, publishedContent: null })!.rsvpsAt).toISOString()).toBe('2027-03-14T21:00:00.000Z');
+	});
+
 	it('preserves the later published deadline and skips data it cannot validate', () => {
 		const content = starterContent({ partner1: 'Asha', partner2: 'Ravi', date: '2027-02-13' });
 		const publishedContent = starterContent({ partner1: 'Asha', partner2: 'Ravi', date: '2027-03-13' });
