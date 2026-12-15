@@ -140,8 +140,12 @@ export async function removeDueInvitation(deps: RetentionDeps, row: InvitationRo
 		.returning({ id: invitations.id });
 	if (!removed.length) return false;
 	// RSVPs, guests and publish requests cascade. Files go after the row: if this fails, the orphan
-	// sweep below finishes it on a later pass.
-	await deleteInvitationMedia(deps.bucket, deps.d1, row.id);
+	// sweep finishes it (later in this pass or on the next one); the removal itself has happened.
+	try {
+		await deleteInvitationMedia(deps.bucket, deps.d1, row.id);
+	} catch (error) {
+		console.error(`retention: files of removed invitation ${row.id} left for the orphan sweep`, error);
+	}
 	return true;
 }
 
@@ -198,8 +202,13 @@ export async function runRetention(deps: RetentionDeps, options: RetentionOption
 	// (or whose dates can't be computed) is kept and skipped, never stops the pass.
 	// About six D1 queries per invitation: 50 keeps a pass well inside a Worker's 1,000-query limit.
 	const page = options.invitations ?? 50;
-	const ids = (await deps.d1.prepare('SELECT id FROM invitations WHERE id > ?1 ORDER BY id LIMIT ?2')
-		.bind(options.after ?? '', page).all<{ id: string }>()).results.map((r) => r.id);
+	let ids: string[] = [];
+	let scanned = false;
+	await step('invitation page lookup', async () => {
+		ids = (await deps.d1.prepare('SELECT id FROM invitations WHERE id > ?1 ORDER BY id LIMIT ?2')
+			.bind(options.after ?? '', page).all<{ id: string }>()).results.map((r) => r.id);
+		scanned = true;
+	});
 	for (const id of ids) {
 		report.invitationsChecked++;
 		let row: InvitationRow | undefined;
@@ -246,8 +255,9 @@ export async function runRetention(deps: RetentionDeps, options: RetentionOption
 			);
 		});
 	}
-	report.next = ids.length === page ? ids.at(-1) : undefined;
-	if (report.next) report.hasMore = true;
+	// If the page couldn't be read, continue from the same place next time.
+	report.next = !scanned ? options.after : ids.length === page ? ids.at(-1) : undefined;
+	if (!scanned || report.next) report.hasMore = true;
 
 	// Files left behind by an interrupted invitation removal (here or from the dashboard).
 	await step('orphaned upload lookup', async () => {

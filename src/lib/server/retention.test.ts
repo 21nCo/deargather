@@ -227,7 +227,8 @@ describe('retention drill', () => {
 		const warnedAt = (await t.row(due.id))!.retentionWarnedAt!.getTime();
 		t.r2.fail('delete', (k) => k === key);
 		const pass = await t.run(Math.max(policy.invitationAt, warnedAt + 30 * DAY));
-		expect(pass.failures).toEqual([`removal of invitation ${due.id}`]);
+		// The removal counts (the row is gone); its files are left for the orphan sweep.
+		expect(pass).toMatchObject({ invitationsRemoved: 1, failures: [] });
 		expect(await t.row(due.id)).toBeUndefined();
 		// The later steps still ran: the orphan sweep in the same pass removed the files left behind.
 		expect(pass.orphanedMediaInvitations).toBe(1);
