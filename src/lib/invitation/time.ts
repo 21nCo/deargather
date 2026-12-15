@@ -43,6 +43,34 @@ export function zonedToUtc(date: string, time: string, timeZone: string): Date {
 	return new Date(utc);
 }
 
+/** Wall-clock "YYYY-MM-DD HH:MM" of an instant in `timeZone`. */
+function wallTime(instant: number, timeZone: string): string {
+	const parts = new Intl.DateTimeFormat('en-CA', {
+		timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+	}).formatToParts(new Date(instant));
+	const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+	return `${get('year')}-${get('month')}-${get('day')} ${get('hour')}:${get('minute')}`;
+}
+
+/**
+ * Like zonedToUtc, but never earlier than the local time asked for: a repeated time resolves to its
+ * second occurrence, and a time skipped by a DST change to just after the gap. For deadlines.
+ */
+export function zonedToUtcNotBefore(date: string, time: string, timeZone: string): Date {
+	const [y, m, d] = date.split('-').map(Number);
+	const [hh, mm] = time.split(':').map(Number);
+	const guess = Date.UTC(y, m - 1, d, hh, mm);
+	const day = 24 * 60 * 60 * 1000;
+	const candidates = [
+		guess - tzOffsetMs(new Date(guess - day), timeZone),
+		guess - tzOffsetMs(new Date(guess + day), timeZone),
+		zonedToUtc(date, time, timeZone).getTime()
+	];
+	const wanted = `${date} ${time.slice(0, 5)}`;
+	const exact = candidates.filter((c) => wallTime(c, timeZone) === wanted);
+	return new Date(Math.max(...(exact.length ? exact : candidates)));
+}
+
 export function addDays(isoDate: string, days: number): string {
 	const [y, m, d] = isoDate.split('-').map(Number);
 	return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);

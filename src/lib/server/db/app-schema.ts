@@ -25,6 +25,15 @@ export const invitations = sqliteTable(
 		publishedVersion: integer('published_version', { mode: 'timestamp_ms' }),
 		/** Client-generated id of the save that wrote the current draft (lets the editor recognise its own saves). */
 		lastSaveId: text('last_save_id'),
+		/**
+		 * Retention (src/lib/server/retention.ts): the removal deadline the host was last warned about.
+		 * Removal waits until 30 days after a sent warning for the current deadline.
+		 */
+		retentionWarningFor: integer('retention_warning_for', { mode: 'timestamp_ms' }),
+		/** When the warning email was accepted for sending; null until then. */
+		retentionWarnedAt: integer('retention_warned_at', { mode: 'timestamp_ms' }),
+		/** A pass that is sending the warning; a claim older than an hour can be taken over. */
+		retentionWarningClaimedAt: integer('retention_warning_claimed_at', { mode: 'timestamp_ms' }),
 		createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
 		updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull()
 	},
@@ -178,3 +187,15 @@ export const accountClosureLinks = sqliteTable(
 	},
 	(t) => ({ expiresIdx: index('idx_account_closure_links_expires').on(t.expiresAt) })
 );
+
+/**
+ * When each host last signed in, for the two-year idle-account rule. AuthFn sessions and sign-in
+ * codes are pruned after 30 days, so they can't answer it. Deleting the user (account closure) removes the row.
+ */
+export const hostActivity = sqliteTable('host_activity', {
+	userId: text('user_id')
+		.primaryKey()
+		.notNull()
+		.references(() => users.id, { onDelete: 'cascade' }),
+	lastSignInAt: integer('last_sign_in_at', { mode: 'timestamp_ms' }).notNull()
+});

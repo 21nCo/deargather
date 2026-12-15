@@ -4,6 +4,7 @@ import { authApp } from './auth-app.ts';
 import { getDb } from './db/client.ts';
 import { sendClosedAccountEmail, sendSignInEmail, type MailEnv } from './mail.ts';
 import { closureFor, completeClosure, createRetrievalLink, prepareClosure } from './account-closure.ts';
+import { recordSignIn } from './retention.ts';
 import { oauthProviderRuntime } from './oauth.ts';
 import { safeNext } from '../redirect.ts';
 import { campaignFrom } from '../attribution.ts';
@@ -74,6 +75,14 @@ export function getAuth(env: AuthEnv): AuthFnServer {
 				if (!ctx.request || typeof user.id !== 'string') return;
 				const key = projectKey(env, new URL(ctx.request.url));
 				if (key) waitUntil(captureEvent(key, { event: 'signup_completed', hostId: user.id, from: signupAttribution(user.metadata) }));
+			},
+			// Sign-ins start the two-year idle-account clock again (src/lib/server/retention.ts).
+			// A failed write never fails the sign-in: it is logged, and the next sign-in records it.
+			async afterSessionIssue(_ctx, session) {
+				if (session.type !== 'session' || session.actorType !== 'user') return;
+				await recordSignIn(getDb(env.DB), session.actorId).catch((error) => {
+					console.error('sign-in activity was not recorded', error);
+				});
 			},
 			// Account closure (src/lib/server/account-closure.ts). AuthFn deletes the user, sessions,
 			// sign-in codes and API keys, and the OAuth provider erases MCP connections. First, DearGather

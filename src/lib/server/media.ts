@@ -340,7 +340,7 @@ export function referencedMedia(...contents: unknown[]): Set<string> {
 const RECLAIM_MIN_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
- * Delete files uploaded over a week ago that neither the draft nor the published version uses:
+ * Delete files uploaded over a week ago (or `minAgeMs`; scheduled retention uses 30 days) that neither the draft nor the published version uses:
  * the stored objects first, then their rows by key. Repeating it, or two requests doing it at
  * once, deletes the same keys again and changes nothing else; an interrupted run is completed
  * by the next one. Returns how many files were freed.
@@ -350,17 +350,19 @@ export async function reclaimUnusedMedia(
 	db: D1Database,
 	invitationId: string,
 	inUse: Set<string>,
-	now = Date.now()
+	now = Date.now(),
+	minAgeMs = RECLAIM_MIN_AGE_MS
 ): Promise<number> {
 	const { results } = await db
 		.prepare('SELECT key FROM media_files WHERE invitation_id = ?1 AND created_at <= ?2')
-		.bind(invitationId, now - RECLAIM_MIN_AGE_MS)
+		.bind(invitationId, now - minAgeMs)
 		.all<{ key: string }>();
 	const unused = results.map((r) => r.key).filter((key) => !inUse.has(mediaPath(key)));
 	for (let i = 0; i < unused.length; i += 500) {
 		const keys = unused.slice(i, i + 500);
 		await bucket.delete(keys);
-		await db.batch(keys.map((key) => db.prepare('DELETE FROM media_files WHERE key = ?1').bind(key)));
+		// One statement per chunk: a Worker has a limited number of D1 queries per request.
+		await db.prepare('DELETE FROM media_files WHERE key IN (SELECT value FROM json_each(?1))').bind(JSON.stringify(keys)).run();
 	}
 	return unused.length;
 }
