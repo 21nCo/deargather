@@ -6,7 +6,7 @@
 	import BrandLockup from '#lib/ui/BrandLockup.svelte';
 	import SiteFooter from '#lib/ui/SiteFooter.svelte';
 
-	let { title, children }: { title: string; children: Snippet } = $props();
+	let { title, effective, children }: { title: string; effective: string; children: Snippet } = $props();
 </script>
 
 <svelte:head>
@@ -21,6 +21,7 @@
 
 	<main class="legal-copy mx-auto max-w-2xl pt-[6vh] pb-20">
 		<h1 class="font-serif text-5xl leading-[1.05] font-normal">{title}</h1>
+		<p>Effective {effective}</p>
 		{@render children()}
 	</main>
 

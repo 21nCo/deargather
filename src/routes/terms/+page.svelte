@@ -1,8 +1,9 @@
 <script lang="ts">
+	import { LEGAL_EFFECTIVE_DATE } from '#lib/legal.ts';
 	import LegalPage from '#lib/ui/LegalPage.svelte';
 </script>
 
-<LegalPage title="DearGather terms of service">
+<LegalPage title="DearGather terms of service" effective={LEGAL_EFFECTIVE_DATE}>
 	<p>
 		Phinative Soft Private Limited (CIN U62099TS2025PTC197740) provides DearGather.
 		These terms apply when you use DearGather to host or reply to an invitation.
@@ -11,7 +12,7 @@
 
 	<h2>Using DearGather</h2>
 	<p>
-		Use an email address you control. Keep sign-in codes and agent tokens private, and review what a connected agent can access.
+		You must be 18 or older to host invitations. Use an email address you control. Keep sign-in codes and agent tokens private, and review what a connected agent can access.
 		DearGather is currently free to use.
 	</p>
 	<ul>
@@ -38,7 +39,23 @@
 	<h2>Suspension and availability</h2>
 	<p>
 		We may restrict access or remove content that violates these terms, breaks the law or puts others at risk.
-		Check your invitation and RSVP totals before relying on them for bookings. Mandatory rights under applicable law still apply.
+		Check your invitation and RSVP totals before relying on them for bookings.
+	</p>
+
+	<h2>Liability</h2>
+	<p>
+		Our liability to you in connection with DearGather is limited to the fees you have paid us for it.
+		Mandatory rights under applicable law still apply.
+	</p>
+
+	<h2>Changes to these terms and pricing</h2>
+	<p>
+		We will give at least 30 days’ notice before changes to these terms or to pricing take effect.
+	</p>
+
+	<h2>Governing law</h2>
+	<p>
+		These terms are governed by the laws of India. The courts of Hyderabad, Telangana, India have jurisdiction over disputes about them.
 	</p>
 
 	<h2>Contact</h2>

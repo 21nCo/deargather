@@ -1,8 +1,9 @@
 <script lang="ts">
+	import { LEGAL_EFFECTIVE_DATE } from '#lib/legal.ts';
 	import LegalPage from '#lib/ui/LegalPage.svelte';
 </script>
 
-<LegalPage title="DearGather privacy notice">
+<LegalPage title="DearGather privacy notice" effective={LEGAL_EFFECTIVE_DATE}>
 	<p>
 		Phinative Soft Private Limited operates DearGather. We use host information to run accounts and invitations.
 		When a guest replies, we handle the RSVP on behalf of the host so they can plan their event.
@@ -29,9 +30,10 @@
 		These support the features you use. The landing remembers your choice if you change its colour theme.
 	</p>
 	<p>
-		On the landing pages we count visits with PostHog and use the campaign label in a link, such as <code>from=openai-ads-a</code>,
-		to learn which placements bring people to DearGather. The label passes through sign-in and is saved when a new host signs up.
-		We count account creation and successful invitation publishes using internal IDs and the campaign label, where present.
+		When analytics is turned on, we count visits on the landing pages with PostHog and use the campaign label in a link, such as <code>from=openai-ads-a</code>,
+		to learn which placements bring people to DearGather. The label passes through sign-in.
+		With analytics on, it is saved when a new host signs up, and we also count account creation and successful invitation
+		publishes using internal IDs and the campaign label, where present.
 		Analytics uses no cookies, local storage or session storage. It excludes guest invitation visits, email addresses, names,
 		guest lists, RSVP answers and invitation content. PostHog receives standard connection information when your browser
 		reaches its analytics endpoint. DearGather disables IP-based location enrichment for these events.
@@ -60,6 +62,7 @@
 		<li>Unused uploaded photos are removed after 30 days. They may be cleared sooner to make room when an invitation reaches its storage quota.</li>
 		<li>Host accounts are removed after two years of inactivity.</li>
 		<li>Sign-in code and session records are kept for 30 days.</li>
+		<li>Diagnostic logs and analytics events are kept for up to 90 days.</li>
 	</ul>
 	<p>
 		Cloudflare keeps a rolling 30-day database history for recovery. It may include records deleted from the live database.
@@ -92,14 +95,19 @@
 
 	<h2>Children</h2>
 	<p>
-		DearGather is not directed to children under 13. Hosts may include information about minors in what they supply for an event.
-		We do not knowingly sell or share personal information of anyone under 16 for cross-context behavioral advertising.
+		DearGather is not directed to children under 13, and hosts must be 18 or older. Hosts may include information about minors
+		in what they supply for an event. We do not knowingly sell or share personal information of anyone under 16 for
+		cross-context behavioral advertising. Requests about a minor’s information go to the contact below.
 	</p>
 
 	<h2>Contact and grievances</h2>
 	<p>
-		Email <a href="mailto:contact@21n.org">contact@21n.org</a> or send a letter to Phinative Soft Private Limited,
-		Plot 492, Pent house, Venkata Ramana Colony, JNTU Kukatpally, Tirumalagiri, Hyderabad 500085, Telangana, India.
-		Our Corporate Identity Number is U62099TS2025PTC197740. Report security issues through our <a href="/security">security page</a>.
+		Send privacy requests and complaints, including requests about minors and withdrawals of consent, by email to
+		<a href="mailto:contact@21n.org">contact@21n.org</a>. Sadhana (Marketing &amp; Operations, 21n) answers them,
+		and our founder handles escalations. If you are not satisfied with a response, reply to it and ask for escalation.
+	</p>
+	<p>
+		Phinative Soft Private Limited, Corporate Identity Number U62099TS2025PTC197740, operates DearGather.
+		Report security issues through our <a href="/security">security page</a>.
 	</p>
 </LegalPage>
