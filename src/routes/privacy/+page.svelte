@@ -30,9 +30,10 @@
 		These support the features you use. The landing remembers your choice if you change its colour theme.
 	</p>
 	<p>
-		On the landing pages we count visits with PostHog and use the campaign label in a link, such as <code>from=openai-ads-a</code>,
-		to learn which placements bring people to DearGather. The label passes through sign-in and is saved when a new host signs up.
-		We count account creation and successful invitation publishes using internal IDs and the campaign label, where present.
+		When analytics is turned on, we count visits on the landing pages with PostHog and use the campaign label in a link, such as <code>from=openai-ads-a</code>,
+		to learn which placements bring people to DearGather. The label passes through sign-in.
+		With analytics on, it is saved when a new host signs up, and we also count account creation and successful invitation
+		publishes using internal IDs and the campaign label, where present.
 		Analytics uses no cookies, local storage or session storage. It excludes guest invitation visits, email addresses, names,
 		guest lists, RSVP answers and invitation content. PostHog receives standard connection information when your browser
 		reaches its analytics endpoint. DearGather disables IP-based location enrichment for these events.
