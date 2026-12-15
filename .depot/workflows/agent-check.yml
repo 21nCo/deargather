@@ -21,10 +21,9 @@ jobs:
         shell: bash
         working-directory: ${{ runner.temp }}
         run: |
-          # Trusted toolchain: installed before any checkout code runs and mounted read-only for the isolated user.
-          version=$(node -p 'require(process.env.GITHUB_WORKSPACE + "/package.json").packageManager' | sed -n 's/^pnpm@\([0-9][0-9.]*\)$/\1/p')
-          test -n "$version"
-          npm install -g "pnpm@$version"
+          # Trusted toolchain: pinned here, never read from the checkout, and installed before any checkout code runs.
+          # Keep in step with "packageManager" in package.json.
+          npm install -g pnpm@12.18.0
       - name: Verify the shared script and read the command
         id: exact
         shell: bash
