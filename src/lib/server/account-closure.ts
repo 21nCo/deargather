@@ -13,6 +13,7 @@ import type { Db } from './db/client.ts';
 import { exportedAccount, invitationRecord, matchesOwner } from './host-export.ts';
 import { users } from './db/generated/authfn-schema.ts';
 import { isUniqueViolation } from './invitations.ts';
+import { leftForLater } from './left-for-later.ts';
 import { oauthStore } from './oauth.ts';
 import { contentTypeFor, deleteInvitationMedia } from './media.ts';
 import { listRsvps, rsvpCsv } from './rsvps.ts';
@@ -343,6 +344,8 @@ export async function finishClosures(db: Db, now = new Date(), limit = 50): Prom
 		try {
 			if (await completeClosure(db, userId, now)) finished++;
 		} catch (error) {
+			// Out of queries for this run (the scheduled retention run's limit): stop, a later pass retries.
+			if (leftForLater(error)) throw error;
 			console.error(`account closure: OAuth erasure retry failed for a closed account`, error);
 		}
 	}

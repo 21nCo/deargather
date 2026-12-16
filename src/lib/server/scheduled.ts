@@ -1,7 +1,8 @@
 import { getAuth } from './auth.ts';
 import { getDb } from './db/client.ts';
 import { isReadOnly } from './read-only.ts';
-import { LeftForLaterError, PAGE_LOOKUP_STEP, runRetention, type RetentionDeps, type RetentionReport } from './retention.ts';
+import { LeftForLaterError } from './left-for-later.ts';
+import { PAGE_LOOKUP_STEP, runRetention, type RetentionDeps, type RetentionReport } from './retention.ts';
 
 /*
  * The daily retention run: a Cron Trigger (wrangler.jsonc) calls `scheduled()` in worker/entry.js,

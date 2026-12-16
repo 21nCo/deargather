@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sessions, users } from './db/generated/authfn-schema.ts';
 import { getAuth } from './auth.ts';
-import { invitations } from './db/app-schema.ts';
+import { accountClosures, invitations } from './db/app-schema.ts';
 import { getDb } from './db/client.ts';
 import { createInvitation, publishInvitation } from './invitations.ts';
 import { invitationRetention } from './retention-policy.ts';
@@ -335,7 +335,10 @@ describe('scheduled retention', () => {
 	it('leaves work stopped by the query limit for later instead of counting it as failed, wherever the limit falls', async () => {
 		vi.spyOn(console, 'info').mockImplementation(() => undefined);
 		const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-		/** A database with a sign-in older than 30 days, and an invitation whose removal warning is due. */
+		/**
+		 * A database with a sign-in older than 30 days, an invitation whose removal warning is due, and a
+		 * closed account whose OAuth erasure is still to be retried.
+		 */
 		const seeded = async () => {
 			vi.setSystemTime(T0);
 			const t = await environment();
@@ -343,6 +346,10 @@ describe('scheduled retention', () => {
 			const row = await createInvitation(t.harness.db, host.userId, { partner1: 'Asha', partner2: 'Ravi', date: '2027-02-13' });
 			expect(await publishInvitation(t.harness.db, row.id, host.userId)).toBe(true);
 			const policy = invitationRetention((await t.harness.db.select().from(invitations).where(eq(invitations.id, row.id)).get())!)!;
+			await t.harness.db.insert(accountClosures).values({
+				id: '00000000-0000-4000-8000-000000000001', userId: '00000000-0000-4000-8000-000000000002', email: 'closed@example.com',
+				state: 'exported', closedAt: new Date(T0), expiresAt: new Date(T0 + 90 * DAY), createdAt: new Date(T0), updatedAt: new Date(T0)
+			}).run();
 			vi.setSystemTime(policy.warningAt + DAY);
 			return t;
 		};
@@ -359,12 +366,12 @@ describe('scheduled retention', () => {
 				expect(pass.hasMore).toBe(true);
 			} else {
 				// The whole pass fitted: the warning went out and the old session was removed.
-				expect(pass).toMatchObject({ warningsSent: 1, leftForLater: 0 });
+				expect(pass).toMatchObject({ warningsSent: 1, closuresFinished: 1, leftForLater: 0 });
 				expect(pass.authRecordsRemoved).toBeGreaterThan(0);
 				completed = true;
 			}
 		}
-		// Refused queries are not logged as failed steps or warnings.
-		expect(error.mock.calls.filter(([line]) => /retention: .*(failed|could not be read)/.test(String(line)))).toEqual([]);
+		// Refused queries are not logged as failures.
+		expect(error.mock.calls).toEqual([]);
 	});
 });

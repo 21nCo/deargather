@@ -4,6 +4,7 @@ import { finishClosures, purgeClosures } from './account-closure.ts';
 import { hostActivity, invitations, mediaFiles, type InvitationRow } from './db/app-schema.ts';
 import type { Db } from './db/client.ts';
 import { users } from './db/generated/authfn-schema.ts';
+import { leftForLater } from './left-for-later.ts';
 import { sweep } from './limits.ts';
 import type { MailEnv } from './mail.ts';
 import { sendRetentionWarningEmail } from './mail.ts';
@@ -34,22 +35,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The step that reads a page of invitation ids; when it fails, `next` stays where the pass started. */
 export const PAGE_LOOKUP_STEP = 'invitation page lookup';
-
-/**
- * Thrown by a dependency to stop work without it counting as a failure: the step is left for a later
- * pass (`hasMore`). The scheduled run's D1 query limit uses it (src/lib/server/scheduled.ts).
- */
-export class LeftForLaterError extends Error {
-	override name = 'LeftForLaterError';
-}
-
-/** True when `error`, or an error it wraps (Drizzle and the database adapters keep the original as `cause`), is a LeftForLaterError. */
-export function leftForLater(error: unknown): boolean {
-	for (let e = error, depth = 0; e instanceof Error && depth < 10; e = e.cause, depth++) {
-		if (e instanceof LeftForLaterError) return true;
-	}
-	return false;
-}
 
 export interface RetentionDeps {
 	db: Db;
@@ -83,7 +68,7 @@ export interface RetentionReport {
 	closureLinksRemoved: number;
 	/** Steps that failed this pass (logged); the rest of the pass still ran. */
 	failures: string[];
-	/** Steps and warnings stopped by a LeftForLaterError; a later pass does them. */
+	/** Steps and warnings stopped by a LeftForLaterError (./left-for-later.ts); a later pass does them. */
 	leftForLater: number;
 	/** Continue the invitation scan after this id; undefined when the scan reached the end. */
 	next?: string;
@@ -166,7 +151,7 @@ export async function removeDueInvitation(deps: RetentionDeps, row: InvitationRo
 	try {
 		await deleteInvitationMedia(deps.bucket, deps.d1, row.id);
 	} catch (error) {
-		console.error(`retention: files of removed invitation ${row.id} left for the orphan sweep`, error);
+		if (!leftForLater(error)) console.error(`retention: files of removed invitation ${row.id} left for the orphan sweep`, error);
 	}
 	return true;
 }
