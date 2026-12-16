@@ -23,8 +23,8 @@ import { invitationRetention, pruneExpiredRsvps, RETENTION_POLICY } from './rete
  *   - Closed-account exports: removed at their 90-day deadline (purgeClosures).
  *
  * `runRetention` does one bounded pass. Every step is safe to repeat and to run concurrently with
- * itself: each delete re-checks the condition it acted on. Running it on a schedule is the
- * remaining step (DGR-11); until then it runs only when called.
+ * itself: each delete re-checks the condition it acted on. A daily Cron Trigger runs it
+ * (src/lib/server/scheduled.ts).
  *
  * Idle host accounts (two years without a sign-in) are not removed yet: `host_activity` records
  * sign-ins from this release on, and no account can reach two years idle before December 2028.

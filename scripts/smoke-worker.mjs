@@ -4,8 +4,9 @@
 //
 // Unit tests run the source in Node, so they can't see a Worker that never starts: in December 2026
 // a dependency's top-level await made the bundled module graph wait on itself, and every request
-// was cancelled as hung. This bundles .svelte-kit/cloudflare/_worker.js with wrangler (as a deploy
-// does), applies every migration to a throwaway local D1 and fails when a page takes too long or
+// was cancelled as hung. This bundles worker/entry.js (the entry env.dev and env.production deploy:
+// SvelteKit's .svelte-kit/cloudflare/_worker.js plus the scheduled handler) with wrangler, as a
+// deploy does, applies every migration to a throwaway local D1 and fails when a page takes too long or
 // answers anything but 200. Wrangler runs in this process (its own API manages workerd), it
 // touches no Cloudflare account, and disables telemetry and the optional Request.cf lookup.
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
@@ -18,7 +19,9 @@ process.env.CLOUDFLARE_CF_FETCH_ENABLED = "false";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const config = join(root, "wrangler.jsonc");
-const entry = join(root, ".svelte-kit/cloudflare/_worker.js");
+const built = join(root, ".svelte-kit/cloudflare/_worker.js");
+// The deployed entry (wrangler.jsonc env.dev and env.production `main`), which imports the build.
+const entry = join(root, "worker/entry.js");
 const migrations = join(root, "migrations");
 // Pages that run the hooks, the auth server and the database.
 const PATHS = ["/", "/login", "/closed-account", "/sample-avery-and-jordan", "/robots.txt", "/.well-known/oauth-authorization-server"];
@@ -26,7 +29,7 @@ const REQUEST_TIMEOUT_MS = 15_000;
 const STEP_TIMEOUT_MS = 90_000;
 const STOP_TIMEOUT_MS = 20_000;
 
-if (!existsSync(entry)) {
+if (!existsSync(built)) {
   console.error("No .svelte-kit/cloudflare/_worker.js: run `pnpm build` first.");
   process.exit(1);
 }
