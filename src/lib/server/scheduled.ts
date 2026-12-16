@@ -1,7 +1,7 @@
 import { getAuth } from './auth.ts';
 import { getDb } from './db/client.ts';
 import { isReadOnly } from './read-only.ts';
-import { PAGE_LOOKUP_STEP, runRetention, type RetentionDeps, type RetentionReport } from './retention.ts';
+import { LeftForLaterError, PAGE_LOOKUP_STEP, runRetention, type RetentionDeps, type RetentionReport } from './retention.ts';
 
 /*
  * The daily retention run: a Cron Trigger (wrangler.jsonc) calls `scheduled()` in worker/entry.js,
@@ -31,7 +31,8 @@ export const RUN_LIMITS: RunLimits = { queryLimit: 950, passReserve: 500, maxPas
 /** Counts from every pass of a run. */
 const TOTALS = [
 	'invitationsChecked', 'rsvpsRemoved', 'warningsSent', 'warningsFailed', 'invitationsRemoved', 'unusedMediaRemoved',
-	'orphanedMediaInvitations', 'authRecordsRemoved', 'closuresFinished', 'closureFilesRemoved', 'closuresRemoved', 'closureLinksRemoved'
+	'orphanedMediaInvitations', 'authRecordsRemoved', 'closuresFinished', 'closureFilesRemoved', 'closuresRemoved', 'closureLinksRemoved',
+	'leftForLater'
 ] as const satisfies readonly (keyof RetentionReport)[];
 
 export type RunTotals = Record<(typeof TOTALS)[number], number>;
@@ -47,7 +48,7 @@ export interface RunSummary {
 	hasMore: boolean;
 	/** Where the next run continues the invitation scan; undefined to start from the beginning. */
 	next?: string;
-	/** Steps and warnings that failed, over the passes that ran in full (each is logged by runRetention). */
+	/** Steps and warnings that failed, over every pass (each is logged by runRetention; work the query limit stopped isn't counted). */
 	failures: number;
 	queries: number;
 	ms: number;
@@ -83,16 +84,16 @@ export async function runPasses(deps: RunDeps, start: string | undefined, limits
 		const report = await deps.pass(after);
 		passes++;
 		for (const key of TOTALS) totals[key] += report[key];
+		failures += report.failures.length + report.warningsFailed;
 		const stop = (stoppedBy: RunSummary['stoppedBy'], hasMore: boolean, next: string | undefined): RunSummary => ({
 			passes, stoppedBy, hasMore, next, failures, queries: deps.queries() - startQueries, ms: deps.clock() - startedAt, totals
 		});
 		if (deps.refused()) {
-			// Steps of this pass were cut short (their failures are the refused queries): do its page again next time.
+			// The rest of this pass was left for later (runRetention doesn't count it as failed): do its page again next time.
 			if (passes === 1) throw new Error(`retention: one pass needed more than ${limits.queryLimit} D1 queries`);
 			return stop('query limit', true, after);
 		}
 		heaviest = Math.max(heaviest, deps.queries() - before);
-		failures += report.failures.length + report.warningsFailed;
 		const next = report.hasMore ? report.next : undefined;
 		if (!report.hasMore) return stop('done', false, undefined);
 		// The page lookup failed, so the scan stayed put: the next pass would fail the same way.
@@ -105,8 +106,8 @@ export async function runPasses(deps: RunDeps, start: string | undefined, limits
 	}
 }
 
-/** Thrown, instead of querying D1, once a run has made its allowed number of queries. */
-export class QueryLimitError extends Error {
+/** Thrown, instead of querying D1, once a run has made its allowed number of queries. runRetention leaves that work for later. */
+export class QueryLimitError extends LeftForLaterError {
 	constructor(limit: number) {
 		super(`this run's ${limit} D1 queries are used up; the rest waits for the next run`);
 		this.name = 'QueryLimitError';
@@ -190,12 +191,15 @@ export async function scheduledRetention(env: Env, limits: RunLimits = RUN_LIMIT
 		start,
 		limits
 	);
-	try {
-		if (summary.next) await env.CACHE.put(CURSOR_KEY, summary.next);
-		else await env.CACHE.delete(CURSOR_KEY);
-	} catch (error) {
-		cursorFailed = true;
-		console.error('retention: could not record where this run stopped', error);
+	// After a failed read the stored cursor may still be good: leave it rather than replace it with this run's.
+	if (!cursorFailed) {
+		try {
+			if (summary.next) await env.CACHE.put(CURSOR_KEY, summary.next);
+			else await env.CACHE.delete(CURSOR_KEY);
+		} catch (error) {
+			cursorFailed = true;
+			console.error('retention: could not record where this run stopped', error);
+		}
 	}
 	// Counts and timings only (no invitation id).
 	const counts = JSON.stringify({ ...summary, next: undefined });

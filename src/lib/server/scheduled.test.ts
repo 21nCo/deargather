@@ -1,7 +1,12 @@
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sessions, users } from './db/generated/authfn-schema.ts';
-import type { RetentionReport } from './retention.ts';
+import { getAuth } from './auth.ts';
+import { invitations } from './db/app-schema.ts';
+import { getDb } from './db/client.ts';
+import { createInvitation, publishInvitation } from './invitations.ts';
+import { invitationRetention } from './retention-policy.ts';
+import { runRetention, type RetentionReport } from './retention.ts';
 import { countQueries, CURSOR_KEY, QueryLimitError, runPasses, scheduled, scheduledRetention, type RunDeps, type RunLimits } from './scheduled.ts';
 import { oauthHarness } from './test-oauth.ts';
 import { memoryBucket } from './test-r2.ts';
@@ -36,7 +41,7 @@ function report(fields: Partial<RetentionReport> = {}): RetentionReport {
 	return {
 		invitationsChecked: 0, rsvpsRemoved: 0, warningsSent: 0, warningsFailed: 0, invitationsRemoved: 0, unusedMediaRemoved: 0,
 		orphanedMediaInvitations: 0, authRecordsRemoved: 0, closuresFinished: 0, closureFilesRemoved: 0, closuresRemoved: 0,
-		closureLinksRemoved: 0, failures: [], hasMore: false, ...fields
+		closureLinksRemoved: 0, failures: [], leftForLater: 0, hasMore: false, ...fields
 	};
 }
 
@@ -121,12 +126,12 @@ describe('runPasses', () => {
 		expect(await runPasses(fresh.deps, undefined, LIMITS)).toMatchObject({ passes: 2, stoppedBy: 'done', failures: 1 });
 	});
 
-	it('does a page again next time when the query limit cut its pass short, without counting the refused steps', async () => {
+	it('does a page again next time when the query limit cut its pass short, still counting its real failures', async () => {
 		const { deps } = fakeRun([
 			report({ invitationsChecked: 50, next: 'b', hasMore: true }),
 			report({ invitationsChecked: 50, failures: ['reply cleanup of invitation y'], warningsFailed: 1, next: 'c', hasMore: true })
 		], 10, 0, 2);
-		expect(await runPasses(deps, 'a', LIMITS)).toMatchObject({ passes: 2, stoppedBy: 'query limit', hasMore: true, next: 'b', failures: 0, totals: { invitationsChecked: 100 } });
+		expect(await runPasses(deps, 'a', LIMITS)).toMatchObject({ passes: 2, stoppedBy: 'query limit', hasMore: true, next: 'b', failures: 2, totals: { invitationsChecked: 100 } });
 	});
 
 	it('fails the run when a single pass runs into the query limit', async () => {
@@ -272,10 +277,13 @@ describe('scheduled retention', () => {
 	it('starts from the beginning when the cursor cannot be read, and fails the invocation', async () => {
 		const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 		const t = await environment();
+		t.kv.set(CURSOR_KEY, 'inv-y');
 		(t.env.CACHE as unknown as { get: () => Promise<never> }).get = () => Promise.reject(new Error('kv down'));
-		retention.run.mockResolvedValueOnce(report({ invitationsChecked: 4 }));
-		await expect(scheduledRetention(t.env, LIMITS)).rejects.toThrow('reading or recording the cursor failed');
+		retention.run.mockResolvedValueOnce(report({ invitationsChecked: 50, next: 'inv-b', hasMore: true }));
+		await expect(scheduledRetention(t.env, { ...LIMITS, maxPasses: 1 })).rejects.toThrow('reading or recording the cursor failed');
 		expect((retention.run.mock.calls[0] as [unknown, { after?: string }])[1].after).toBeUndefined();
+		// The stored cursor may still be good, so it is left as it was.
+		expect(t.kv.get(CURSOR_KEY)).toBe('inv-y');
 		expect(error).toHaveBeenCalledWith('retention: could not read where the last run stopped; starting from the first invitation', expect.any(Error));
 	});
 
@@ -322,5 +330,41 @@ describe('scheduled retention', () => {
 		expect(await scheduledRetention(t.env, LIMITS)).toBeUndefined();
 		expect(retention.run).not.toHaveBeenCalled();
 		expect(warn).toHaveBeenCalledWith('retention: skipped, read-only mode is on');
+	});
+
+	it('leaves work stopped by the query limit for later instead of counting it as failed, wherever the limit falls', async () => {
+		vi.spyOn(console, 'info').mockImplementation(() => undefined);
+		const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+		/** A database with a sign-in older than 30 days, and an invitation whose removal warning is due. */
+		const seeded = async () => {
+			vi.setSystemTime(T0);
+			const t = await environment();
+			const host = await t.harness.signIn('host@example.com');
+			const row = await createInvitation(t.harness.db, host.userId, { partner1: 'Asha', partner2: 'Ravi', date: '2027-02-13' });
+			expect(await publishInvitation(t.harness.db, row.id, host.userId)).toBe(true);
+			const policy = invitationRetention((await t.harness.db.select().from(invitations).where(eq(invitations.id, row.id)).get())!)!;
+			vi.setSystemTime(policy.warningAt + DAY);
+			return t;
+		};
+		let completed = false;
+		for (let limit = 0; !completed; limit++) {
+			expect(limit).toBeLessThan(200);
+			const t = await seeded();
+			const counted = countQueries(t.env.DB, limit);
+			const deps = { db: getDb(counted.d1), d1: counted.d1, bucket: t.env.MEDIA, auth: getAuth({ ...t.env, DB: counted.d1 }), mail: t.env };
+			const pass = await runRetention(deps, { now: new Date() });
+			expect({ limit, failures: pass.failures, warningsFailed: pass.warningsFailed }).toEqual({ limit, failures: [], warningsFailed: 0 });
+			if (counted.refused()) {
+				expect(pass.leftForLater).toBeGreaterThan(0);
+				expect(pass.hasMore).toBe(true);
+			} else {
+				// The whole pass fitted: the warning went out and the old session was removed.
+				expect(pass).toMatchObject({ warningsSent: 1, leftForLater: 0 });
+				expect(pass.authRecordsRemoved).toBeGreaterThan(0);
+				completed = true;
+			}
+		}
+		// Refused queries are not logged as failed steps or warnings.
+		expect(error.mock.calls.filter(([line]) => /retention: .*(failed|could not be read)/.test(String(line)))).toEqual([]);
 	});
 });

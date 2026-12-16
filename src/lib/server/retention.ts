@@ -35,6 +35,22 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** The step that reads a page of invitation ids; when it fails, `next` stays where the pass started. */
 export const PAGE_LOOKUP_STEP = 'invitation page lookup';
 
+/**
+ * Thrown by a dependency to stop work without it counting as a failure: the step is left for a later
+ * pass (`hasMore`). The scheduled run's D1 query limit uses it (src/lib/server/scheduled.ts).
+ */
+export class LeftForLaterError extends Error {
+	override name = 'LeftForLaterError';
+}
+
+/** True when `error`, or an error it wraps (Drizzle and the database adapters keep the original as `cause`), is a LeftForLaterError. */
+export function leftForLater(error: unknown): boolean {
+	for (let e = error, depth = 0; e instanceof Error && depth < 10; e = e.cause, depth++) {
+		if (e instanceof LeftForLaterError) return true;
+	}
+	return false;
+}
+
 export interface RetentionDeps {
 	db: Db;
 	d1: D1Database;
@@ -67,6 +83,8 @@ export interface RetentionReport {
 	closureLinksRemoved: number;
 	/** Steps that failed this pass (logged); the rest of the pass still ran. */
 	failures: string[];
+	/** Steps and warnings stopped by a LeftForLaterError; a later pass does them. */
+	leftForLater: number;
 	/** Continue the invitation scan after this id; undefined when the scan reached the end. */
 	next?: string;
 	/** True when some step stopped at its limit and another pass would do more. */
@@ -190,13 +208,21 @@ export async function runRetention(deps: RetentionDeps, options: RetentionOption
 	const report: RetentionReport = {
 		invitationsChecked: 0, rsvpsRemoved: 0, warningsSent: 0, warningsFailed: 0, invitationsRemoved: 0,
 		unusedMediaRemoved: 0, orphanedMediaInvitations: 0, authRecordsRemoved: 0,
-		closuresFinished: 0, closureFilesRemoved: 0, closuresRemoved: 0, closureLinksRemoved: 0, failures: [], hasMore: false
+		closuresFinished: 0, closureFilesRemoved: 0, closuresRemoved: 0, closureLinksRemoved: 0, failures: [], leftForLater: 0, hasMore: false
+	};
+	/** Work stopped by a LeftForLaterError: not a failure, and another pass does it. */
+	const later = (error: unknown) => {
+		if (!leftForLater(error)) return false;
+		report.leftForLater++;
+		report.hasMore = true;
+		return true;
 	};
 	/** Run one step; a failure is logged and recorded, and the rest of the pass carries on. */
 	const step = async (name: string, run: () => Promise<void>) => {
 		try {
 			await run();
 		} catch (error) {
+			if (later(error)) return;
 			report.failures.push(name);
 			console.error(`retention: ${name} failed`, error);
 		}
@@ -221,7 +247,7 @@ export async function runRetention(deps: RetentionDeps, options: RetentionOption
 			row = await deps.db.select().from(invitations).where(eq(invitations.id, id)).get();
 			policy = row ? invitationRetention(row) : null;
 		} catch (error) {
-			console.error(`retention: invitation ${id} could not be read; kept`, error);
+			if (!later(error)) console.error(`retention: invitation ${id} could not be read; kept`, error);
 			continue;
 		}
 		// Content we can't read could hold a later event: keep everything.
@@ -236,8 +262,10 @@ export async function runRetention(deps: RetentionDeps, options: RetentionOption
 				try {
 					if (await warn(deps, current, policy.invitationAt, now)) report.warningsSent++;
 				} catch (error) {
-					report.warningsFailed++;
-					console.error(`retention: warning for invitation ${current.id} failed`, error);
+					if (!later(error)) {
+						report.warningsFailed++;
+						console.error(`retention: warning for invitation ${current.id} failed`, error);
+					}
 				}
 				// RSVPs can still be due; the rest waits for the notice period.
 			} else if (nowMs >= at) {

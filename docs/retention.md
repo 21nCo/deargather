@@ -46,8 +46,9 @@ A run calls `runRetention` with the current time, pass after pass, following
 counts its queries and allows itself 950. It starts no new pass after 10
 passes, after 5 minutes, or once another pass might not fit (it keeps 500
 queries, or the heaviest pass so far if that is more, in hand). Past 950 it
-refuses further queries; a pass cut short that way has its page of
-invitations done again by the next run (every step is safe to repeat).
+refuses further queries. `runRetention` counts work stopped that way as left
+for later (`leftForLater`, `hasMore`), not as failed, and the next run does
+that pass's page of invitations again (every step is safe to repeat).
 Whatever is left waits for the next day: the invitation id to continue after
 is kept in the `CACHE` KV namespace under `retention:next-invitation`. A run
 that fails, in which any step or warning fails, or that can't read or record
