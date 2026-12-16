@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sessions, users } from './db/generated/authfn-schema.ts';
 import type { RetentionReport } from './retention.ts';
-import { countQueries, CURSOR_KEY, runPasses, scheduled, scheduledRetention, type RunDeps, type RunLimits } from './scheduled.ts';
+import { countQueries, CURSOR_KEY, QueryLimitError, runPasses, scheduled, scheduledRetention, type RunDeps, type RunLimits } from './scheduled.ts';
 import { oauthHarness } from './test-oauth.ts';
 import { memoryBucket } from './test-r2.ts';
 
@@ -40,21 +40,27 @@ function report(fields: Partial<RetentionReport> = {}): RetentionReport {
 	};
 }
 
-/** Passes that return `reports` in order, each costing `cost` queries and `ms` milliseconds. */
-function fakeRun(reports: RetentionReport[], cost = 10, ms = 0) {
+/**
+ * Passes that return `reports` in order, each costing `cost` queries and `ms` milliseconds. Pass
+ * number `refuseOn` runs into the query limit.
+ */
+function fakeRun(reports: RetentionReport[], cost = 10, ms = 0, refuseOn = 0) {
 	let queries = 0;
 	let now = 0;
+	let refused = false;
 	const afters: (string | undefined)[] = [];
 	const deps: RunDeps = {
 		pass: async (after) => {
 			afters.push(after);
 			queries += cost;
 			now += ms;
+			if (afters.length === refuseOn) refused = true;
 			const next = reports.shift();
 			if (!next) throw new Error('no more passes expected');
 			return next;
 		},
 		queries: () => queries,
+		refused: () => refused,
 		clock: () => now
 	};
 	return { deps, afters };
@@ -107,13 +113,29 @@ describe('runPasses', () => {
 		expect(await runPasses(deps, 'a', LIMITS)).toMatchObject({ passes: 1, stoppedBy: 'no progress', failures: 1, hasMore: true, next: 'a' });
 	});
 
-	it('keeps going past a failed step when the scan moved on', async () => {
-		const { deps } = fakeRun([report({ failures: ['removal of invitation x'], next: 'b', hasMore: true }), report()]);
-		expect(await runPasses(deps, 'a', LIMITS)).toMatchObject({ passes: 2, stoppedBy: 'done', failures: 1 });
+	it('keeps going past other failed steps and counts failed warnings as failures', async () => {
+		const { deps } = fakeRun([report({ failures: ['removal of invitation x'], warningsFailed: 1, next: 'b', hasMore: true }), report()]);
+		expect(await runPasses(deps, 'a', LIMITS)).toMatchObject({ passes: 2, stoppedBy: 'done', failures: 2 });
+		// A scan that started from the beginning and reached the end, with another step still behind.
+		const fresh = fakeRun([report({ failures: ['rate-limit cleanup'], hasMore: true }), report()]);
+		expect(await runPasses(fresh.deps, undefined, LIMITS)).toMatchObject({ passes: 2, stoppedBy: 'done', failures: 1 });
+	});
+
+	it('does a page again next time when the query limit cut its pass short, without counting the refused steps', async () => {
+		const { deps } = fakeRun([
+			report({ invitationsChecked: 50, next: 'b', hasMore: true }),
+			report({ invitationsChecked: 50, failures: ['reply cleanup of invitation y'], warningsFailed: 1, next: 'c', hasMore: true })
+		], 10, 0, 2);
+		expect(await runPasses(deps, 'a', LIMITS)).toMatchObject({ passes: 2, stoppedBy: 'query limit', hasMore: true, next: 'b', failures: 0, totals: { invitationsChecked: 100 } });
+	});
+
+	it('fails the run when a single pass runs into the query limit', async () => {
+		const { deps } = fakeRun([report({ next: 'b', hasMore: true })], 10, 0, 1);
+		await expect(runPasses(deps, undefined, LIMITS)).rejects.toThrow('one pass needed more than 1000 D1 queries');
 	});
 
 	it('ends the run when a pass throws', async () => {
-		const deps: RunDeps = { pass: () => Promise.reject(new Error('boom')), queries: () => 0, clock: () => 0 };
+		const deps: RunDeps = { pass: () => Promise.reject(new Error('boom')), queries: () => 0, refused: () => false, clock: () => 0 };
 		await expect(runPasses(deps, undefined, LIMITS)).rejects.toThrow('boom');
 	});
 });
@@ -153,6 +175,20 @@ describe('countQueries', () => {
 		expect(calls.at(-1)).toBe('first A [1]');
 		await counted.d1.exec('PRAGMA');
 		expect(counted.count()).toBe(6);
+		expect(counted.refused()).toBe(false);
+	});
+
+	it('refuses queries past its limit without sending them', async () => {
+		let sent = 0;
+		const statement = { bind: () => statement, first: async () => (sent++, null), run: async () => (sent++, {}), all: async () => (sent++, {}), raw: async () => (sent++, []) };
+		const d1 = { prepare: () => statement, batch: async () => (sent++, []), exec: async () => (sent++, {}) } as unknown as D1Database;
+		const counted = countQueries(d1, 2);
+		await counted.d1.prepare('A').run();
+		await counted.d1.batch([counted.d1.prepare('B')]);
+		await expect(counted.d1.prepare('C').bind(1).all()).rejects.toBeInstanceOf(QueryLimitError);
+		await expect(counted.d1.batch([])).rejects.toThrow('2 D1 queries are used up');
+		await expect(counted.d1.exec('D')).rejects.toBeInstanceOf(QueryLimitError);
+		expect({ sent, count: counted.count(), refused: counted.refused() }).toEqual({ sent: 2, count: 2, refused: true });
 	});
 });
 
@@ -233,15 +269,30 @@ describe('scheduled retention', () => {
 		expect(t.kv.has(CURSOR_KEY)).toBe(false);
 	});
 
-	it('starts from the beginning when the cursor cannot be read', async () => {
+	it('starts from the beginning when the cursor cannot be read, and fails the invocation', async () => {
 		const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-		vi.spyOn(console, 'info').mockImplementation(() => undefined);
 		const t = await environment();
 		(t.env.CACHE as unknown as { get: () => Promise<never> }).get = () => Promise.reject(new Error('kv down'));
-		retention.run.mockResolvedValueOnce(report());
-		await scheduledRetention(t.env, LIMITS);
+		retention.run.mockResolvedValueOnce(report({ invitationsChecked: 4 }));
+		await expect(scheduledRetention(t.env, LIMITS)).rejects.toThrow('reading or recording the cursor failed');
 		expect((retention.run.mock.calls[0] as [unknown, { after?: string }])[1].after).toBeUndefined();
-		expect(error).toHaveBeenCalledWith('retention: could not read where the last run stopped', expect.any(Error));
+		expect(error).toHaveBeenCalledWith('retention: could not read where the last run stopped; starting from the first invitation', expect.any(Error));
+	});
+
+	it('fails the invocation when it cannot record where it stopped', async () => {
+		const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+		const t = await environment();
+		(t.env.CACHE as unknown as { put: () => Promise<never> }).put = () => Promise.reject(new Error('kv down'));
+		retention.run.mockResolvedValueOnce(report({ next: 'inv-q', hasMore: true }));
+		await expect(scheduledRetention(t.env, { ...LIMITS, maxPasses: 1 })).rejects.toThrow('reading or recording the cursor failed');
+		expect(error).toHaveBeenCalledWith('retention: could not record where this run stopped', expect.any(Error));
+	});
+
+	it('refuses D1 queries past the run limit, through the database and AuthFn clients alike', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => undefined);
+		const t = await environment();
+		// The real pass makes more than three queries.
+		await expect(scheduledRetention(t.env, { ...LIMITS, queryLimit: 3 })).rejects.toThrow('one pass needed more than 3 D1 queries');
 	});
 
 	it('fails the invocation, without a retry, when the run throws', async () => {
@@ -258,10 +309,10 @@ describe('scheduled retention', () => {
 		const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 		const t = await environment();
 		retention.run.mockResolvedValueOnce(report({ failures: ['closure cleanup'], warningsFailed: 1, next: 'inv-z', hasMore: true }));
-		await expect(scheduledRetention(t.env, { ...LIMITS, maxPasses: 1 })).rejects.toThrow('retention: 1 steps and 1 warnings failed');
+		await expect(scheduledRetention(t.env, { ...LIMITS, maxPasses: 1 })).rejects.toThrow('retention: 2 steps or warnings failed');
 		expect(t.kv.get(CURSOR_KEY)).toBe('inv-z');
 		const summary = error.mock.calls.find(([line]) => line === 'retention: run finished with failures');
-		expect(JSON.parse(String(summary![1]))).toMatchObject({ failures: 1, totals: { warningsFailed: 1 } });
+		expect(JSON.parse(String(summary![1]))).toMatchObject({ failures: 2, totals: { warningsFailed: 1 } });
 		expect(String(summary![1])).not.toContain('inv-z');
 	});
 

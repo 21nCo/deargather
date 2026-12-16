@@ -32,6 +32,9 @@ import { invitationRetention, pruneExpiredRsvps, RETENTION_POLICY } from './rete
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** The step that reads a page of invitation ids; when it fails, `next` stays where the pass started. */
+export const PAGE_LOOKUP_STEP = 'invitation page lookup';
+
 export interface RetentionDeps {
 	db: Db;
 	d1: D1Database;
@@ -205,7 +208,7 @@ export async function runRetention(deps: RetentionDeps, options: RetentionOption
 	const page = options.invitations ?? 50;
 	let ids: string[] = [];
 	let scanned = false;
-	await step('invitation page lookup', async () => {
+	await step(PAGE_LOOKUP_STEP, async () => {
 		ids = (await deps.d1.prepare('SELECT id FROM invitations WHERE id > ?1 ORDER BY id LIMIT ?2')
 			.bind(options.after ?? '', page).all<{ id: string }>()).results.map((r) => r.id);
 		scanned = true;
