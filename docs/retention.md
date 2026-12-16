@@ -53,7 +53,8 @@ Whatever is left waits for the next day: the invitation id to continue after
 is kept in the `CACHE` KV namespace under `retention:next-invitation`. A run
 that fails, in which any step or warning fails, or that can't read or record
 that id logs an error and fails the invocation. The run's summary line carries
-counts and timings only. Nothing runs while `READ_ONLY` is on.
+counts and timings only. Nothing runs while `READ_ONLY` is on. The run needs
+the Workers Paid plan: Workers Free allows 50 D1 queries per invocation.
 
 This timer is temporary (DGR-59). FlowFn's bounded Worker job drain on D1
 (FLOW-10, FLOW-14) will run this work once it is released, and DGR-60 then
