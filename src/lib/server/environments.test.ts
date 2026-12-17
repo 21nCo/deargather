@@ -6,6 +6,8 @@ const PRODUCTION_ACCOUNT = '1befb9044360e6ea040ea5038f8ddb5a'; // 21n
 interface WorkerEnv {
 	name: string;
 	account_id: string;
+	main?: string;
+	triggers?: { crons: string[] };
 	routes?: { pattern: string; custom_domain?: boolean }[];
 	vars: Record<string, string>;
 	d1_databases: { binding: string; database_name: string; database_id: string }[];
@@ -109,6 +111,17 @@ describe('deploy environments', () => {
 		const sender = /<([^>]+)>/.exec(prod.vars.MAIL_FROM)?.[1];
 		expect(prod.send_email?.[0].allowed_sender_addresses).toEqual([sender]);
 		expect(prod.routes?.map((r) => r.pattern).sort()).toEqual(['deargather.co', 'www.deargather.co']);
+	});
+
+	it('deploys dev and production with the scheduled entry and the same daily retention run', async () => {
+		const config = await wranglerConfig();
+		// The adapter writes its build to the top-level `main`; the deployed entry wraps it.
+		expect(config.main).toBe('.svelte-kit/cloudflare/_worker.js');
+		for (const env of [config.env.dev, config.env.production]) {
+			expect(env.main).toBe('worker/entry.js');
+			// Once a day, off the hour (UTC).
+			expect(env.triggers).toEqual({ crons: ['17 3 * * *'] });
+		}
 	});
 
 	it('keeps dev on deargather.21n.dev only, never a production host', async () => {

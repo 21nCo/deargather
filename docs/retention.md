@@ -36,7 +36,30 @@ built yet.
 
 ## Running it
 
-Nothing calls `runRetention` on a schedule yet. The scheduled trigger is the
-remaining step of DGR-11 and waits for FlowFn's bounded Worker job drain on
-D1 (FLOW-14). Until then the rules above run only when called. The drill in
+A Cron Trigger runs retention once a day at 03:17 UTC on the `dev` and
+`production` environments (`triggers` in `wrangler.jsonc`). Their Worker entry,
+`worker/entry.js`, is SvelteKit's built handler plus `scheduled()`
+(`src/lib/server/scheduled.ts`).
+
+A run calls `runRetention` with the current time, pass after pass, following
+`next` while `hasMore`. A Worker invocation may make 1,000 D1 queries; a run
+counts its queries and allows itself 950. It starts no new pass after 10
+passes, after 5 minutes, or once another pass might not fit (it keeps 500
+queries, or the heaviest pass so far if that is more, in hand). Past 950 it
+refuses further queries. `runRetention` counts work stopped that way as left
+for later (`leftForLater`, `hasMore`), not as failed, and the next run does
+that pass's page of invitations again (every step is safe to repeat).
+Whatever is left waits for the next day: the invitation id to continue after
+is kept in the `CACHE` KV namespace under `retention:next-invitation`. A run
+that fails, in which any step or warning fails, or that can't read or record
+that id logs an error and fails the invocation. The run's summary line carries
+counts and timings only. Nothing runs while `READ_ONLY` is on. The run needs
+the Workers Paid plan: Workers Free allows 50 D1 queries per invocation.
+
+This timer is temporary (DGR-59). FlowFn's bounded Worker job drain on D1
+(FLOW-10, FLOW-14) will run this work once it is released, and DGR-60 then
+replaces the timer.
+
+To run it once against dev's data, build, start `wrangler dev --remote --env dev
+--test-scheduled` and request `/__scheduled`. The drill in
 `src/lib/server/retention.test.ts` runs every boundary on synthetic data.

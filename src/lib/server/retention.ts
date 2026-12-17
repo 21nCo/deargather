@@ -4,6 +4,7 @@ import { finishClosures, purgeClosures } from './account-closure.ts';
 import { hostActivity, invitations, mediaFiles, type InvitationRow } from './db/app-schema.ts';
 import type { Db } from './db/client.ts';
 import { users } from './db/generated/authfn-schema.ts';
+import { leftForLater } from './left-for-later.ts';
 import { sweep } from './limits.ts';
 import type { MailEnv } from './mail.ts';
 import { sendRetentionWarningEmail } from './mail.ts';
@@ -23,14 +24,17 @@ import { invitationRetention, pruneExpiredRsvps, RETENTION_POLICY } from './rete
  *   - Closed-account exports: removed at their 90-day deadline (purgeClosures).
  *
  * `runRetention` does one bounded pass. Every step is safe to repeat and to run concurrently with
- * itself: each delete re-checks the condition it acted on. Running it on a schedule is the
- * remaining step (DGR-11); until then it runs only when called.
+ * itself: each delete re-checks the condition it acted on. A daily Cron Trigger runs it
+ * (src/lib/server/scheduled.ts).
  *
  * Idle host accounts (two years without a sign-in) are not removed yet: `host_activity` records
  * sign-ins from this release on, and no account can reach two years idle before December 2028.
  */
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The step that reads a page of invitation ids; when it fails, `next` stays where the pass started. */
+export const PAGE_LOOKUP_STEP = 'invitation page lookup';
 
 export interface RetentionDeps {
 	db: Db;
@@ -64,6 +68,8 @@ export interface RetentionReport {
 	closureLinksRemoved: number;
 	/** Steps that failed this pass (logged); the rest of the pass still ran. */
 	failures: string[];
+	/** Steps and warnings stopped by a LeftForLaterError (./left-for-later.ts); a later pass does them. */
+	leftForLater: number;
 	/** Continue the invitation scan after this id; undefined when the scan reached the end. */
 	next?: string;
 	/** True when some step stopped at its limit and another pass would do more. */
@@ -145,7 +151,7 @@ export async function removeDueInvitation(deps: RetentionDeps, row: InvitationRo
 	try {
 		await deleteInvitationMedia(deps.bucket, deps.d1, row.id);
 	} catch (error) {
-		console.error(`retention: files of removed invitation ${row.id} left for the orphan sweep`, error);
+		if (!leftForLater(error)) console.error(`retention: files of removed invitation ${row.id} left for the orphan sweep`, error);
 	}
 	return true;
 }
@@ -187,13 +193,21 @@ export async function runRetention(deps: RetentionDeps, options: RetentionOption
 	const report: RetentionReport = {
 		invitationsChecked: 0, rsvpsRemoved: 0, warningsSent: 0, warningsFailed: 0, invitationsRemoved: 0,
 		unusedMediaRemoved: 0, orphanedMediaInvitations: 0, authRecordsRemoved: 0,
-		closuresFinished: 0, closureFilesRemoved: 0, closuresRemoved: 0, closureLinksRemoved: 0, failures: [], hasMore: false
+		closuresFinished: 0, closureFilesRemoved: 0, closuresRemoved: 0, closureLinksRemoved: 0, failures: [], leftForLater: 0, hasMore: false
+	};
+	/** Work stopped by a LeftForLaterError: not a failure, and another pass does it. */
+	const later = (error: unknown) => {
+		if (!leftForLater(error)) return false;
+		report.leftForLater++;
+		report.hasMore = true;
+		return true;
 	};
 	/** Run one step; a failure is logged and recorded, and the rest of the pass carries on. */
 	const step = async (name: string, run: () => Promise<void>) => {
 		try {
 			await run();
 		} catch (error) {
+			if (later(error)) return;
 			report.failures.push(name);
 			console.error(`retention: ${name} failed`, error);
 		}
@@ -205,7 +219,7 @@ export async function runRetention(deps: RetentionDeps, options: RetentionOption
 	const page = options.invitations ?? 50;
 	let ids: string[] = [];
 	let scanned = false;
-	await step('invitation page lookup', async () => {
+	await step(PAGE_LOOKUP_STEP, async () => {
 		ids = (await deps.d1.prepare('SELECT id FROM invitations WHERE id > ?1 ORDER BY id LIMIT ?2')
 			.bind(options.after ?? '', page).all<{ id: string }>()).results.map((r) => r.id);
 		scanned = true;
@@ -218,7 +232,7 @@ export async function runRetention(deps: RetentionDeps, options: RetentionOption
 			row = await deps.db.select().from(invitations).where(eq(invitations.id, id)).get();
 			policy = row ? invitationRetention(row) : null;
 		} catch (error) {
-			console.error(`retention: invitation ${id} could not be read; kept`, error);
+			if (!later(error)) console.error(`retention: invitation ${id} could not be read; kept`, error);
 			continue;
 		}
 		// Content we can't read could hold a later event: keep everything.
@@ -233,8 +247,10 @@ export async function runRetention(deps: RetentionDeps, options: RetentionOption
 				try {
 					if (await warn(deps, current, policy.invitationAt, now)) report.warningsSent++;
 				} catch (error) {
-					report.warningsFailed++;
-					console.error(`retention: warning for invitation ${current.id} failed`, error);
+					if (!later(error)) {
+						report.warningsFailed++;
+						console.error(`retention: warning for invitation ${current.id} failed`, error);
+					}
 				}
 				// RSVPs can still be due; the rest waits for the notice period.
 			} else if (nowMs >= at) {
