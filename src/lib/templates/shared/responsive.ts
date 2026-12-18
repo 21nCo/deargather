@@ -27,6 +27,8 @@ export const SEED_ORIGINAL_WIDTH = 1600;
  * - `width`: the box's width as a CSS length (at most this wide; larger is safe, only less is saved).
  * - `boxAspect`: the box's shape (width / height) when it has a fixed one and the photo covers it.
  * - `height`: instead of `boxAspect`, the box's height as a CSS length, for boxes sized by the viewport.
+ * - `maxHeight`: for a contained photo (`object-fit: contain`, natural size capped by `width` and this height), so it is
+ *   drawn no wider than either allows or than the original.
  * - `zoom`: a CSS scale the photo is drawn at.
  * Without `boxAspect` or `height` the photo is drawn at most `width` wide (contained, or its natural shape).
  */
@@ -34,6 +36,7 @@ export interface ImageSlot {
 	width: string;
 	boxAspect?: number;
 	height?: string;
+	maxHeight?: string;
 	zoom?: number;
 }
 
@@ -50,11 +53,14 @@ export function responsiveImage(src: string | undefined, slot: ImageSlot = FULL_
 	const zoom = slot.zoom ?? 1;
 	let drawn: string;
 	if (slot.height) drawn = `max(${slot.width}, ${slot.height} * ${round(aspect)})`;
+	else if (slot.maxHeight) drawn = `min(${slot.width}, ${slot.maxHeight} * ${round(aspect)}, ${SEED_ORIGINAL_WIDTH}px)`;
 	else {
 		const factor = round(Math.max(1, slot.boxAspect ? aspect / slot.boxAspect : 1));
 		drawn = factor === 1 ? slot.width : `${slot.width} * ${factor}`;
 	}
-	const sizes = zoom === 1 && !drawn.includes('*') && !drawn.startsWith('max(') ? drawn : `calc(${drawn}${zoom === 1 ? '' : ` * ${zoom}`})`;
+	let sizes = zoom === 1 && !/[*(]/.test(drawn) ? drawn : `calc(${drawn}${zoom === 1 ? '' : ` * ${zoom}`})`;
+	// A browser that can't read min() or max() here (Safari before 26.4) skips the entry and takes the original's width.
+	if (/\b(min|max)\(/.test(sizes)) sizes += `, ${SEED_ORIGINAL_WIDTH}px`;
 	const copies = SEED_WIDTHS.map((w) => `/seed/${name}-${w}w.jpg ${w}w`);
 	return { srcset: [...copies, `${src} ${SEED_ORIGINAL_WIDTH}w`].join(', '), sizes };
 }

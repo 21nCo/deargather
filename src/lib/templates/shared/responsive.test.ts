@@ -36,7 +36,9 @@ describe('sample photo copies', () => {
 		// A landscape photo covering a 4:5 box is drawn 1.875 times as wide as the box.
 		['landscape in a 4:5 box', '/seed/gallery-1.jpg', { width: '100vw', boxAspect: 4 / 5 }, 'calc(100vw * 1.875)'],
 		// A box sized by the viewport's height: the photo is as wide as the box or as its height allows, zoomed.
-		['full-height hero', '/seed/couple-hero.jpg', { width: '100vw', height: 'max(100svh, 560px)', zoom: 1.14 }, 'calc(max(100vw, max(100svh, 560px) * 0.667) * 1.14)'],
+		['full-height hero', '/seed/couple-hero.jpg', { width: '100vw', height: 'max(100svh, 560px)', zoom: 1.14 }, 'calc(max(100vw, max(100svh, 560px) * 0.667) * 1.14), 1600px'],
+		// A contained photo (the lightbox): no wider than the box, the height cap allows, or the original.
+		['contained photo', '/seed/gallery-3.jpg', { width: '94vw', maxHeight: '86vh' }, 'calc(min(94vw, 86vh * 0.667, 1600px)), 1600px'],
 		['zoomed tile', '/seed/groom.jpg', { width: '50vw', boxAspect: 4 / 5, zoom: 1.04 }, 'calc(50vw * 1.04)']
 	] as const)('sizes a %s by how the photo is drawn', (_, src, slot, sizes) => {
 		expect(responsiveImage(src, slot).sizes).toBe(sizes);
@@ -71,7 +73,9 @@ describe('sample photo copies', () => {
 			const { body } = render(templateComponent(template), {
 				props: { content: sample.content, design: { template, animations: 'none' }, lang: 'en', slug: sample.slug, hideLanguageSwitch: true }
 			});
-			const images = [...body.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]).filter((tag) => /\bsrc="\/seed\//.test(tag));
+			const images = [...body.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]).filter((tag) => /\bsrc="\/seed\//.test(tag))
+				// Cinematic's countdown background is as tall as its text, so it keeps the original.
+				.filter((tag) => !/class="cd-bg[ "]/.test(tag));
 			expect(images.length).toBeGreaterThan(0);
 			for (const tag of images) {
 				const src = tag.match(/\bsrc="([^"]+)"/)![1];

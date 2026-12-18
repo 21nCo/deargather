@@ -39,8 +39,8 @@
 	onclick={(e) => e.target === dialog && dialog.close()}
 >
 	{#if index != null}
-		<!-- Same copies as the gallery photo (drawn at most the viewport's width), so an opened photo is usually loaded already. -->
-		<img {...responsiveImage(images[index].src)} src={images[index].src} alt={images[index].alt ?? ''} />
+		<!-- Sized for the contained photo (max-width 94vw, max-height 86dvh), as before. -->
+		<img {...responsiveImage(images[index].src, { width: '94vw', maxHeight: '86vh' })} src={images[index].src} alt={images[index].alt ?? ''} />
 		<button type="button" class="close" aria-label={ui('close', lang)} onclick={() => dialog.close()}><XIcon size={22} /></button>
 		{#if images.length > 1}
 			<button type="button" class="nav prev" aria-label={ui('previous', lang)} onclick={() => step(-1)}><CaretLeftIcon size={24} /></button>

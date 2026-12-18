@@ -228,7 +228,7 @@
 		<section class="countdown" aria-label={ui('countdown', lang)}>
 			{#if c.gallery[0] || c.cover}
 				{@const bg = c.gallery.find((g) => g.src !== c.cover?.src) ?? c.cover}
-				<img class="cd-bg" {...responsiveImage(bg?.src, { width: '100vw', height: '40rem' })} src={bg?.src} alt="" loading="lazy" style:object-position={focal(bg)} />
+				<img class="cd-bg" src={bg?.src} alt="" loading="lazy" style:object-position={focal(bg)} />
 			{/if}
 			<div class="cd-inner" use:reveal>
 				{#if phase === "before"}<p class="label">{ui("countdown", lang)}</p>{/if}
