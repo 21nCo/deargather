@@ -54,7 +54,7 @@
 	<meta name="referrer" content="no-referrer" />
 </svelte:head>
 
-<HostShell>
+<HostShell fragmentLink>
 	<section class="mx-auto mt-[8vh] max-w-sm rounded-2xl border border-line bg-card p-6 sm:p-8" aria-live="polite">
 		{#if status === 'loading'}
 			<h1 class="font-serif text-3xl font-normal">Checking your link…</h1>

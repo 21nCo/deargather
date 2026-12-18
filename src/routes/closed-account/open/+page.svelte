@@ -24,7 +24,7 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<HostShell>
+<HostShell fragmentLink>
 	<section class="mx-auto mt-[8vh] max-w-sm rounded-2xl border border-line bg-card p-6 sm:p-8">
 		<h1 class="font-serif text-3xl font-normal">Your export</h1>
 		{#if (form && 'error' in form) || missing}

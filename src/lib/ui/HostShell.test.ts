@@ -23,3 +23,9 @@ it('keeps the signed-in logo as an app navigation to the dashboard', () => {
 	expect(logo).toBeDefined();
 	expect(logo).not.toContain('data-sveltekit-reload');
 });
+
+it('leaves the skip link out of the server render on pages that read the URL fragment', () => {
+	const { body } = render(HostShell, { props: { children, fragmentLink: true } });
+	expect(body).not.toContain('Skip to main content');
+	expect(body).toMatch(/<main\b[^>]*id="main-content"/);
+});

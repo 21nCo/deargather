@@ -33,7 +33,7 @@
 			: 'The page couldn’t load just now. Try again in a moment.'
 	);
 	// Absolute and same-origin, so a path like `//other.site/` can't turn the retry link into an off-site link.
-	const retryHref = $derived(page.url.href);
+	const retryHref = $derived(page.url.href.split('#')[0]);
 </script>
 
 <svelte:head>

@@ -26,11 +26,23 @@ it('every host page with its own <main> has the skip link and its target', () =>
 			return /<main\b/.test(text) && /class="(landing )?host\b/.test(text);
 		});
 	expect(hostPages.map((f) => relative('.', f))).toEqual(
-		expect.arrayContaining([join('lib', 'ui', 'HostShell.svelte'), join('lib', 'ui', 'LegalPage.svelte'), join('routes', 'security', '+page.svelte')])
+		expect.arrayContaining([
+			join('lib', 'ui', 'HostShell.svelte'),
+			join('lib', 'ui', 'LegalPage.svelte'),
+			join('routes', 'security', '+page.svelte'),
+			join('routes', '+page.svelte'),
+			join('routes', '+error.svelte')
+		])
 	);
 	for (const f of hostPages) {
 		const text = readFileSync(join(src, f), 'utf8');
-		expect(text, f).toContain('<SkipLink />');
+		expect(text, f).toMatch(/<SkipLink( afterMount=\{[a-zA-Z]+\})? \/>/);
 		expect(text, f).toMatch(/<main id=\{MAIN_ID\} tabindex="-1"/);
 	}
 });
+
+// These pages read a secret from the URL fragment when they run; a skip link followed before then would replace it.
+it.each([join('routes', 'login', 'verify', '+page.svelte'), join('routes', 'closed-account', 'open', '+page.svelte')])(
+	'%s shows the skip link only once the page has run',
+	(f) => expect(readFileSync(join(src, f), 'utf8')).toMatch(/<HostShell\b[^>]*\bfragmentLink\b/)
+);
