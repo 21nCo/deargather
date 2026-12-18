@@ -601,6 +601,11 @@ describe('tools', () => {
 			{ name: 'Sita [contact hidden]', partySize: 1, group: '[contact hidden]', replied: false },
 			{ name: 'Tara [contact hidden]', partySize: 1, group: '[contact hidden] or [contact hidden] or [contact hidden]', replied: false }
 		]);
-		for (const secret of ['asha@example.com', '98765', '98123', '९८७६५', '555']) expect(JSON.stringify(r)).not.toContain(secret);
+		// Only the guest fields: the dashboard link holds a random invitation id, which may contain any digits.
+		const text = r.content[0].text.slice(r.content[0].text.indexOf('"guests"'), r.content[0].text.indexOf('"guestList"'));
+		for (const shown of [JSON.stringify(r.structuredContent!.guests), text]) {
+			expect(shown).toContain('Tara');
+			for (const secret of ['asha@example.com', '98765', '98123', '९८७६५', '555']) expect(shown).not.toContain(secret);
+		}
 	});
 });
