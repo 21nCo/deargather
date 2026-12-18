@@ -6,6 +6,8 @@ Demo content for a fictional couple. The people in the photos are real but have 
 
 All photos come from Unsplash under the [Unsplash License](https://unsplash.com/license): free for commercial and non-commercial use, and attribution is not required (credited here anyway). None are Unsplash+ images. Each was downloaded from `images.unsplash.com` at width 1600 (`?w=1600&q=80&fm=jpg`).
 
+Each photo also has two smaller copies for phones, `<name>-800w.jpg` and `<name>-1200w.jpg`: the original resized to that width with sharp 0.35.5 (mozjpeg, quality 80, progressive). The invitation templates offer them with `srcset` (`src/lib/templates/shared/responsive.ts`), so a browser downloads the smallest one at least as wide as its screen. A new photo here needs both copies and an entry in `SEED_PHOTOS`.
+
 | File | Subject | Source page | Author | License |
 |---|---|---|---|---|
 | couple-hero.jpg | Bride and groom under warm string lights (Varanasi) | https://unsplash.com/photos/a-bride-and-groom-posing-for-a-picture-d9RsO9BHFVQ | ARTO SURAJ (@artosuraj) | Unsplash License |

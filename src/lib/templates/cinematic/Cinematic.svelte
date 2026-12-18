@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { responsiveImage } from '../shared/responsive.ts';
 	import { themeStyle } from '../theme-vars.ts';
 	import { isDarkColor } from '#lib/invitation/theme.ts';
 	import { formatBlessings } from '../shared/blessings.ts';
@@ -138,7 +139,7 @@
 		<header class="hero" inert={locked}>
 			{#if c.cover}
 				<div class="hero-media">
-					<img src={c.cover.src} alt={c.cover.alt ?? ''} style:object-position={focal(c.cover)} fetchpriority="high" />
+					<img {...responsiveImage(c.cover.src, { viewport: true, zoom: 1.14 })} src={c.cover.src} alt={c.cover.alt ?? ''} style:object-position={focal(c.cover)} fetchpriority="high" />
 				</div>
 			{/if}
 			<div class="hero-shade" aria-hidden="true"></div>
@@ -190,7 +191,7 @@
 					<article class="person" use:reveal={{ delay: i * 120 }}>
 						{#if person.photo}
 							<div class="arch">
-								<img src={person.photo.src} alt={person.photo.alt ?? t(person.name)} style:object-position={focal(person.photo)} loading="lazy" />
+								<img {...responsiveImage(person.photo.src, { width: { vw: 72, max: 19 }, boxAspect: 3 / 4.2 })} src={person.photo.src} alt={person.photo.alt ?? t(person.name)} style:object-position={focal(person.photo)} loading="lazy" />
 							</div>
 						{/if}
 						<h3 class="person-name">{t(person.fullName) || t(person.name)}</h3>
@@ -300,7 +301,7 @@
 				<div class="grid">
 					{#each c.gallery as g, i (g.src + i)}
 						<button type="button" class="tile" class:wide={i % 5 === 0} aria-label={g.alt ? `${ui('viewPhoto', lang)} ${i + 1}: ${g.alt}` : `${ui('viewPhoto', lang)} ${i + 1}`} onclick={() => (lightbox = i)} use:reveal={{ delay: (i % 3) * 80 }}>
-							<img src={g.src} alt={g.alt ?? ''} loading="lazy" style:object-position={focal(g)} />
+							<img {...responsiveImage(g.src)} src={g.src} alt={g.alt ?? ''} loading="lazy" style:object-position={focal(g)} />
 						</button>
 					{/each}
 				</div>
