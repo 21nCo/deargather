@@ -35,10 +35,13 @@ describe('sample photo copies', () => {
 		['portrait in a 4:5 box', '/seed/bride.jpg', { width: '13rem', boxAspect: 4 / 5 }, '13rem'],
 		// A landscape photo covering a 4:5 box is drawn 1.875 times as wide as the box.
 		['landscape in a 4:5 box', '/seed/gallery-1.jpg', { width: '100vw', boxAspect: 4 / 5 }, 'calc(100vw * 1.875)'],
-		// A box sized by the viewport's height: the photo is as wide as the box or as its height allows, zoomed.
-		['full-height hero', '/seed/couple-hero.jpg', { width: '100vw', height: 'max(100svh, 560px)', zoom: 1.14 }, 'calc(max(100vw, max(100svh, 560px) * 0.667) * 1.14), 1600px'],
-		// A contained photo (the lightbox): no wider than the box, the height cap allows, or the original.
-		['contained photo', '/seed/gallery-3.jpg', { width: '94vw', maxHeight: '86vh' }, 'calc(min(94vw, 86vh * 0.667, 1600px)), 1600px'],
+		// A full-screen box: the photo is as wide as the viewport, or as its height allows when the viewport is narrower in shape.
+		['full-screen hero', '/seed/couple-hero.jpg', { viewport: true, zoom: 1.14 }, '(min-aspect-ratio: 6667/10000) 114vw, 76vh'],
+		// A box as wide as min(72vw, 19rem), written as a media query.
+		['capped portrait', '/seed/bride.jpg', { width: { vw: 72, max: 19 }, boxAspect: 3 / 4.2 }, '(max-width: 26.389rem) 72vw, 19rem'],
+		['capped landscape', '/seed/gallery-4.jpg', { width: { vw: 100, max: 28 }, boxAspect: 3 / 2 }, '(max-width: 28rem) 100vw, 28rem'],
+		['capped, covered', '/seed/gallery-2.jpg', { width: { vw: 100, max: 22 }, boxAspect: 4 / 3 }, '(max-width: 22rem) 100vw, 22rem'],
+		['landscape in a capped 4:5 box', '/seed/gallery-5.jpg', { width: { vw: 72, max: 19 }, boxAspect: 4 / 5 }, '(max-width: 26.389rem) calc(72vw * 1.875), calc(19rem * 1.875)'],
 		['zoomed tile', '/seed/groom.jpg', { width: '50vw', boxAspect: 4 / 5, zoom: 1.04 }, 'calc(50vw * 1.04)']
 	] as const)('sizes a %s by how the photo is drawn', (_, src, slot, sizes) => {
 		expect(responsiveImage(src, slot).sizes).toBe(sizes);

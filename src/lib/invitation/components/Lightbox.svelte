@@ -1,7 +1,6 @@
 <script lang="ts">
 	import type { Asset } from '../schema.ts';
 	import { ui } from '../i18n.ts';
-	import { responsiveImage } from '../../templates/shared/responsive.ts';
 	import type { Lang } from '../schema.ts';
 	import XIcon from 'phosphor-svelte/lib/XIcon';
 	import CaretLeftIcon from 'phosphor-svelte/lib/CaretLeftIcon';
@@ -39,8 +38,7 @@
 	onclick={(e) => e.target === dialog && dialog.close()}
 >
 	{#if index != null}
-		<!-- Sized for the contained photo (max-width 94vw, max-height 86dvh), as before. -->
-		<img {...responsiveImage(images[index].src, { width: '94vw', maxHeight: '86vh' })} src={images[index].src} alt={images[index].alt ?? ''} />
+		<img src={images[index].src} alt={images[index].alt ?? ''} />
 		<button type="button" class="close" aria-label={ui('close', lang)} onclick={() => dialog.close()}><XIcon size={22} /></button>
 		{#if images.length > 1}
 			<button type="button" class="nav prev" aria-label={ui('previous', lang)} onclick={() => step(-1)}><CaretLeftIcon size={24} /></button>

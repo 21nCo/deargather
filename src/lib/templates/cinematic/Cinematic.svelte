@@ -139,7 +139,7 @@
 		<header class="hero" inert={locked}>
 			{#if c.cover}
 				<div class="hero-media">
-					<img {...responsiveImage(c.cover.src, { width: '100vw', height: 'max(100svh, 560px)', zoom: 1.14 })} src={c.cover.src} alt={c.cover.alt ?? ''} style:object-position={focal(c.cover)} fetchpriority="high" />
+					<img {...responsiveImage(c.cover.src, { viewport: true, zoom: 1.14 })} src={c.cover.src} alt={c.cover.alt ?? ''} style:object-position={focal(c.cover)} fetchpriority="high" />
 				</div>
 			{/if}
 			<div class="hero-shade" aria-hidden="true"></div>
@@ -191,7 +191,7 @@
 					<article class="person" use:reveal={{ delay: i * 120 }}>
 						{#if person.photo}
 							<div class="arch">
-								<img {...responsiveImage(person.photo.src, { width: 'min(72vw, 19rem)', boxAspect: 3 / 4.2 })} src={person.photo.src} alt={person.photo.alt ?? t(person.name)} style:object-position={focal(person.photo)} loading="lazy" />
+								<img {...responsiveImage(person.photo.src, { width: { vw: 72, max: 19 }, boxAspect: 3 / 4.2 })} src={person.photo.src} alt={person.photo.alt ?? t(person.name)} style:object-position={focal(person.photo)} loading="lazy" />
 							</div>
 						{/if}
 						<h3 class="person-name">{t(person.fullName) || t(person.name)}</h3>

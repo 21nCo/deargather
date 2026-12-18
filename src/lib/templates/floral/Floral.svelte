@@ -185,7 +185,7 @@
 								{#if t(chapter.body)}<p>{t(chapter.body)}</p>{/if}
 							</div>
 							{#if chapter.photo}
-								<img class="chapter-photo" {...responsiveImage(chapter.photo.src, { width: 'min(100vw, 22rem)', boxAspect: 4 / 3 })} src={chapter.photo.src} alt={chapter.photo.alt ?? ''} style:object-position={focal(chapter.photo)} loading="lazy" />
+								<img class="chapter-photo" {...responsiveImage(chapter.photo.src, { width: { vw: 100, max: 22 }, boxAspect: 4 / 3 })} src={chapter.photo.src} alt={chapter.photo.alt ?? ''} style:object-position={focal(chapter.photo)} loading="lazy" />
 							{/if}
 						</li>
 					{/each}
