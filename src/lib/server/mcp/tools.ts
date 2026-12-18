@@ -548,20 +548,25 @@ const GUEST_PAGE_MAX = 500;
 
 /**
  * Hides email addresses and phone numbers inside free text (an imported list can put them in the name or group).
- * Covers tokens with an @ between non-space characters, and runs of at least 7 digits (in any script) with spaces,
- * dots, dashes, slashes or round or square brackets between them, with an optional leading +.
+ * Covers tokens with an @ between non-space characters, and runs of at least 7 digits (in any script) with whitespace,
+ * dots, commas, slashes, round or square brackets, or any dash (hyphens, en and em dashes, the minus sign) between them,
+ * with an optional leading +. Separators and digits are separate classes, so matching stays linear.
  */
 export function hideContacts(text: string): string {
-	return text.replace(/\S+@\S+/gu, '[contact hidden]').replace(/\+?\p{Nd}(?:[\s().\/\[\]-]*\p{Nd}){6,}/gu, '[contact hidden]');
+	return text.replace(/\S+@\S+/gu, '[contact hidden]').replace(/\+?\p{Nd}(?:[\s().,\/\[\]\p{Pd}−]*\p{Nd}){6,}/gu, '[contact hidden]');
 }
 
 /**
- * 16 hex digits of a SHA-256 over the list as it stands (each guest's id, name and reply status, in order), the
- * status filter and the position a page starts at. A cursor carries it, so a cursor is only valid for the position
- * the tool issued, against the same list.
+ * 16 hex digits of a SHA-256 over the list as it stands (each guest's id, name, party size, group and reply status,
+ * in order), the status filter and the position a page starts at. A cursor carries it, so a cursor is only valid for
+ * the position the tool issued, against the same list.
  */
-async function guestPageFingerprint(rows: { guest: { id: string; name: string }; replied: boolean }[], status: string, position: number): Promise<string> {
-	const state = JSON.stringify([status, position, rows.map((r) => [r.guest.id, r.guest.name, r.replied])]);
+async function guestPageFingerprint(
+	rows: { guest: { id: string; name: string; partySize: number; group: string | null }; replied: boolean }[],
+	status: string,
+	position: number
+): Promise<string> {
+	const state = JSON.stringify([status, position, rows.map((r) => [r.guest.id, r.guest.name, r.guest.partySize, r.guest.group, r.replied])]);
 	const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(state));
 	return [...new Uint8Array(digest).slice(0, 8)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }

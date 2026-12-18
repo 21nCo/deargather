@@ -536,12 +536,17 @@ describe('tools', () => {
 		expect(await addGuests(db, id, 'u1', many)).toBe(4);
 		const first = await call('list_guests', { invitationId: id, limit: 2 });
 		const cursor = first.structuredContent!.nextCursor as string;
-		const { removeGuest, listGuests } = await import('../guests.ts');
+		const { editGuest, removeGuest, listGuests } = await import('../guests.ts');
 		const [removed] = await listGuests(db, id, 'u1');
 		await removeGuest(db, id, 'u1', removed.guest.id);
 		const after = await call('list_guests', { invitationId: id, limit: 2, cursor });
 		expect(after.isError).toBe(true);
 		expect(after.content[0].text).toMatch(/changed since the previous page/);
+		// So is an edit to a field the agent sees, such as a party size.
+		const again = await call('list_guests', { invitationId: id, limit: 2 });
+		const [kept] = await listGuests(db, id, 'u1');
+		await editGuest(db, id, 'u1', kept.guest.id, { name: kept.guest.name, email: null, phone: null, partySize: 4, group: null });
+		expect((await call('list_guests', { invitationId: id, limit: 2, cursor: again.structuredContent!.nextCursor })).isError).toBe(true);
 		// A cursor made up by the agent is refused the same way.
 		expect((await call('list_guests', { invitationId: id, cursor: `2.${'0'.repeat(16)}` })).isError).toBe(true);
 	});
@@ -585,15 +590,17 @@ describe('tools', () => {
 			await addGuests(db, id, 'u1', [
 				{ name: 'asha@example.com', email: null, phone: null, partySize: 1, group: 'Call +91 98765-43210' },
 				{ name: 'Ravi (98123 45678)', email: null, phone: null, partySize: 1, group: 'Table 12' },
-				{ name: 'Sita +९१ ९८७६५-४३२१०', email: null, phone: null, partySize: 1, group: '+91 [98765] 43210' }
+				{ name: 'Sita +९१ ९८७६५-४३२१०', email: null, phone: null, partySize: 1, group: '+91 [98765] 43210' },
+				{ name: 'Tara +1‑202‑555‑0123', email: null, phone: null, partySize: 1, group: '98765–43210 or 98765,43210 or 98765−43210' }
 			])
-		).toBe(3);
+		).toBe(4);
 		const r = await call('list_guests', { invitationId: id });
 		expect(r.structuredContent!.guests).toEqual([
 			{ name: '[contact hidden]', partySize: 1, group: 'Call [contact hidden]', replied: false },
 			{ name: 'Ravi ([contact hidden])', partySize: 1, group: 'Table 12', replied: false },
-			{ name: 'Sita [contact hidden]', partySize: 1, group: '[contact hidden]', replied: false }
+			{ name: 'Sita [contact hidden]', partySize: 1, group: '[contact hidden]', replied: false },
+			{ name: 'Tara [contact hidden]', partySize: 1, group: '[contact hidden] or [contact hidden] or [contact hidden]', replied: false }
 		]);
-		for (const secret of ['asha@example.com', '98765', '98123', '९८७६५']) expect(JSON.stringify(r)).not.toContain(secret);
+		for (const secret of ['asha@example.com', '98765', '98123', '९८७६५', '555']) expect(JSON.stringify(r)).not.toContain(secret);
 	});
 });
