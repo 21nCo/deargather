@@ -8,6 +8,11 @@ import { saveRsvp } from '../rsvps.ts';
 import { mergePatch, PatchError } from './merge-patch.ts';
 import { CONTEXT_KEY, mcpHandler } from './server.ts';
 import type { McpContext } from './tools.ts';
+import { ownFileReader } from '../own-files.ts';
+import { addGuests } from '../guests.ts';
+
+// A 1x1 PNG.
+const PNG = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='), (c) => c.charCodeAt(0));
 
 describe('merge patch', () => {
 	it('merges objects, removes nulls and replaces arrays', () => {
@@ -52,10 +57,19 @@ async function setup() {
 	const agent = (await authenticateAgent(db, created.token))!;
 	const objects = new Map<string, Uint8Array>();
 	const bucket = {
+		get: async (key: string) => (objects.has(key) ? { body: new Blob([objects.get(key)! as Uint8Array<ArrayBuffer>]).stream(), size: objects.get(key)!.byteLength } : null),
 		put: async (key: string, bytes: Uint8Array) => void objects.set(key, bytes),
 		delete: async (key: string) => void objects.delete(key),
 		list: async () => ({ objects: [], truncated: false })
 	} as unknown as R2Bucket;
+	// The static files the app serves, as the assets binding would (only files, never routes).
+	const staticFiles = new Map<string, Uint8Array>([['/seed/photo.png', PNG]]);
+	const assets = {
+		fetch: async (r: Request) => {
+			const file = staticFiles.get(new URL(r.url).pathname);
+			return file ? new Response(file as Uint8Array<ArrayBuffer>) : new Response('Not found', { status: 404 });
+		}
+	} as unknown as Fetcher;
 	const notify = vi.fn(async () => undefined);
 	const ctx: McpContext = {
 		db,
@@ -64,6 +78,7 @@ async function setup() {
 		agent,
 		origin: 'https://deargather.co',
 		fetch,
+		readOwnFile: ownFileReader({ hosts: ['deargather.co', 'www.deargather.co'], media: bucket, assets }),
 		notifyPublishRequest: notify,
 		allowUpload: async () => true,
 		allowCreate: async () => true
@@ -270,7 +285,8 @@ describe('tools', () => {
 			['update_invitation', { title: 'Mine now' }],
 			['remove_event', { eventId: 'wedding' }],
 			['request_publish', {}],
-			['get_rsvp_summary', {}]
+			['get_rsvp_summary', {}],
+			['list_guests', {}]
 		] as const) {
 			const r = await call(tool, { invitationId: other.id, ...args });
 			expect(r.isError, tool).toBe(true);
@@ -380,5 +396,97 @@ describe('tools', () => {
 		expect(neither.isError).toBe(true);
 		const http = await call('upload_asset', { invitationId: id, kind: 'image', url: 'http://example.com/a.png' });
 		expect(http.isError).toBe(true);
+	});
+
+	it('copies a photo from DearGather itself without a public fetch', async () => {
+		const { call, objects } = await setup();
+		const id = (await call('create_invitation', { partner1: 'Meera', date: '2027-02-13' })).structuredContent!.id as string;
+		const outbound = vi.fn(async () => new Response(null, { status: 522 }));
+		vi.stubGlobal('fetch', outbound);
+		try {
+			// A sample photo (a static file), on the main host and an alias host.
+			for (const url of ['https://deargather.co/seed/photo.png', 'https://WWW.deargather.co/seed/photo.png?v=1']) {
+				const r = await call('upload_asset', { invitationId: id, kind: 'image', url });
+				expect(r.isError, url).toBeFalsy();
+				expect(r.structuredContent!.src).toMatch(/^\/media\/inv\/.+\.png$/);
+			}
+			// An earlier upload, read from the media bucket.
+			const earlier = (await call('upload_asset', { invitationId: id, kind: 'image', url: 'https://deargather.co/seed/photo.png' })).structuredContent!.src as string;
+			const copy = await call('upload_asset', { invitationId: id, kind: 'image', url: `https://deargather.co${earlier}` });
+			expect(copy.isError).toBeFalsy();
+			expect(copy.structuredContent!.bytes).toBe(PNG.byteLength);
+			// A page or an unknown file on the site is not a file the assets binding has.
+			for (const path of ['/dashboard', '/seed/missing.png', '/media/inv/not-a-key.png']) {
+				const r = await call('upload_asset', { invitationId: id, kind: 'image', url: `https://deargather.co${path}` });
+				expect(r.isError, path).toBe(true);
+				expect(r.content[0].text, path).toMatch(/HTTP 404/);
+			}
+			expect(outbound).not.toHaveBeenCalled();
+			expect(objects.size).toBe(4);
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
+	it('reads a link that redirects to DearGather itself directly', async () => {
+		const { call } = await setup();
+		const id = (await call('create_invitation', { partner1: 'Meera', date: '2027-02-13' })).structuredContent!.id as string;
+		const seen: string[] = [];
+		vi.stubGlobal('fetch', async (u: string) => {
+			seen.push(u);
+			return new Response(null, { status: 302, headers: { location: 'https://deargather.co/seed/photo.png' } });
+		});
+		try {
+			const r = await call('upload_asset', { invitationId: id, kind: 'image', url: 'https://short.example/p' });
+			expect(r.isError).toBeFalsy();
+			expect(seen).toEqual(['https://short.example/p']);
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
+	it('lists the guest list with who has replied, without contact details', async () => {
+		const { db, call } = await setup();
+		const id = (await call('create_invitation', { partner1: 'Meera', partner2: 'Karthik', date: '2027-02-13' })).structuredContent!.id as string;
+		const empty = await call('list_guests', { invitationId: id });
+		expect(empty.structuredContent).toMatchObject({ total: 0, guests: [] });
+		expect(empty.content[0].text).toMatch(/no guest list yet/);
+
+		expect(
+			await addGuests(db, id, 'u1', [
+				{ name: 'Asha Rao', email: 'asha@example.com', phone: '+919876543210', partySize: 2, group: 'Bride side' },
+				{ name: 'Vikram', email: null, phone: '+919812345678', partySize: 1, group: null },
+				{ name: 'Leela', email: 'leela@example.com', phone: null, partySize: 3, group: null }
+			])
+		).toBe(3);
+		await saveRsvp(db, id, { name: 'Asha', phone: '+919876543210', events: { wedding: 2 }, meal: null, message: null });
+
+		const all = await call('list_guests', { invitationId: id });
+		expect(all.isError).toBeFalsy();
+		expect(all.structuredContent).toMatchObject({ total: 3, replied: 1, notReplied: 2, status: 'all' });
+		expect(all.structuredContent!.guests).toEqual([
+			{ name: 'Asha Rao', partySize: 2, group: 'Bride side', replied: true },
+			{ name: 'Leela', partySize: 3, group: null, replied: false },
+			{ name: 'Vikram', partySize: 1, group: null, replied: false }
+		]);
+		const waiting = await call('list_guests', { invitationId: id, status: 'not-replied' });
+		expect((waiting.structuredContent!.guests as { name: string }[]).map((g) => g.name)).toEqual(['Leela', 'Vikram']);
+		const answered = await call('list_guests', { invitationId: id, status: 'replied' });
+		expect((answered.structuredContent!.guests as { name: string }[]).map((g) => g.name)).toEqual(['Asha Rao']);
+		for (const r of [all, waiting, answered]) {
+			const text = JSON.stringify(r);
+			for (const secret of ['9876543210', '9812345678', 'asha@example.com', 'leela@example.com']) expect(text).not.toContain(secret);
+		}
+	});
+
+	it("can't list another host's guests", async () => {
+		const { db, call } = await setup();
+		const { createInvitation } = await import('../invitations.ts');
+		const other = await createInvitation(db, 'u2', { partner1: 'Farhan', partner2: 'Nikhil', date: '2027-04-01' });
+		expect(await addGuests(db, other.id, 'u2', [{ name: 'Zoya', email: 'zoya@example.com', phone: '+919800000000', partySize: 1, group: null }])).toBe(1);
+		const r = await call('list_guests', { invitationId: other.id });
+		expect(r.isError).toBe(true);
+		expect(r.content[0].text).toMatch(/No invitation with id .* in this account/);
+		expect(JSON.stringify(r)).not.toContain('Zoya');
 	});
 });
