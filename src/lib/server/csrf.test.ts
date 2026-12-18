@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { FORM_PAGE_REFERRER_POLICY, isCrossSiteForm } from './csrf.ts';
@@ -59,15 +59,30 @@ describe('referrer policy on pages that post forms', () => {
 		expect(FORM_PAGE_REFERRER_POLICY).toBe('same-origin');
 	});
 
-	it('no route that posts a form sends `no-referrer`', () => {
-		const routes = fileURLToPath(new URL('../../routes', import.meta.url));
-		const files = (readdirSync(routes, { recursive: true }) as string[]).map((f) => join(routes, f));
-		const dirOf = (f: string) => f.slice(0, f.lastIndexOf('/'));
-		const formDirs = new Set(files.filter((f) => f.endsWith('.svelte') && /method="post"/i.test(readFileSync(f, 'utf8'))).map(dirOf));
-		expect(formDirs.has(join(routes, 'closed-account', 'open'))).toBe(true);
-		// `rel="noreferrer"` on a link is fine: it only affects that link.
-		const sendsNoReferrer = (f: string) => /no-referrer/.test(readFileSync(f, 'utf8').replace(/rel="[^"]*"/g, ''));
-		const offenders = files.filter((f) => /\.(ts|svelte)$/.test(f) && formDirs.has(dirOf(f)) && sendsNoReferrer(f));
-		expect(offenders).toEqual([]);
+	// A page-level `no-referrer` (a response header, or a referrer meta tag that a layout passes down to every page under
+	// it) is allowed only where no form is posted. Per-element attributes (`rel="noreferrer"`, `referrerpolicy`) only
+	// affect that link or resource, so they don't count.
+	const NO_FORM_POSTS = new Set([
+		// GET-only file downloads.
+		'routes/closed-account/files/[closure]/[...path]/+server.ts',
+		// Signs in with a JSON fetch, which isCrossSiteForm doesn't treat as a form.
+		'routes/login/verify/+page.svelte'
+	]);
+	const PAGE_LEVEL_NO_REFERRER = [/referrer-policy['"]?\s*[:,]\s*['"]no-referrer['"]/i, /<meta\b[^>]*\bname\s*=\s*['"]?referrer['"]?[^>]*\bcontent\s*=\s*['"]?no-referrer\b/i];
+
+	it('sends a page-level `no-referrer` only from routes that post no form', () => {
+		const src = fileURLToPath(new URL('../..', import.meta.url));
+		const files = [
+			...(readdirSync(join(src, 'routes'), { recursive: true }) as string[]).map((f) => join('routes', f)),
+			'hooks.server.ts',
+			'app.html'
+		]
+			.filter((f) => /\.(ts|svelte|html)$/.test(f) && !/\.test\.ts$/.test(f))
+			.map((f) => f.split(sep).join('/'));
+		const setters = files.filter((f) => PAGE_LEVEL_NO_REFERRER.some((re) => re.test(readFileSync(join(src, f), 'utf8'))));
+		expect(setters.filter((f) => !NO_FORM_POSTS.has(f))).toEqual([]);
+		// Each listed route still sets it and still posts no form, so the list can't go stale.
+		expect(setters.toSorted()).toEqual([...NO_FORM_POSTS].toSorted());
+		for (const f of NO_FORM_POSTS) expect(readFileSync(join(src, f), 'utf8'), f).not.toMatch(/<form\b/i);
 	});
 });
