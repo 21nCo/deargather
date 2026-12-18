@@ -1,10 +1,10 @@
-/** Cloudflare's always-pass test keys, used for local development. */
+/** Cloudflare's always-pass test keys, used locally and on the hosted dev environment (never production). */
 export const TEST_SITE_KEY = '1x00000000000000000000AA';
 const TEST_SECRET = '1x0000000000000000000000000000000AA';
 
 /**
  * The secret that matches the configured site key: the real one from the Worker secret, or the
- * test secret when the site key is the test key (local development). Undefined when not set up.
+ * test secret when the site key is the test key and no secret is set (local development). Undefined when not set up.
  */
 export function turnstileSecret(siteKey: string | undefined, secret: string | undefined): string | undefined {
 	if (secret) return secret;
