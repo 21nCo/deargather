@@ -42,7 +42,12 @@ it('every host page with its own <main> has the skip link and its target', () =>
 });
 
 // These pages read a secret from the URL fragment when they run; a skip link followed before then would replace it.
-it.each([join('routes', 'login', 'verify', '+page.svelte'), join('routes', 'closed-account', 'open', '+page.svelte')])(
-	'%s shows the skip link only once the page has run',
-	(f) => expect(readFileSync(join(src, f), 'utf8')).toMatch(/<HostShell\b[^>]*\bfragmentLink\b/)
-);
+it.each([
+	['/login/verify', () => import('../../routes/login/verify/+page.svelte')],
+	['/closed-account/open', () => import('../../routes/closed-account/open/+page.svelte')]
+] as const)('%s server-renders its main target but no skip link', async (_, load) => {
+	const { default: Page } = await load();
+	const { body } = render(Page as never, { props: { data: {}, form: null, params: {} } as never });
+	expect(body).toMatch(/<main\b[^>]*id="main-content"/);
+	expect(body).not.toContain('Skip to main content');
+});
