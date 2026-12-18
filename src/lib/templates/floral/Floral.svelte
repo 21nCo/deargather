@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { responsiveImage } from '../shared/responsive.ts';
 	import { themeStyle } from '../theme-vars.ts';
 	import { formatBlessings } from '../shared/blessings.ts';
 	import '@fontsource/cormorant-garamond/400.css';
@@ -108,7 +109,7 @@
 				{#if c.cover}
 					<div class="wreath s2">
 						<div class="portrait">
-							<img src={c.cover.src} alt={c.cover.alt ?? ''} style:object-position={focal(c.cover)} fetchpriority="high" />
+							<img {...responsiveImage(c.cover.src)} src={c.cover.src} alt={c.cover.alt ?? ''} style:object-position={focal(c.cover)} fetchpriority="high" />
 						</div>
 						<Blossom class="wreath-bloom a" />
 						<Blossom class="wreath-bloom b" tone={2} petals={6} />
@@ -156,7 +157,7 @@
 					<article class="person" use:reveal={{ delay: i * 120 }}>
 						{#if person.photo}
 							<div class="oval">
-								<img src={person.photo.src} alt={person.photo.alt ?? t(person.name)} style:object-position={focal(person.photo)} loading="lazy" />
+								<img {...responsiveImage(person.photo.src)} src={person.photo.src} alt={person.photo.alt ?? t(person.name)} style:object-position={focal(person.photo)} loading="lazy" />
 							</div>
 						{/if}
 						<h3 class="person-name">{t(person.fullName) || t(person.name)}</h3>
@@ -184,7 +185,7 @@
 								{#if t(chapter.body)}<p>{t(chapter.body)}</p>{/if}
 							</div>
 							{#if chapter.photo}
-								<img class="chapter-photo" src={chapter.photo.src} alt={chapter.photo.alt ?? ''} style:object-position={focal(chapter.photo)} loading="lazy" />
+								<img class="chapter-photo" {...responsiveImage(chapter.photo.src)} src={chapter.photo.src} alt={chapter.photo.alt ?? ''} style:object-position={focal(chapter.photo)} loading="lazy" />
 							{/if}
 						</li>
 					{/each}
@@ -265,7 +266,7 @@
 							onclick={() => (lightbox = i)}
 							use:reveal={{ delay: (i % 3) * 80 }}
 						>
-							<img src={g.src} alt={g.alt ?? ''} loading="lazy" style:object-position={focal(g)} />
+							<img {...responsiveImage(g.src)} src={g.src} alt={g.alt ?? ''} loading="lazy" style:object-position={focal(g)} />
 						</button>
 					{/each}
 				</div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { responsiveImage } from '../shared/responsive.ts';
 	import { themeStyle } from '../theme-vars.ts';
 	import { isDarkColor } from '#lib/invitation/theme.ts';
 	import { formatBlessings } from '../shared/blessings.ts';
@@ -138,7 +139,7 @@
 		<header class="hero" inert={locked}>
 			{#if c.cover}
 				<div class="hero-media">
-					<img src={c.cover.src} alt={c.cover.alt ?? ''} style:object-position={focal(c.cover)} fetchpriority="high" />
+					<img {...responsiveImage(c.cover.src)} src={c.cover.src} alt={c.cover.alt ?? ''} style:object-position={focal(c.cover)} fetchpriority="high" />
 				</div>
 			{/if}
 			<div class="hero-shade" aria-hidden="true"></div>
@@ -190,7 +191,7 @@
 					<article class="person" use:reveal={{ delay: i * 120 }}>
 						{#if person.photo}
 							<div class="arch">
-								<img src={person.photo.src} alt={person.photo.alt ?? t(person.name)} style:object-position={focal(person.photo)} loading="lazy" />
+								<img {...responsiveImage(person.photo.src)} src={person.photo.src} alt={person.photo.alt ?? t(person.name)} style:object-position={focal(person.photo)} loading="lazy" />
 							</div>
 						{/if}
 						<h3 class="person-name">{t(person.fullName) || t(person.name)}</h3>
@@ -227,7 +228,7 @@
 		<section class="countdown" aria-label={ui('countdown', lang)}>
 			{#if c.gallery[0] || c.cover}
 				{@const bg = c.gallery.find((g) => g.src !== c.cover?.src) ?? c.cover}
-				<img class="cd-bg" src={bg?.src} alt="" loading="lazy" style:object-position={focal(bg)} />
+				<img class="cd-bg" {...responsiveImage(bg?.src)} src={bg?.src} alt="" loading="lazy" style:object-position={focal(bg)} />
 			{/if}
 			<div class="cd-inner" use:reveal>
 				{#if phase === "before"}<p class="label">{ui("countdown", lang)}</p>{/if}
@@ -300,7 +301,7 @@
 				<div class="grid">
 					{#each c.gallery as g, i (g.src + i)}
 						<button type="button" class="tile" class:wide={i % 5 === 0} aria-label={g.alt ? `${ui('viewPhoto', lang)} ${i + 1}: ${g.alt}` : `${ui('viewPhoto', lang)} ${i + 1}`} onclick={() => (lightbox = i)} use:reveal={{ delay: (i % 3) * 80 }}>
-							<img src={g.src} alt={g.alt ?? ''} loading="lazy" style:object-position={focal(g)} />
+							<img {...responsiveImage(g.src)} src={g.src} alt={g.alt ?? ''} loading="lazy" style:object-position={focal(g)} />
 						</button>
 					{/each}
 				</div>

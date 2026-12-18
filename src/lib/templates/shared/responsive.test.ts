@@ -1,0 +1,69 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { render } from 'svelte/server';
+import { describe, expect, it } from 'vitest';
+import { SEED_INVITATIONS } from '#lib/server/seed.ts';
+import { TEMPLATE_IDS } from '#lib/invitation/schema.ts';
+import { templateComponent } from '../registry.ts';
+import { responsiveImage, SEED_ORIGINAL_WIDTH, SEED_PHOTOS, SEED_WIDTHS } from './responsive.ts';
+
+const seedDir = new URL('../../../../static/seed/', import.meta.url);
+
+/** Width and height from a JPEG's start-of-frame marker. */
+function jpegSize(bytes: Uint8Array): { width: number; height: number } {
+	let i = 2;
+	while (i < bytes.length) {
+		const marker = bytes[i + 1];
+		const length = (bytes[i + 2] << 8) | bytes[i + 3];
+		if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+			return { height: (bytes[i + 5] << 8) | bytes[i + 6], width: (bytes[i + 7] << 8) | bytes[i + 8] };
+		}
+		i += 2 + length;
+	}
+	throw new Error('no frame');
+}
+
+describe('sample photo copies', () => {
+	it('gives sample photos a srcset of their copies and the original', () => {
+		expect(responsiveImage('/seed/couple-hero.jpg')).toEqual({
+			srcset: '/seed/couple-hero-800w.jpg 800w, /seed/couple-hero-1200w.jpg 1200w, /seed/couple-hero.jpg 1600w',
+			sizes: '100vw'
+		});
+	});
+
+	it.each([undefined, '', '/media/inv/x/y.jpg', 'https://example.com/seed/bride.jpg', '/seed/unknown.jpg', '/seed/bride-800w.jpg', '/seed/../seed/bride.jpg'])(
+		'leaves %s alone',
+		(src) => expect(responsiveImage(src)).toEqual({})
+	);
+
+	it.each(SEED_PHOTOS)('has %s at every listed width, with the same shape as the original', (name) => {
+		const original = jpegSize(readFileSync(new URL(`${name}.jpg`, seedDir)));
+		expect(original.width).toBe(SEED_ORIGINAL_WIDTH);
+		for (const w of SEED_WIDTHS) {
+			const copy = jpegSize(readFileSync(new URL(`${name}-${w}w.jpg`, seedDir)));
+			expect(copy.width).toBe(w);
+			expect(Math.abs(copy.height / copy.width - original.height / original.width)).toBeLessThan(0.01);
+		}
+	});
+
+	it('lists every photo in static/seed', () => {
+		const photos = readdirSync(seedDir).filter((f) => f.endsWith('.jpg'));
+		const expected = SEED_PHOTOS.flatMap((n) => [`${n}.jpg`, ...SEED_WIDTHS.map((w) => `${n}-${w}w.jpg`)]);
+		expect(photos.toSorted()).toEqual(expected.toSorted());
+	});
+
+	it.each(TEMPLATE_IDS.flatMap((template) => SEED_INVITATIONS.map((s) => [template, s.slug, s] as const)))(
+		'%s offers the copies for every sample photo on %s',
+		(template, _slug, sample) => {
+			const { body } = render(templateComponent(template), {
+				props: { content: sample.content, design: { template, animations: 'none' }, lang: 'en', slug: sample.slug, hideLanguageSwitch: true }
+			});
+			const images = [...body.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]).filter((tag) => /\bsrc="\/seed\//.test(tag));
+			expect(images.length).toBeGreaterThan(0);
+			for (const tag of images) {
+				const src = tag.match(/\bsrc="([^"]+)"/)![1];
+				expect(tag, src).toContain(`srcset="${responsiveImage(src).srcset}"`);
+				expect(tag, src).toContain('sizes="100vw"');
+			}
+		}
+	);
+});
