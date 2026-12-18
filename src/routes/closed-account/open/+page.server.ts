@@ -1,9 +1,10 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { CLOSURE_COOKIE, verifyRetrievalToken } from '#lib/server/account-closure.ts';
+import { FORM_PAGE_REFERRER_POLICY } from '#lib/server/csrf.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = (event) => {
-	event.setHeaders({ 'cache-control': 'private, no-store', 'referrer-policy': 'no-referrer' });
+	event.setHeaders({ 'cache-control': 'private, no-store', 'referrer-policy': FORM_PAGE_REFERRER_POLICY });
 };
 
 export const actions: Actions = {
