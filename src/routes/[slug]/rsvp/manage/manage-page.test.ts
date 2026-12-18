@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
+import { ui } from '#lib/invitation/i18n.ts';
 import { exactContrast } from '#lib/invitation/theme.ts';
 import ManagePage from './+page.svelte';
 import type { PageData } from './$types';
@@ -13,12 +14,13 @@ describe('Manage your RSVP page', () => {
 	// The page has no invitation template around it, so it sits on the root body background (#0c0a09).
 	// Its host colours are readable only on the host surface, which it must draw itself.
 	it.each([
-		{ state: 'no reply on this browser', body: () => renderPage() },
-		{ state: 'a reply to remove', body: () => renderPage({ revision: 'rev-1' }) },
-		{ state: 'reply removed', body: () => renderPage({ revision: 'rev-1' }, { removed: true }) },
-		{ state: 'reply changed elsewhere', body: () => renderPage({ revision: 'rev-1' }, { changed: true }) }
-	])('draws its own host background when showing $state', ({ body }) => {
+		{ state: 'no reply on this browser', body: () => renderPage(), shows: [ui('rsvpNoDeviceReply', 'en'), 'Ravi'] },
+		{ state: 'a reply to remove', body: () => renderPage({ revision: 'rev-1' }), shows: [ui('rsvpRemoveConfirm', 'en'), ui('rsvpRemove', 'en'), 'value="rev-1"'] },
+		{ state: 'reply removed', body: () => renderPage({ revision: 'rev-1' }, { removed: true }), shows: [ui('rsvpRemoved', 'en')] },
+		{ state: 'reply changed elsewhere', body: () => renderPage({ revision: 'rev-1' }, { changed: true }), shows: [ui('rsvpErrorChanged', 'en'), 'role="alert"'] }
+	])('draws its own host background when showing $state', ({ body, shows }) => {
 		const html = body().replace(/<!--.*?-->/gs, '').trim();
+		for (const text of shows) expect(html).toContain(text);
 		const wrapper = html.match(/^<div class="([^"]*)"/)?.[1].split(/\s+/) ?? [];
 		expect(wrapper).toEqual(expect.arrayContaining(['host', 'bg-paper', 'text-ink', 'min-h-svh']));
 		expect(html).toMatch(/^<div[^>]*>\s*<main\b/);
