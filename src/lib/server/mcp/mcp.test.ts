@@ -546,24 +546,36 @@ describe('tools', () => {
 		expect((await call('list_guests', { invitationId: id, cursor: `2.${'0'.repeat(16)}` })).isError).toBe(true);
 	});
 
-	it('keeps paging not-replied guests when someone replies between calls', async () => {
+	it('asks to start over when a reply arrives between pages, and pages through an unchanged list', async () => {
 		const { db, call } = await setup();
 		const id = (await call('create_invitation', { partner1: 'Meera', date: '2027-02-13' })).structuredContent!.id as string;
 		const phone = (i: number) => `+9198765${String(i).padStart(5, '0')}`;
-		const many = Array.from({ length: 5 }, (_, i) => ({ name: `Guest ${i}`, email: null, phone: phone(i), partySize: 1, group: null }));
-		expect(await addGuests(db, id, 'u1', many)).toBe(5);
-		const first = await call('list_guests', { invitationId: id, status: 'not-replied', limit: 2 });
-		expect((first.structuredContent!.guests as { name: string }[]).map((g) => g.name)).toEqual(['Guest 0', 'Guest 1']);
-		// Guest 0, on the page already read, replies before the next call.
-		await saveRsvp(db, id, { name: 'Guest 0', phone: phone(0), events: { wedding: 1 }, meal: null, message: null });
-		const seen = [...(first.structuredContent!.guests as { name: string }[]).map((g) => g.name)];
-		let cursor = first.structuredContent!.nextCursor as string | null;
-		while (cursor) {
-			const next = await call('list_guests', { invitationId: id, status: 'not-replied', limit: 2, cursor });
-			seen.push(...(next.structuredContent!.guests as { name: string }[]).map((g) => g.name));
-			cursor = next.structuredContent!.nextCursor as string | null;
-		}
-		expect(seen).toEqual(['Guest 0', 'Guest 1', 'Guest 2', 'Guest 3', 'Guest 4']);
+		const many = Array.from({ length: 4 }, (_, i) => ({ name: `Guest ${'ABCD'[i]}`, email: null, phone: phone(i), partySize: 1, group: null }));
+		expect(await addGuests(db, id, 'u1', many)).toBe(4);
+		const reply = (i: number) => saveRsvp(db, id, { name: `Guest ${'ABCD'[i]}`, phone: phone(i), events: { wedding: 1 }, meal: null, message: null });
+		await reply(0);
+		await reply(2);
+		await reply(3);
+		// Replied: A, C, D. Page one returns A and C.
+		const first = await call('list_guests', { invitationId: id, status: 'replied', limit: 2 });
+		expect((first.structuredContent!.guests as { name: string }[]).map((g) => g.name)).toEqual(['Guest A', 'Guest C']);
+		const cursor = first.structuredContent!.nextCursor as string;
+		// Without changes, the next page is D.
+		const second = await call('list_guests', { invitationId: id, status: 'replied', limit: 2, cursor });
+		expect((second.structuredContent!.guests as { name: string }[]).map((g) => g.name)).toEqual(['Guest D']);
+		expect(second.structuredContent!.nextCursor).toBeNull();
+		// B replies before page two: B now sorts before the cursor, so the agent is told to start over instead.
+		await reply(1);
+		const after = await call('list_guests', { invitationId: id, status: 'replied', limit: 2, cursor });
+		expect(after.isError).toBe(true);
+		expect(after.content[0].text).toMatch(/changed since the previous page/);
+		// A cursor moved to another position, or used with another status, isn't accepted either.
+		const fresh = (await call('list_guests', { invitationId: id, limit: 2 })).structuredContent!.nextCursor as string;
+		const [, print] = fresh.split('.');
+		expect((await call('list_guests', { invitationId: id, limit: 2, cursor: `3.${print}` })).isError).toBe(true);
+		expect((await call('list_guests', { invitationId: id, limit: 2, cursor: `99999.${print}` })).isError).toBe(true);
+		expect((await call('list_guests', { invitationId: id, status: 'replied', limit: 2, cursor: fresh })).isError).toBe(true);
+		expect((await call('list_guests', { invitationId: id, limit: 2, cursor: fresh })).isError).toBeFalsy();
 	});
 
 	it('hides email addresses and phone numbers typed into a guest name or group', async () => {
