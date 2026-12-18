@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SkipLink, { MAIN_ID } from '#lib/ui/SkipLink.svelte';
 	import '@fontsource/cormorant-garamond/400.css';
 	import '@fontsource/cinzel/400.css';
 	import '@fontsource-variable/inter';
@@ -15,11 +16,12 @@
 </svelte:head>
 
 <div class="landing host min-h-svh bg-paper px-4 font-sans text-ink antialiased">
+	<SkipLink />
 	<header class="mx-auto flex h-16 max-w-5xl items-center">
 		<a href="/" aria-label="DearGather home" data-sveltekit-reload><BrandLockup height={20} /></a>
 	</header>
 
-	<main class="legal-copy mx-auto max-w-2xl pt-[6vh] pb-20">
+	<main id={MAIN_ID} tabindex="-1" class="focus:outline-none legal-copy mx-auto max-w-2xl pt-[6vh] pb-20">
 		<h1 class="font-serif text-5xl leading-[1.05] font-normal">{title}</h1>
 		<p>Effective {effective}</p>
 		{@render children()}

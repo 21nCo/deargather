@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SkipLink, { MAIN_ID } from '#lib/ui/SkipLink.svelte';
 	import '@fontsource/cormorant-garamond/400.css';
 	import '@fontsource/cormorant-garamond/400-italic.css';
 	import '@fontsource/cinzel/400.css';
@@ -64,12 +65,13 @@
 </svelte:head>
 
 <div class="landing host min-h-svh bg-paper px-4 font-sans text-ink antialiased">
+	<SkipLink />
 	<header class="mx-auto flex h-16 max-w-5xl items-center justify-between">
 		<BrandLockup height={20} />
 		<Button href="/dashboard" size="sm" variant="ghost" icon={SignInIcon}>Sign in</Button>
 	</header>
 
-	<main class="mx-auto max-w-5xl pb-20">
+	<main id={MAIN_ID} tabindex="-1" class="focus:outline-none mx-auto max-w-5xl pb-20">
 		<section class="pt-[10vh]">
 			<h1 class="max-w-3xl font-serif text-5xl leading-[1.05] font-normal sm:text-6xl">Invitations your family will open twice.</h1>
 			<p class="mt-5 max-w-xl text-lg text-muted">

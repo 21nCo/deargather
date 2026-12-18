@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SkipLink, { MAIN_ID } from '#lib/ui/SkipLink.svelte';
 	import '@fontsource/cormorant-garamond/400.css';
 	import '@fontsource/cormorant-garamond/400-italic.css';
 	import '@fontsource/cinzel/400.css';
@@ -41,7 +42,8 @@
 </svelte:head>
 
 <div class="host grid min-h-svh place-items-center bg-paper px-4 py-16 font-sans text-ink antialiased">
-	<main class="grid max-w-lg justify-items-center text-center">
+	<SkipLink />
+	<main id={MAIN_ID} tabindex="-1" class="focus:outline-none grid max-w-lg justify-items-center text-center">
 		<!-- Two carved doors, left ajar: a nod to the invitations' opening gates. -->
 		<div class="flex gap-1.5" aria-hidden="true">
 			<span class="door h-36 w-16 origin-left rounded-tl-[4rem] border border-accent/60 bg-card" style="transform: perspective(500px) rotateY(28deg)"></span>

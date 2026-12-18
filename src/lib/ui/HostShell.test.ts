@@ -10,6 +10,13 @@ it('loads the landing document when the signed-out logo is clicked', () => {
 	expect(body).toMatch(/<a\b[^>]*href="\/"[^>]*data-sveltekit-reload/);
 });
 
+it.each([{ email: undefined }, { email: 'host@example.test' }])('starts with a skip link to the main content (signed in: $email)', ({ email }) => {
+	const { body } = render(HostShell, { props: { children, email } });
+	const firstLink = body.match(/<a\b[^>]*>[^<]*/)?.[0];
+	expect(firstLink).toMatch(/href="#main-content"[^>]*>Skip to main content/);
+	expect(body).toMatch(/<main\b[^>]*id="main-content"[^>]*tabindex="-1"/);
+});
+
 it('keeps the signed-in logo as an app navigation to the dashboard', () => {
 	const { body } = render(HostShell, { props: { children, email: 'host@example.test' } });
 	const logo = body.match(/<a\b[^>]*href="\/dashboard"[^>]*>/)?.[0];

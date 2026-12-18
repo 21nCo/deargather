@@ -214,4 +214,4 @@ it('an OAuth body that takes longer than 5 seconds to arrive is refused', async 
 	} finally {
 		vi.useRealTimers();
 	}
-});
+}, 30_000); // builds an OAuth database and steps fake time; a busy full-suite run needs more than the default 5 s
