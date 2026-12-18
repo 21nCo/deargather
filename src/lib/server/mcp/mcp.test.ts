@@ -78,7 +78,12 @@ async function setup() {
 		agent,
 		origin: 'https://deargather.co',
 		fetch,
-		readOwnFile: ownFileReader({ hosts: ['deargather.co', 'www.deargather.co'], media: bucket, assets }),
+		readOwnFile: ownFileReader({
+			hosts: ['deargather.co', 'www.deargather.co'],
+			media: bucket,
+			assets,
+			mediaAllowed: async (id) => !!(await getOwnedInvitation(db, id, 'u1'))
+		}),
 		notifyPublishRequest: notify,
 		allowUpload: async () => true,
 		allowCreate: async () => true
@@ -416,7 +421,7 @@ describe('tools', () => {
 			expect(copy.isError).toBeFalsy();
 			expect(copy.structuredContent!.bytes).toBe(PNG.byteLength);
 			// A page or an unknown file on the site is not a file the assets binding has.
-			for (const path of ['/dashboard', '/seed/missing.png', '/media/inv/not-a-key.png']) {
+			for (const path of ["/dashboard", "/seed/missing.png", "/media/inv/not-a-key.png"]) {
 				const r = await call('upload_asset', { invitationId: id, kind: 'image', url: `https://deargather.co${path}` });
 				expect(r.isError, path).toBe(true);
 				expect(r.content[0].text, path).toMatch(/HTTP 404/);
@@ -488,5 +493,54 @@ describe('tools', () => {
 		expect(r.isError).toBe(true);
 		expect(r.content[0].text).toMatch(/No invitation with id .* in this account/);
 		expect(JSON.stringify(r)).not.toContain('Zoya');
+	});
+
+	it("won't copy another account's upload from the site", async () => {
+		const { db, call, objects } = await setup();
+		const { createInvitation } = await import('../invitations.ts');
+		const other = await createInvitation(db, 'u2', { partner1: 'Farhan', partner2: 'Nikhil', date: '2027-04-01' });
+		const theirs = `inv/${other.id}/0123456789abcdef0123456789abcdef.png`;
+		objects.set(theirs, PNG);
+		const id = (await call('create_invitation', { partner1: 'Meera', date: '2027-02-13' })).structuredContent!.id as string;
+		vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 522 })));
+		try {
+			const r = await call('upload_asset', { invitationId: id, kind: 'image', url: `https://deargather.co/media/${theirs}` });
+			expect(r.isError).toBe(true);
+			expect(r.content[0].text).toMatch(/HTTP 404/);
+			expect(objects.size).toBe(1);
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
+	it('pages a long guest list and keeps the counts for the whole list', async () => {
+		const { db, call } = await setup();
+		const id = (await call('create_invitation', { partner1: 'Meera', date: '2027-02-13' })).structuredContent!.id as string;
+		const many = Array.from({ length: 450 }, (_, i) => ({ name: `Guest ${String(i).padStart(3, '0')}`, email: null, phone: null, partySize: 1, group: null }));
+		expect(await addGuests(db, id, 'u1', many)).toBe(450);
+		const first = await call('list_guests', { invitationId: id });
+		expect(first.structuredContent).toMatchObject({ total: 450, matching: 450, offset: 0, nextOffset: 200 });
+		expect((first.structuredContent!.guests as unknown[]).length).toBe(200);
+		const last = await call('list_guests', { invitationId: id, offset: 400, limit: 500 });
+		expect(last.structuredContent).toMatchObject({ total: 450, offset: 400, nextOffset: null });
+		expect((last.structuredContent!.guests as { name: string }[]).map((g) => g.name)).toEqual(many.slice(400).map((g) => g.name));
+		expect((await call('list_guests', { invitationId: id, limit: 501 })).isError).toBe(true);
+	});
+
+	it('hides email addresses and phone numbers typed into a guest name or group', async () => {
+		const { db, call } = await setup();
+		const id = (await call('create_invitation', { partner1: 'Meera', date: '2027-02-13' })).structuredContent!.id as string;
+		expect(
+			await addGuests(db, id, 'u1', [
+				{ name: 'asha@example.com', email: null, phone: null, partySize: 1, group: 'Call +91 98765-43210' },
+				{ name: 'Ravi (98123 45678)', email: null, phone: null, partySize: 1, group: 'Table 12' }
+			])
+		).toBe(2);
+		const r = await call('list_guests', { invitationId: id });
+		expect(r.structuredContent!.guests).toEqual([
+			{ name: '[contact hidden]', partySize: 1, group: 'Call [contact hidden]', replied: false },
+			{ name: 'Ravi ([contact hidden])', partySize: 1, group: 'Table 12', replied: false }
+		]);
+		for (const secret of ['asha@example.com', '98765', '98123']) expect(JSON.stringify(r)).not.toContain(secret);
 	});
 });
