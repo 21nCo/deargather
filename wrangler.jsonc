@@ -24,8 +24,8 @@
 		"MAIL_FROM": "DearGather <no-reply@21n.dev>",
 		// Comma-separated hosts that redirect to PUBLIC_ORIGIN (old or extra domains).
 		"ALIAS_HOSTS": "",
-		// Turnstile on the RSVP form. Locally Cloudflare's always-pass test key (no secret needed);
-		// deployed environments use a real widget plus the TURNSTILE_SECRET Worker secret.
+		// Turnstile on the RSVP form. Locally and on dev Cloudflare's always-pass test key (locally no secret is
+		// needed); production uses a real widget plus the TURNSTILE_SECRET Worker secret.
 		"TURNSTILE_SITE_KEY": "1x00000000000000000000AA",
 		// "1" turns away every request that could change data (see src/lib/server/read-only.ts), for moving
 		// the database. Off unless a deploy sets it: `wrangler deploy --var READ_ONLY:1`.
@@ -70,7 +70,9 @@
 				"EMAIL_DELIVERY": "email",
 				"MAIL_FROM": "DearGather <no-reply@21n.dev>",
 				"ALIAS_HOSTS": "",
-				"TURNSTILE_SITE_KEY": "0x4AAAAAAGFX2K61nB2O6EMD",
+				// Cloudflare's always-pass test key, so automated browsers can reply to invitations on dev. The dev
+				// TURNSTILE_SECRET Worker secret holds the matching always-pass test secret. Production keeps a real widget.
+				"TURNSTILE_SITE_KEY": "1x00000000000000000000AA",
 				"READ_ONLY": ""
 			},
 			"send_email": [

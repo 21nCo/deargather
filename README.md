@@ -77,7 +77,7 @@ The logo, favicons, the home page's link-preview card and the host pages' colour
 - Replies are keyed by phone number (normalised to E.164 using the invitation's region for local numbers): answering again with the same number replaces that household's reply. The answering device gets an httpOnly cookie (`dg_rsvp_<invitation id>`, only a hash is stored) so it can see and change its reply; `GET /<slug>/rsvp` returns nothing else, so the page itself stays cacheable.
 - Hosts see headcounts per function, meal totals and the guest list at `/dashboard/<id>/rsvps`, can remove a reply, and download a CSV (formula-safe, UTF-8 with BOM). Replies are deleted with the invitation (foreign key cascade). An invitation takes at most 3,000 replies.
 - Guests can use **Manage your RSVP** on the invitation to remove their reply from the browser that submitted it, even when the RSVP deadline has passed or replies are switched off. Guests on another device can ask the invitation sender to remove it, using the contact details provided on the invitation when available.
-- Turnstile: `TURNSTILE_SITE_KEY` var (Cloudflare's always-pass test key locally) and the `TURNSTILE_SECRET` Worker secret in deployed environments.
+- Turnstile: `TURNSTILE_SITE_KEY` var and the `TURNSTILE_SECRET` Worker secret in deployed environments. Locally and on the hosted dev environment the site key is Cloudflare's always-pass test key (dev's secret is the matching test secret), so automated browsers can reply to invitations; production uses a real widget.
 
 ## AI agents (MCP)
 

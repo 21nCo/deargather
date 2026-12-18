@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { TEST_SITE_KEY } from '#lib/server/turnstile.ts';
 
 const DEV_ACCOUNT = 'c801efc2879825babdb9b2534199c4dd'; // 21n-dev
 const PRODUCTION_ACCOUNT = '1befb9044360e6ea040ea5038f8ddb5a'; // 21n
@@ -94,6 +95,9 @@ describe('deploy environments', () => {
 		];
 		expect(ids(prod).filter((id) => ids(dev).includes(id))).toEqual([]);
 		expect(prod.vars.TURNSTILE_SITE_KEY).not.toBe(dev.vars.TURNSTILE_SITE_KEY);
+		// Dev uses Cloudflare's always-pass test key so automated browsers can reply; production never does.
+		expect(dev.vars.TURNSTILE_SITE_KEY).toBe(TEST_SITE_KEY);
+		expect(prod.vars.TURNSTILE_SITE_KEY).not.toBe(TEST_SITE_KEY);
 
 		// The same bindings and vars, so code never sees a missing one.
 		const shape = (e: WorkerEnv) => ({
