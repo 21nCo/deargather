@@ -7,6 +7,8 @@ import { users } from '#lib/server/db/schema.ts';
 import { hit, limitKey } from '#lib/server/limits.ts';
 import { sendPublishRequestEmail } from '#lib/server/mail.ts';
 import { clientName, isLoopbackOrigin, mcpResource, verifyMcpAccessToken } from '#lib/server/oauth.ts';
+import { getOwnedInvitation } from '#lib/server/invitations.ts';
+import { ownFileReader, ownHosts } from '#lib/server/own-files.ts';
 import { CONTEXT_KEY, mcpHandler } from '#lib/server/mcp/server.ts';
 import type { McpContext } from '#lib/server/mcp/tools.ts';
 
@@ -102,6 +104,13 @@ export const POST: RequestHandler = async ({ request, url, locals, fetch }) => {
 				agent,
 				origin,
 				fetch,
+				readOwnFile: ownFileReader({
+					hosts: ownHosts(origin, url.origin, env.ALIAS_HOSTS),
+					media: env.MEDIA,
+					assets: env.ASSETS,
+					// Only the account's own uploads can be copied from the site.
+					mediaAllowed: async (id) => !!(await getOwnedInvitation(db, id, agent.ownerId))
+				}),
 				allowUpload: async () => (await hit(env.DB, await limitKey('upload', agent.ownerId), UPLOADS_PER_HOUR, 3600)).allowed,
 				allowCreate: async () => (await hit(env.DB, await limitKey('mcp-create', agent.ownerId), CREATES_PER_HOUR, 3600)).allowed,
 				async notifyPublishRequest(invitation, note) {
