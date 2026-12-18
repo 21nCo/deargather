@@ -6,6 +6,13 @@
  * from their own servers or apps (RFC 6749), so those are exempt. They don't rely on cookies: a
  * code is redeemed with its PKCE verifier and a token with the token itself.
  */
+/**
+ * Referrer policy for pages that hold a secret and post a form. Never `no-referrer` on such a page:
+ * with it, browsers send `Origin: null` on the page's own form posts, which isCrossSiteForm refuses.
+ * `same-origin` still sends the site's origin to itself and sends no `Referer` to any other site.
+ */
+export const FORM_PAGE_REFERRER_POLICY = 'same-origin';
+
 const EXEMPT = new Set(['/auth/oauth/token', '/auth/oauth/revoke', '/oauth/token', '/oauth/revoke']);
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const FORM_TYPES = ['application/x-www-form-urlencoded', 'multipart/form-data', 'text/plain'];

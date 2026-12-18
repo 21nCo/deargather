@@ -2,6 +2,7 @@ import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { z } from 'zod';
 import { CLOSURE_COOKIE, createRetrievalLink, retrievableExports } from '#lib/server/account-closure.ts';
+import { FORM_PAGE_REFERRER_POLICY } from '#lib/server/csrf.ts';
 import { hit, ipBucket, limitKey, normalizeEmailKey } from '#lib/server/limits.ts';
 import { sendClosedAccountEmail } from '#lib/server/mail.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -10,7 +11,7 @@ import type { Actions, PageServerLoad } from './$types';
 const LINK_LIMITS = { ip: { limit: 10, windowSeconds: 3600 }, email: { limit: 3, windowSeconds: 3600 } };
 
 export const load: PageServerLoad = async (event) => {
-	event.setHeaders({ 'cache-control': 'private, no-store', 'referrer-policy': 'no-referrer' });
+	event.setHeaders({ 'cache-control': 'private, no-store', 'referrer-policy': FORM_PAGE_REFERRER_POLICY });
 	const { db } = event.locals;
 	const exports = db ? await retrievableExports(db, event.cookies.get(CLOSURE_COOKIE)) : undefined;
 	return {
