@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SkipLink, { MAIN_ID } from '#lib/ui/SkipLink.svelte';
 	import '@fontsource/cormorant-garamond/400.css';
 	import '@fontsource/cormorant-garamond/500.css';
 	import '@fontsource/cormorant-garamond/400-italic.css';
@@ -10,7 +11,8 @@
 	import Button from './Button.svelte';
 	import BrandLockup from './BrandLockup.svelte';
 
-	let { email, wide = false, children }: { email?: string | null; wide?: boolean; children: Snippet } = $props();
+	// fragmentLink: the page reads a secret from the URL fragment (see SkipLink).
+	let { email, wide = false, fragmentLink = false, children }: { email?: string | null; wide?: boolean; fragmentLink?: boolean; children: Snippet } = $props();
 
 	let signingOut = $state(false);
 	const initial = $derived((email ?? '?').trim().charAt(0).toUpperCase());
@@ -36,6 +38,7 @@
 </script>
 
 <div class="host min-h-svh bg-paper font-sans text-[0.95rem] text-ink antialiased">
+	<SkipLink afterMount={fragmentLink} />
 	<header class="border-b border-line/70">
 		<div class="mx-auto flex h-14 items-center justify-between gap-4 px-4 {wide ? 'max-w-7xl' : 'max-w-5xl'}">
 			<a href={email ? '/dashboard' : '/'} data-sveltekit-reload={email ? undefined : true} class="flex items-center gap-2.5 no-underline">
@@ -55,7 +58,7 @@
 			{/if}
 		</div>
 	</header>
-	<main class="mx-auto px-4 pt-6 pb-24 {wide ? 'max-w-7xl' : 'max-w-5xl'}">
+	<main id={MAIN_ID} tabindex="-1" class="focus:outline-none mx-auto px-4 pt-6 pb-24 {wide ? 'max-w-7xl' : 'max-w-5xl'}">
 		{@render children()}
 	</main>
 </div>
