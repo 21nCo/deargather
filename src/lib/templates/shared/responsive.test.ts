@@ -30,12 +30,24 @@ describe('sample photo copies', () => {
 		});
 	});
 
+	it.each([
+		// A portrait photo in a box that is taller still is drawn at the box's width.
+		['portrait in a 4:5 box', '/seed/bride.jpg', { width: '13rem', boxAspect: 4 / 5 }, '13rem'],
+		// A landscape photo covering a 4:5 box is drawn 1.875 times as wide as the box.
+		['landscape in a 4:5 box', '/seed/gallery-1.jpg', { width: '100vw', boxAspect: 4 / 5 }, 'calc(100vw * 1.875)'],
+		// A box sized by the viewport's height: the photo is as wide as the box or as its height allows, zoomed.
+		['full-height hero', '/seed/couple-hero.jpg', { width: '100vw', height: 'max(100svh, 560px)', zoom: 1.14 }, 'calc(max(100vw, max(100svh, 560px) * 0.667) * 1.14)'],
+		['zoomed tile', '/seed/groom.jpg', { width: '50vw', boxAspect: 4 / 5, zoom: 1.04 }, 'calc(50vw * 1.04)']
+	] as const)('sizes a %s by how the photo is drawn', (_, src, slot, sizes) => {
+		expect(responsiveImage(src, slot).sizes).toBe(sizes);
+	});
+
 	it.each([undefined, '', '/media/inv/x/y.jpg', 'https://example.com/seed/bride.jpg', '/seed/unknown.jpg', '/seed/bride-800w.jpg', '/seed/../seed/bride.jpg'])(
 		'leaves %s alone',
 		(src) => expect(responsiveImage(src)).toEqual({})
 	);
 
-	it.each(SEED_PHOTOS)('has %s at every listed width, with the same shape as the original', (name) => {
+	it.each(Object.keys(SEED_PHOTOS))('has %s at every listed width, with the same shape as the original', (name) => {
 		const original = jpegSize(readFileSync(new URL(`${name}.jpg`, seedDir)));
 		expect(original.width).toBe(SEED_ORIGINAL_WIDTH);
 		for (const w of SEED_WIDTHS) {
@@ -43,11 +55,13 @@ describe('sample photo copies', () => {
 			expect(copy.width).toBe(w);
 			expect(Math.abs(copy.height / copy.width - original.height / original.width)).toBeLessThan(0.01);
 		}
+		// The shape the sizes are worked out from is the photo's own.
+		expect(SEED_PHOTOS[name as keyof typeof SEED_PHOTOS]).toBeCloseTo(original.width / original.height, 2);
 	});
 
 	it('lists every photo in static/seed', () => {
 		const photos = readdirSync(seedDir).filter((f) => f.endsWith('.jpg'));
-		const expected = SEED_PHOTOS.flatMap((n) => [`${n}.jpg`, ...SEED_WIDTHS.map((w) => `${n}-${w}w.jpg`)]);
+		const expected = Object.keys(SEED_PHOTOS).flatMap((n) => [`${n}.jpg`, ...SEED_WIDTHS.map((w) => `${n}-${w}w.jpg`)]);
 		expect(photos.toSorted()).toEqual(expected.toSorted());
 	});
 
@@ -62,7 +76,7 @@ describe('sample photo copies', () => {
 			for (const tag of images) {
 				const src = tag.match(/\bsrc="([^"]+)"/)![1];
 				expect(tag, src).toContain(`srcset="${responsiveImage(src).srcset}"`);
-				expect(tag, src).toContain('sizes="100vw"');
+				expect(tag, src).toMatch(/\bsizes="[^"]+"/);
 			}
 		}
 	);

@@ -139,7 +139,7 @@
 		<header class="hero" inert={locked}>
 			{#if c.cover}
 				<div class="hero-media">
-					<img {...responsiveImage(c.cover.src)} src={c.cover.src} alt={c.cover.alt ?? ''} style:object-position={focal(c.cover)} fetchpriority="high" />
+					<img {...responsiveImage(c.cover.src, { width: '100vw', height: 'max(100svh, 560px)', zoom: 1.14 })} src={c.cover.src} alt={c.cover.alt ?? ''} style:object-position={focal(c.cover)} fetchpriority="high" />
 				</div>
 			{/if}
 			<div class="hero-shade" aria-hidden="true"></div>
@@ -191,7 +191,7 @@
 					<article class="person" use:reveal={{ delay: i * 120 }}>
 						{#if person.photo}
 							<div class="arch">
-								<img {...responsiveImage(person.photo.src)} src={person.photo.src} alt={person.photo.alt ?? t(person.name)} style:object-position={focal(person.photo)} loading="lazy" />
+								<img {...responsiveImage(person.photo.src, { width: 'min(72vw, 19rem)', boxAspect: 3 / 4.2 })} src={person.photo.src} alt={person.photo.alt ?? t(person.name)} style:object-position={focal(person.photo)} loading="lazy" />
 							</div>
 						{/if}
 						<h3 class="person-name">{t(person.fullName) || t(person.name)}</h3>
@@ -228,7 +228,7 @@
 		<section class="countdown" aria-label={ui('countdown', lang)}>
 			{#if c.gallery[0] || c.cover}
 				{@const bg = c.gallery.find((g) => g.src !== c.cover?.src) ?? c.cover}
-				<img class="cd-bg" {...responsiveImage(bg?.src)} src={bg?.src} alt="" loading="lazy" style:object-position={focal(bg)} />
+				<img class="cd-bg" {...responsiveImage(bg?.src, { width: '100vw', height: '40rem' })} src={bg?.src} alt="" loading="lazy" style:object-position={focal(bg)} />
 			{/if}
 			<div class="cd-inner" use:reveal>
 				{#if phase === "before"}<p class="label">{ui("countdown", lang)}</p>{/if}
