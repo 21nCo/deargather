@@ -519,13 +519,31 @@ describe('tools', () => {
 		const many = Array.from({ length: 450 }, (_, i) => ({ name: `Guest ${String(i).padStart(3, '0')}`, email: null, phone: null, partySize: 1, group: null }));
 		expect(await addGuests(db, id, 'u1', many)).toBe(450);
 		const first = await call('list_guests', { invitationId: id });
-		expect(first.structuredContent).toMatchObject({ total: 450, matching: 450, nextCursor: '200' });
+		expect(first.structuredContent).toMatchObject({ total: 450, matching: 450 });
+		expect(first.structuredContent!.nextCursor).toMatch(/^200\.[0-9a-f]{16}$/);
 		expect((first.structuredContent!.guests as unknown[]).length).toBe(200);
-		const last = await call('list_guests', { invitationId: id, cursor: '400', limit: 500 });
-		expect(last.structuredContent).toMatchObject({ total: 450, nextCursor: null });
-		expect((last.structuredContent!.guests as { name: string }[]).map((g) => g.name)).toEqual(many.slice(400).map((g) => g.name));
+		const second = await call('list_guests', { invitationId: id, cursor: first.structuredContent!.nextCursor, limit: 500 });
+		expect(second.structuredContent).toMatchObject({ total: 450, nextCursor: null });
+		expect((second.structuredContent!.guests as { name: string }[]).map((g) => g.name)).toEqual(many.slice(200).map((g) => g.name));
 		expect((await call('list_guests', { invitationId: id, limit: 501 })).isError).toBe(true);
 		expect((await call('list_guests', { invitationId: id, cursor: '-1' })).isError).toBe(true);
+	});
+
+	it('asks to start over when the host changes the guest list between pages', async () => {
+		const { db, call } = await setup();
+		const id = (await call('create_invitation', { partner1: 'Meera', date: '2027-02-13' })).structuredContent!.id as string;
+		const many = Array.from({ length: 4 }, (_, i) => ({ name: `Guest ${i}`, email: null, phone: null, partySize: 1, group: null }));
+		expect(await addGuests(db, id, 'u1', many)).toBe(4);
+		const first = await call('list_guests', { invitationId: id, limit: 2 });
+		const cursor = first.structuredContent!.nextCursor as string;
+		const { removeGuest, listGuests } = await import('../guests.ts');
+		const [removed] = await listGuests(db, id, 'u1');
+		await removeGuest(db, id, 'u1', removed.guest.id);
+		const after = await call('list_guests', { invitationId: id, limit: 2, cursor });
+		expect(after.isError).toBe(true);
+		expect(after.content[0].text).toMatch(/changed since the previous page/);
+		// A cursor made up by the agent is refused the same way.
+		expect((await call('list_guests', { invitationId: id, cursor: `2.${'0'.repeat(16)}` })).isError).toBe(true);
 	});
 
 	it('keeps paging not-replied guests when someone replies between calls', async () => {
