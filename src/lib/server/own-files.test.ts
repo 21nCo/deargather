@@ -33,10 +33,11 @@ describe('reading files on the app’s own site', () => {
 		expect(await ok?.text()).toBe('png');
 		expect(ok?.headers.get('content-length')).toBe('3');
 		expect((await read(new URL(`https://deargather.co:443//media/${key(MINE)}`)))?.status).toBe(200);
+		expect((await read(new URL(`https://deargather.co/%6dedia/${key(MINE)}`)))?.status).toBe(200);
 		expect((await read(new URL('https://www.deargather.co/media/inv/../secret.png')))?.status).toBe(404);
 		expect((await read(new URL('https://deargather.co/media/%E0%A4%A')))?.status).toBe(404);
 		expect((await read(new URL(`https://deargather.co/media/${key(MINE).replace('.png', '.gif')}`)))?.status).toBe(404);
-		expect(media.get).toHaveBeenCalledTimes(2);
+		expect(media.get).toHaveBeenCalledTimes(3);
 		expect(assetFetch).not.toHaveBeenCalled();
 	});
 

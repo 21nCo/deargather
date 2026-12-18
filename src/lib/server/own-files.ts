@@ -19,8 +19,9 @@ export function ownFileReader(options: {
 	const hosts = new Set(options.hosts.map((h) => h.trim().toLowerCase()).filter(Boolean));
 	return async (url: URL): Promise<Response | undefined> => {
 		if (!hosts.has(url.host.toLowerCase())) return undefined;
-		// Cloudflare folds repeated slashes in a path before serving it.
-		const path = url.pathname.replace(/\/{2,}/g, '/');
+		// As the site would read it: percent-encoded letters and digits decoded (`/%6dedia/` is `/media/`), and
+		// repeated slashes folded, as Cloudflare does.
+		const path = url.pathname.replace(/%(3[0-9]|[46][1-9a-f]|[57][0-9a])/gi, (_, hex: string) => String.fromCharCode(parseInt(hex, 16))).replace(/\/{2,}/g, '/');
 		if (path.startsWith('/media/')) {
 			let key: string;
 			try {

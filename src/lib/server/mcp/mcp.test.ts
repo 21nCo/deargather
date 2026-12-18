@@ -519,12 +519,33 @@ describe('tools', () => {
 		const many = Array.from({ length: 450 }, (_, i) => ({ name: `Guest ${String(i).padStart(3, '0')}`, email: null, phone: null, partySize: 1, group: null }));
 		expect(await addGuests(db, id, 'u1', many)).toBe(450);
 		const first = await call('list_guests', { invitationId: id });
-		expect(first.structuredContent).toMatchObject({ total: 450, matching: 450, offset: 0, nextOffset: 200 });
+		expect(first.structuredContent).toMatchObject({ total: 450, matching: 450, nextCursor: '200' });
 		expect((first.structuredContent!.guests as unknown[]).length).toBe(200);
-		const last = await call('list_guests', { invitationId: id, offset: 400, limit: 500 });
-		expect(last.structuredContent).toMatchObject({ total: 450, offset: 400, nextOffset: null });
+		const last = await call('list_guests', { invitationId: id, cursor: '400', limit: 500 });
+		expect(last.structuredContent).toMatchObject({ total: 450, nextCursor: null });
 		expect((last.structuredContent!.guests as { name: string }[]).map((g) => g.name)).toEqual(many.slice(400).map((g) => g.name));
 		expect((await call('list_guests', { invitationId: id, limit: 501 })).isError).toBe(true);
+		expect((await call('list_guests', { invitationId: id, cursor: '-1' })).isError).toBe(true);
+	});
+
+	it('keeps paging not-replied guests when someone replies between calls', async () => {
+		const { db, call } = await setup();
+		const id = (await call('create_invitation', { partner1: 'Meera', date: '2027-02-13' })).structuredContent!.id as string;
+		const phone = (i: number) => `+9198765${String(i).padStart(5, '0')}`;
+		const many = Array.from({ length: 5 }, (_, i) => ({ name: `Guest ${i}`, email: null, phone: phone(i), partySize: 1, group: null }));
+		expect(await addGuests(db, id, 'u1', many)).toBe(5);
+		const first = await call('list_guests', { invitationId: id, status: 'not-replied', limit: 2 });
+		expect((first.structuredContent!.guests as { name: string }[]).map((g) => g.name)).toEqual(['Guest 0', 'Guest 1']);
+		// Guest 0, on the page already read, replies before the next call.
+		await saveRsvp(db, id, { name: 'Guest 0', phone: phone(0), events: { wedding: 1 }, meal: null, message: null });
+		const seen = [...(first.structuredContent!.guests as { name: string }[]).map((g) => g.name)];
+		let cursor = first.structuredContent!.nextCursor as string | null;
+		while (cursor) {
+			const next = await call('list_guests', { invitationId: id, status: 'not-replied', limit: 2, cursor });
+			seen.push(...(next.structuredContent!.guests as { name: string }[]).map((g) => g.name));
+			cursor = next.structuredContent!.nextCursor as string | null;
+		}
+		expect(seen).toEqual(['Guest 0', 'Guest 1', 'Guest 2', 'Guest 3', 'Guest 4']);
 	});
 
 	it('hides email addresses and phone numbers typed into a guest name or group', async () => {
@@ -533,14 +554,16 @@ describe('tools', () => {
 		expect(
 			await addGuests(db, id, 'u1', [
 				{ name: 'asha@example.com', email: null, phone: null, partySize: 1, group: 'Call +91 98765-43210' },
-				{ name: 'Ravi (98123 45678)', email: null, phone: null, partySize: 1, group: 'Table 12' }
+				{ name: 'Ravi (98123 45678)', email: null, phone: null, partySize: 1, group: 'Table 12' },
+				{ name: 'Sita +९१ ९८७६५-४३२१०', email: null, phone: null, partySize: 1, group: '+91 [98765] 43210' }
 			])
-		).toBe(2);
+		).toBe(3);
 		const r = await call('list_guests', { invitationId: id });
 		expect(r.structuredContent!.guests).toEqual([
 			{ name: '[contact hidden]', partySize: 1, group: 'Call [contact hidden]', replied: false },
-			{ name: 'Ravi ([contact hidden])', partySize: 1, group: 'Table 12', replied: false }
+			{ name: 'Ravi ([contact hidden])', partySize: 1, group: 'Table 12', replied: false },
+			{ name: 'Sita [contact hidden]', partySize: 1, group: '[contact hidden]', replied: false }
 		]);
-		for (const secret of ['asha@example.com', '98765', '98123']) expect(JSON.stringify(r)).not.toContain(secret);
+		for (const secret of ['asha@example.com', '98765', '98123', '९८७६५']) expect(JSON.stringify(r)).not.toContain(secret);
 	});
 });
