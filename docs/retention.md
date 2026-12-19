@@ -61,7 +61,7 @@ invitation scan. If it stops at a limit (`hasMore`) it queues the next pass,
 and the run ends with the first pass that leaves nothing to do, so every run
 scans every invitation. When the scan has reached the last invitation but
 another step still has work, the next pass starts the scan over; a run does
-that at most 3 times, then ends with a warning and leaves the rest to the next
+that at most 9 times, then ends with a warning and leaves the rest to the next
 day's run. One pass per invocation keeps an invocation well inside the Workers
 limits: a pass makes up to about 500 of the 1,000 D1 queries an invocation may
 make.

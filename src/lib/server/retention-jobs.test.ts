@@ -352,6 +352,29 @@ describe('scheduled retention on FlowFn', () => {
 		expect(await scheduledRetention(t.env, false)).toMatchObject({ completed: 0 });
 	});
 
+	it('starts the day\'s run when the only pass left was an expired claim that fails for good on the start', async () => {
+		quiet();
+		vi.setSystemTime(T0);
+		const t = await environment();
+		await startRun(t.adapter, new Date());
+		const stall = async () => {
+			expect(await t.adapter.dequeueMany(RETENTION_QUEUE, 1, 300)).toHaveLength(1);
+			await new Promise((resolve) => setTimeout(resolve, 400));
+		};
+		await stall();
+		await t.adapter.recoverStalledJobs(RETENTION_QUEUE, 1);
+		await stall();
+		// The next day's start finds only that expired claim: it fails it, starts the new run and runs its first pass.
+		vi.setSystemTime(T0 + DAY);
+		retention.run.mockResolvedValue(report());
+		await expect(scheduledRetention(t.env, true)).rejects.toThrow('retention: a pass failed on its last attempt');
+		const next = new Date(T0 + DAY).toISOString().slice(0, 10);
+		expect((await t.passes()).map((p) => [p.data.run, p.state])).toEqual([
+			[new Date(T0).toISOString().slice(0, 10), 'failed'],
+			[next, 'completed']
+		]);
+	});
+
 	it('removes passes that finished over a week ago when a run starts', async () => {
 		quiet();
 		vi.setSystemTime(T0);

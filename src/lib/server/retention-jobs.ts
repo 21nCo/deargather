@@ -48,8 +48,8 @@ export interface PassData {
 export type PassCounts = Omit<RetentionReport, 'failures' | 'next'> & { failures: number };
 
 /**
- * A failed pass is tried twice more, at least 15 and then 30 minutes after each failure (on the first
- * invocation after that). Its id is `<run>:<pass>`, so queueing a pass that is already stored (a retried
+ * A failed pass is tried twice more: it becomes ready 15 and then 30 minutes after each failure, and a
+ * later invocation runs it (each runs one ready pass, oldest queued first). Its id is `<run>:<pass>`, so queueing a pass that is already stored (a retried
  * pass queueing its next one again) keeps the stored one.
  */
 const PASS_OPTIONS: JobOptions = { attempts: 3, backoff: { type: 'exponential', delay: 15 * 60 * 1000 } };
@@ -66,9 +66,10 @@ const MAX_STALLED = 1;
 /**
  * Times a run starts the invitation scan over because another step still had work when the scan ended.
  * Past it the run ends and the next day's run does the rest, so a step that keeps reporting more (or
- * keeps failing) never keeps a run going.
+ * keeps failing) never keeps a run going. Nine restarts give a run at least the 10 passes a day the
+ * earlier daily run allowed, for the steps that don't depend on the scan (sign-in records, closures).
  */
-export const MAX_RESTARTS = 3;
+export const MAX_RESTARTS = 9;
 
 export interface DrainSettings {
 	/** No pass starts this many milliseconds after the drain begins; one claimed but not started goes back to the queue. */
@@ -166,10 +167,9 @@ export async function scheduledRetention(env: Env, start: boolean, settings: Dra
 		return undefined;
 	}
 	const adapter = new D1Adapter({ db: env.DB });
-	if (start) await startRun(adapter, new Date());
 	// drainOnce gives back expired claims first, but doesn't count the passes that fails for good (their
-	// invocations stopped while running them twice): count the rows its recovery returns. Each row is
-	// returned only to the invocation whose update changed it.
+	// invocations stopped while running them twice): count the rows every recovery here returns. Each
+	// row is returned only to the invocation whose update changed it.
 	let stalled = 0;
 	const drained = Object.create(adapter) as D1Adapter;
 	drained.recoverStalledJobs = async (queue, maxStalledCount) => {
@@ -177,6 +177,12 @@ export async function scheduledRetention(env: Env, start: boolean, settings: Dra
 		stalled += recovered.filter((job) => job.state === 'failed').length;
 		return recovered;
 	};
+	if (start) {
+		// Give back expired claims before deciding: an expired claim isn't a run still going, and one that
+		// fails for good here must not stop today's run from starting.
+		await drained.recoverStalledJobs(RETENTION_QUEUE, MAX_STALLED);
+		await startRun(adapter, new Date());
+	}
 	const deps: RetentionDeps = { db: getDb(env.DB), d1: env.DB, bucket: env.MEDIA, auth: getAuth(env), mail: env };
 	const options: DrainOnceOptions = {
 		maxJobs: 1, deadlineMs: Date.now() + settings.windowMs, leaseMs: settings.leaseMs, maxStalledCount: MAX_STALLED
