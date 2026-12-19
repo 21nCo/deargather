@@ -45,8 +45,7 @@
 			"bucket_name": "deargather-dev-assets"
 		}
 	],
-	// CACHE: reserved for caching published invitation pages (publishing step). Until then it only holds the key
-	// `retention:next-invitation`, where the daily retention run continues (src/lib/server/scheduled.ts).
+	// CACHE: reserved for caching published invitation pages (publishing step).
 	"kv_namespaces": [
 		{
 			"binding": "CACHE",
@@ -59,9 +58,10 @@
 		"dev": {
 			"name": "deargather-dev",
 			"account_id": "c801efc2879825babdb9b2534199c4dd",
-			// SvelteKit's handler plus scheduled() (worker/entry.js), and the daily retention run at 03:17 UTC.
+			// SvelteKit's handler plus scheduled() (worker/entry.js). Retention starts a run at 03:17 UTC and runs
+			// one pass of it every 10 minutes until it is done (src/lib/server/retention-jobs.ts).
 			"main": "worker/entry.js",
-			"triggers": { "crons": ["17 3 * * *"] },
+			"triggers": { "crons": ["17 3 * * *", "*/10 * * * *"] },
 			"workers_dev": false,
 			"preview_urls": true,
 			"routes": [{ "pattern": "deargather.21n.dev", "custom_domain": true }],
@@ -108,7 +108,7 @@
 			"account_id": "1befb9044360e6ea040ea5038f8ddb5a",
 			// As in env.dev.
 			"main": "worker/entry.js",
-			"triggers": { "crons": ["17 3 * * *"] },
+			"triggers": { "crons": ["17 3 * * *", "*/10 * * * *"] },
 			"workers_dev": false,
 			"preview_urls": false,
 			"routes": [

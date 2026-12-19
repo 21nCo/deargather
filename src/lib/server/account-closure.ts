@@ -344,7 +344,7 @@ export async function finishClosures(db: Db, now = new Date(), limit = 50): Prom
 		try {
 			if (await completeClosure(db, userId, now)) finished++;
 		} catch (error) {
-			// Out of queries for this run (the scheduled retention run's limit): stop, a later pass retries.
+			// Work left for a later pass (./left-for-later.ts): stop, a later pass retries.
 			if (leftForLater(error)) throw error;
 			console.error(`account closure: OAuth erasure retry failed for a closed account`, error);
 		}

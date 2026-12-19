@@ -1,6 +1,6 @@
 /**
  * Thrown by a dependency to stop retention work without it counting as a failure: the work is left
- * for a later pass. The scheduled run's D1 query limit uses it (src/lib/server/scheduled.ts).
+ * for a later pass.
  */
 export class LeftForLaterError extends Error {
 	override name = 'LeftForLaterError';
