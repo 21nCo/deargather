@@ -1,0 +1,39 @@
+name: UI kit components
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ui-kit-components-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('{0}-{1}', github.ref, github.sha) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ui-kit-components:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test --test-timeout=60000 scripts/ui-kit-components-check.mjs
+      - name: Check new raw controls and styling outside src/lib/ui
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ -z "$BASE_SHA" || "$BASE_SHA" =~ ^0+$ ]]; then
+            BASE_SHA=HEAD^
+          elif ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            git fetch --no-tags origin "$BASE_SHA" || {
+              echo "::error::Base commit $BASE_SHA is not available; cannot tell which violations this change adds."
+              exit 1
+            }
+          fi
+          node scripts/ui-kit-components.mjs --base "$BASE_SHA"
+      - name: Report existing violations
+        if: always()
+        run: node scripts/ui-kit-components.mjs --report >> "$GITHUB_STEP_SUMMARY"
