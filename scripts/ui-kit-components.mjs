@@ -124,6 +124,7 @@ function expressionEnd(text, start) {
  * expressions hidden, so only attribute names remain.
  */
 function readTag(text, start) {
+	const expressions = [];
 	let names = "";
 	let quote = "";
 	for (let i = start; i < text.length; i++) {
@@ -140,15 +141,16 @@ function readTag(text, start) {
 			names += " ";
 		} else if (char === "{") {
 			const end = expressionEnd(text, i);
+			expressions.push(text.slice(i, end));
 			names += blank(text.slice(i, end));
 			i = end - 1;
 		} else if (char === ">") {
-			return { end: i, names };
+			return { end: i, names, expressions };
 		} else {
 			names += char;
 		}
 	}
-	return { end: text.length, names };
+	return { end: text.length, names, expressions };
 }
 
 /** Returns the offset just past a quoted attribute value, skipping braced expressions inside it. */
@@ -203,7 +205,7 @@ function scanMarkup(markup, svelte, at) {
 		if (!name) continue;
 		endText(i);
 		const start = i + name.length + 1;
-		const { end, names } = readTag(markup, start);
+		const { end, names, expressions } = readTag(markup, start);
 		const raw = markup.slice(start, end);
 		tags.push([i, end]);
 		const element =
@@ -220,7 +222,9 @@ function scanMarkup(markup, svelte, at) {
 					/^(?:["']hidden["']|\{\s*(["'`])hidden\1\s*\}|hidden)$/i.test(value.text.trim()),
 				);
 			if (controlTags.has(element) && !hidden) found.push(at("raw-control", i, `<${element}>`));
-			const title = /(?:^|\s)title\s*=/.exec(names) ?? /(?:^|\s)\{\s*title\s*\}/.exec(raw);
+			const title =
+				/(?:^|\s)title\s*=/.exec(names) ??
+				(expressions.some((expression) => /^\{\s*title\s*\}$/.test(expression)) && { index: 0 });
 			if (title && !labelledTags.has(element)) {
 				found.push(at("title-tooltip", start + title.index, `<${element} title=>`));
 			}
@@ -259,7 +263,7 @@ function matchAll(patterns, text, at) {
 /** Finds DOM calls that create raw controls, title tooltips or portals in comment-free text. */
 function domViolations(text, at) {
 	const patterns = [
-		["raw-control", /createElement\(\s*["'`](?:button|input|select|textarea)["'`]/g],
+		["raw-control", /createElement\(\s*["'`](?:button|input|select|textarea)["'`]/gi],
 		["title-tooltip", /setAttribute\(\s*["'`]title["'`]/g],
 		[
 			"hand-rolled-overlay",
@@ -307,9 +311,13 @@ export function scanSource(file, text) {
 	const comments = commentSpans(text);
 	let code = text;
 	const markers = new Set();
+	let escapes = 0;
 	for (const [start, end] of comments) {
 		const marker = exemptMarker.exec(text.slice(start, end));
-		if (marker) markers.add(lineOf(start + marker.index));
+		if (marker) {
+			escapes++;
+			markers.add(lineOf(start + marker.index));
+		}
 		code = code.slice(0, start) + blank(code.slice(start, end)) + code.slice(end);
 	}
 	const svelte = file.endsWith(".svelte");
@@ -323,7 +331,10 @@ export function scanSource(file, text) {
 	}
 	let styled = code;
 	for (const [start, end] of proseRanges) {
-		const kept = [...styled.slice(start, end)].map((char, k) => (markupText[start + k] === " " ? char : blank(char)));
+		const kept = styled
+			.slice(start, end)
+			.split("")
+			.map((char, k) => (markupText[start + k] === " " ? char : blank(char)));
 		styled = styled.slice(0, start) + kept.join("") + styled.slice(end);
 	}
 	const candidates = [
@@ -342,7 +353,7 @@ export function scanSource(file, text) {
 		if (!marker) violations.push({ rule: violation.rule, line: violation.line, match: violation.match });
 	}
 	violations.sort((a, b) => a.line - b.line || a.rule.localeCompare(b.rule));
-	return { violations, escapes: markers.size };
+	return { violations, escapes };
 }
 
 /** Runs git in `cwd` and returns stdout. */
