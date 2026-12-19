@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sessions } from './db/generated/authfn-schema.ts';
 import type { RetentionReport } from './retention.ts';
 import {
-	DRAIN, enqueuePass, KEEP_FINISHED_MS, RETENTION_QUEUE, scheduled, scheduledRetention, START_CRON, startRun, type PassData
+	DRAIN, enqueuePass, KEEP_FINISHED_MS, queuesNext, RETENTION_QUEUE, runPass, scheduled, scheduledRetention, START_CRON, startRun, type PassData
 } from './retention-jobs.ts';
 import { oauthHarness } from './test-oauth.ts';
 import { memoryBucket } from './test-r2.ts';
@@ -261,6 +261,77 @@ describe('scheduled retention on FlowFn', () => {
 		expect(await startRun(t.adapter, new Date())).toBe(false);
 		expect(warn).toHaveBeenCalledWith('retention: the last run is still going; it continues instead of a new one');
 		expect(await t.passes()).toHaveLength(1);
+
+		// Once today's run has finished, starting it again does nothing until tomorrow.
+		retention.run.mockResolvedValue(report());
+		expect(await scheduledRetention(t.env, false)).toMatchObject({ completed: 1 });
+		expect(await startRun(t.adapter, new Date())).toBe(false);
+		const run = new Date(T0).toISOString().slice(0, 10);
+		expect(warn).toHaveBeenCalledWith(`retention: the run for ${run} has already started; the next one starts tomorrow`);
+		expect(await scheduledRetention(t.env, true)).toMatchObject({ completed: 0 });
+		vi.setSystemTime(T0 + DAY);
+		expect(await startRun(t.adapter, new Date())).toBe(true);
+	});
+
+	it('keeps finished passes while their run still has one queued, however old', async () => {
+		quiet();
+		vi.setSystemTime(T0);
+		const t = await environment();
+		const run = new Date(T0).toISOString().slice(0, 10);
+		// Pass 1 failed and waits for its retry; pass 2, which it queued, already finished.
+		retention.run.mockResolvedValueOnce(report({ failures: ['closure cleanup'], next: 'inv-b', hasMore: true }));
+		await expect(scheduledRetention(t.env, true)).rejects.toThrow('FlowFn retries it later');
+		retention.run.mockResolvedValueOnce(report());
+		expect(await scheduledRetention(t.env, false)).toMatchObject({ completed: 1 });
+		vi.setSystemTime(T0 + KEEP_FINISHED_MS + DAY);
+		expect(await startRun(t.adapter, new Date())).toBe(false);
+		expect((await t.passes()).map((p) => [p.id, p.state])).toEqual([[`${run}:1`, 'delayed'], [`${run}:2`, 'completed']]);
+	});
+
+	it('queues the next pass only when the pass moved the scan on or had no failures', () => {
+		expect(queuesNext(report({ next: 'inv-b', hasMore: true }))).toBe(true);
+		expect(queuesNext(report({ next: 'inv-b', hasMore: true, failures: ['closure cleanup'], warningsFailed: 1 }))).toBe(true);
+		// The scan ended, but another step has more: the next pass starts the scan again.
+		expect(queuesNext(report({ hasMore: true }))).toBe(true);
+		// The scan ended and a step keeps failing: the retries of this pass do the rest.
+		expect(queuesNext(report({ hasMore: true, failures: ['orphaned uploads of invitation x'] }))).toBe(false);
+		expect(queuesNext(report({ hasMore: true, warningsFailed: 1 }))).toBe(false);
+		expect(queuesNext(report({ hasMore: true, next: 'inv-a', failures: ['invitation page lookup'] }))).toBe(false);
+		expect(queuesNext(report({ next: undefined, hasMore: false }))).toBe(false);
+	});
+
+	it('queues no next pass once it lost its lease: the pass runs again and queues it then', async () => {
+		quiet();
+		vi.setSystemTime(T0);
+		const t = await environment();
+		retention.run.mockResolvedValueOnce(report({ next: 'inv-b', hasMore: true }));
+		const deps = {} as Parameters<typeof runPass>[0];
+		const lost = AbortSignal.abort();
+		await runPass(deps, t.adapter, { data: { run: '2027-01-01', pass: 1 }, signal: lost });
+		expect(await t.passes()).toEqual([]);
+	});
+
+	it('fails the invocation that fails a pass for good because its invocations kept stopping', async () => {
+		const { error } = quiet();
+		vi.setSystemTime(T0);
+		const t = await environment();
+		await startRun(t.adapter, new Date());
+		const stall = async () => {
+			expect(await t.adapter.dequeueMany(RETENTION_QUEUE, 1, 300)).toHaveLength(1);
+			await new Promise((resolve) => setTimeout(resolve, 400));
+		};
+		await stall();
+		// The first stall puts it back in the queue.
+		expect(await t.adapter.recoverStalledJobs(RETENTION_QUEUE, 1)).toMatchObject([{ state: 'waiting' }]);
+		await stall();
+		await expect(scheduledRetention(t.env, false)).rejects.toThrow('retention: a pass failed on its last attempt');
+		expect(retention.run).not.toHaveBeenCalled();
+		expect((await t.passes())[0].state).toBe('failed');
+		const line = error.mock.calls.find(([text]) => text === 'retention: a pass failed');
+		expect(JSON.parse(String(line![1]))).toMatchObject({ stalled: 1 });
+		// It is counted once, by the invocation that failed it.
+		vi.setSystemTime(T0 + 10 * 60 * 1000);
+		expect(await scheduledRetention(t.env, false)).toMatchObject({ completed: 0 });
 	});
 
 	it('removes passes that finished over a week ago when a run starts', async () => {

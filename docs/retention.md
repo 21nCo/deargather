@@ -47,7 +47,8 @@ call it (`triggers` in `wrangler.jsonc`):
 
 - At 03:17 UTC a run starts: its first pass is queued with the id
   `<date>:1`. If the last run still has a pass queued or running, that run
-  continues instead and no new one starts.
+  continues instead and no new one starts; nor does a second run on the same
+  UTC date.
 - Every invocation, at 03:17 and every 10 minutes, drains one pass with
   FlowFn's `drainOnce`. FlowFn claims it under a lease (one conditional
   `UPDATE`, so two invocations never run the same pass), renews the lease
@@ -61,20 +62,27 @@ and the run ends with the first pass that leaves nothing to do. One pass per
 invocation keeps an invocation well inside the Workers limits: a pass makes up
 to about 500 of the 1,000 D1 queries an invocation may make.
 
-A pass in which any step or warning failed still queues the next pass, then
-fails, and so does the invocation. FlowFn tries a failed pass twice more, 15
-and 30 minutes later (every step is safe to repeat; queueing the next pass
-again keeps the one already queued). When the invitation page couldn't be read
-the scan stayed put, so no next pass is queued and the retry continues from the
-same place. A pass whose invocation stopped is run again once its lease runs
-out, and fails for good if that happens twice. Finished passes are kept a week,
-then removed when a run starts. A pass's log line and stored result carry
-counts only. Nothing runs, and nothing is queued, while `READ_ONLY` is on. The
+A pass in which any step or warning failed still queues the next pass if it
+moved the invitation scan on, then fails, and so does the invocation. FlowFn
+tries a failed pass twice more: at least 15 minutes after the first failure
+and 30 after the second, on the first invocation after that (every step is
+safe to repeat; queueing the next pass again keeps the one already queued). A
+failed pass that didn't move the scan on (its page couldn't be read, or the
+scan had ended and a failing step still reported more) queues no next pass:
+its retries do that work, and if they fail too the run ends and the next day's
+run starts over. A pass whose invocation stopped while running it, or that lost
+its lease, is run again once its lease runs out, and fails for good (failing
+that invocation) if that happens twice. Finished passes are kept at least a
+week, and removed when a new run starts. A pass's log line and stored result
+carry counts only. Nothing runs, and nothing is queued, while `READ_ONLY` is on. The
 run needs the Workers Paid plan: Workers Free allows 50 D1 queries per
 invocation.
 
 To run it against dev's data, build, start `wrangler dev --remote --env dev
 --test-scheduled` and request `/__scheduled?cron=17+3+*+*+*` to start a run and
-drain its first pass, then `/__scheduled` for each further pass. The drill in
+drain its first pass, then `/__scheduled` for each further pass. Once that
+day's run has started (dev's own trigger starts it at 03:17 UTC), the start
+does nothing until the next UTC day, and `/__scheduled` only drains what is
+queued. The drill in
 `src/lib/server/retention.test.ts` runs every boundary on synthetic data, and
 `src/lib/server/retention-jobs.test.ts` covers the queue.
