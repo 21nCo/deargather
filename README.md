@@ -59,6 +59,10 @@ The logo, favicons, the home page's link-preview card and the host pages' colour
 
 `pnpm check:brand` (also in CI) fails if a brand file is committed or host-facing code (host pages, `src/lib/ui/`, `src/app.html`, host emails) hard-codes a brand colour; use the `--color-*` names from `src/routes/layout.css`, or `HOST_COLOURS` in email. Guest-facing code (invitation templates and pages, preview cards, the editor's design controls) chooses its own palettes and isn't checked.
 
+### UI components
+
+Host-facing pages (`src/routes/`, except the guest pages under `[slug]/` and `preview/`) and the editor (`src/lib/editor/`) build their controls from `src/lib/ui/`. `pnpm check:ui-kit` (also run first by `pnpm check`, and as the `ui-kit-components` CI job) fails when a change adds a raw `<button>`, `<input>`, `<select>` or `<textarea>`, a native `title=` tooltip, an arbitrary `text-[..]` size or `z-[..]` value, or a hand-rolled portal or `fixed inset-0` overlay there. Existing ones don't fail it; `pnpm report:ui-kit` lists them. When the kit lacks a control, add it to `src/lib/ui/`; for a genuine exception, put `ui-kit-exempt: <reason>` on the line or the line above.
+
 ### Database changes
 
 - App tables: edit `src/lib/server/db/app-schema.ts`, then `pnpm db:generate` and commit the new file in `migrations/`.
