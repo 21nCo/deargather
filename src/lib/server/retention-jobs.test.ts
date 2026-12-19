@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sessions } from './db/generated/authfn-schema.ts';
 import type { RetentionReport } from './retention.ts';
 import {
-	DRAIN, enqueuePass, KEEP_FINISHED_MS, MAX_PASSES, queuesNext, RETENTION_QUEUE, runPass, scheduled, scheduledRetention, START_CRON, startRun, type PassData
+	DRAIN, enqueuePass, KEEP_FINISHED_MS, MAX_RESTARTS, nextPass, RETENTION_QUEUE, runPass, scheduled, scheduledRetention, START_CRON, startRun, type PassData
 } from './retention-jobs.ts';
 import { oauthHarness } from './test-oauth.ts';
 import { memoryBucket } from './test-r2.ts';
@@ -288,16 +288,20 @@ describe('scheduled retention on FlowFn', () => {
 		expect((await t.passes()).map((p) => [p.id, p.state])).toEqual([[`${run}:1`, 'delayed'], [`${run}:2`, 'completed']]);
 	});
 
-	it('queues the next pass only when the pass moved the scan on or had no failures', () => {
-		expect(queuesNext(report({ next: 'inv-b', hasMore: true }))).toBe(true);
-		expect(queuesNext(report({ next: 'inv-b', hasMore: true, failures: ['closure cleanup'], warningsFailed: 1 }))).toBe(true);
-		// The scan ended, but another step has more: the next pass starts the scan again.
-		expect(queuesNext(report({ hasMore: true }))).toBe(true);
-		// The scan ended and a step keeps failing: the retries of this pass do the rest.
-		expect(queuesNext(report({ hasMore: true, failures: ['orphaned uploads of invitation x'] }))).toBe(false);
-		expect(queuesNext(report({ hasMore: true, warningsFailed: 1 }))).toBe(false);
-		expect(queuesNext(report({ hasMore: true, next: 'inv-a', failures: ['invitation page lookup'] }))).toBe(false);
-		expect(queuesNext(report({ next: undefined, hasMore: false }))).toBe(false);
+	it('continues the scan to the last invitation, failures or not, and starts it over a bounded number of times', () => {
+		const run = '2027-01-01';
+		expect(nextPass({ run, pass: 1 }, report({ next: 'inv-b', hasMore: true }))).toEqual({ run, pass: 2, after: 'inv-b' });
+		const failing = report({ next: 'inv-c', hasMore: true, failures: ['closure cleanup'], warningsFailed: 1 });
+		expect(nextPass({ run, pass: 2, after: 'inv-b', restarts: 1 }, failing)).toEqual({ run, pass: 3, after: 'inv-c', restarts: 1 });
+		// The scan ended, but another step has more (or keeps failing): the next pass starts the scan over.
+		expect(nextPass({ run, pass: 3, after: 'inv-c' }, report({ hasMore: true }))).toEqual({ run, pass: 4, restarts: 1 });
+		const stuck = report({ hasMore: true, failures: ['orphaned uploads of invitation x'] });
+		expect(nextPass({ run, pass: 9, after: 'inv-c', restarts: MAX_RESTARTS - 1 }, stuck)).toEqual({ run, pass: 10, restarts: MAX_RESTARTS });
+		// ...until the run has done that MAX_RESTARTS times.
+		expect(nextPass({ run, pass: 12, after: 'inv-c', restarts: MAX_RESTARTS }, stuck)).toBeUndefined();
+		// The page couldn't be read: this pass's retries continue the scan.
+		expect(nextPass({ run, pass: 1 }, report({ hasMore: true, next: 'inv-a', failures: ['invitation page lookup'] }))).toBeUndefined();
+		expect(nextPass({ run, pass: 1 }, report({ hasMore: false }))).toBeUndefined();
 	});
 
 	it('queues no next pass once it lost its lease: the pass runs again and queues it then', async () => {
@@ -311,18 +315,18 @@ describe('scheduled retention on FlowFn', () => {
 		expect(await t.passes()).toEqual([]);
 	});
 
-	it('ends a run at its last allowed pass, even with work left', async () => {
+	it('ends a run that has started the scan over enough times, with work left', async () => {
 		const { warn } = quiet();
 		vi.setSystemTime(T0);
 		const t = await environment();
 		const deps = {} as Parameters<typeof runPass>[0];
 		const live = new AbortController().signal;
-		retention.run.mockResolvedValue(report({ next: 'inv-b', hasMore: true }));
-		await runPass(deps, t.adapter, { data: { run: '2027-01-01', pass: MAX_PASSES - 1 }, signal: live });
-		expect((await t.passes()).map((p) => p.data.pass)).toEqual([MAX_PASSES]);
-		await runPass(deps, t.adapter, { data: { run: '2027-01-01', pass: MAX_PASSES }, signal: live });
-		expect((await t.passes()).map((p) => p.data.pass)).toEqual([MAX_PASSES]);
-		expect(warn).toHaveBeenCalledWith(`retention: the run for 2027-01-01 ends at ${MAX_PASSES} passes with work left; the next run starts over`);
+		retention.run.mockResolvedValue(report({ hasMore: true }));
+		await runPass(deps, t.adapter, { data: { run: '2027-01-01', pass: 7, after: 'inv-x', restarts: MAX_RESTARTS }, signal: live });
+		expect(await t.passes()).toEqual([]);
+		expect(warn).toHaveBeenCalledWith(
+			`retention: the run for 2027-01-01 started the scan over ${MAX_RESTARTS} times and ends with work left; the next run does it`
+		);
 	});
 
 	it('fails the invocation that fails a pass for good because its invocations kept stopping', async () => {

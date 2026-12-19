@@ -58,24 +58,23 @@ call it (`triggers` in `wrangler.jsonc`):
 A pass calls `runRetention` with the current time and its place in the
 invitation scan. If it stops at a limit (`hasMore`) it queues the next pass,
 `<date>:<n + 1>`, which continues after `next`. A later invocation runs it,
-and the run ends with the first pass that leaves nothing to do. A run has at
-most 144 passes (a day of invocations, or 7,200 invitations); past that it
-ends, logs a warning, and the next day's run starts over from the first
-invitation. One pass per invocation keeps an invocation well inside the
-Workers limits: a pass makes up to about 500 of the 1,000 D1 queries an
-invocation may make.
+and the run ends with the first pass that leaves nothing to do, so every run
+scans every invitation. When the scan has reached the last invitation but
+another step still has work, the next pass starts the scan over; a run does
+that at most 3 times, then ends with a warning and leaves the rest to the next
+day's run. One pass per invocation keeps an invocation well inside the Workers
+limits: a pass makes up to about 500 of the 1,000 D1 queries an invocation may
+make.
 
-A pass in which any step or warning failed still queues the next pass if it
-moved the invitation scan on, then fails, and so does the invocation. FlowFn
-tries a failed pass twice more: it becomes ready at least 15 minutes after the
-first failure and 30 after the second, and runs on a later invocation (each
-invocation runs one ready pass, oldest queued first, so it may wait for
-others). Every step is safe to repeat, and queueing the next pass again keeps
-the one already queued. A
-failed pass that didn't move the scan on (its page couldn't be read, or the
-scan had ended and a failing step still reported more) queues no next pass:
-its retries do that work, and if they fail too the run ends and the next day's
-run starts over. A pass whose invocation stopped while running it, or that lost
+A pass in which any step or warning failed still queues the next pass, then
+fails, and so does the invocation. FlowFn tries a failed pass twice more: it
+becomes ready at least 15 minutes after the first failure and 30 after the
+second, and runs on a later invocation (each invocation runs one ready pass,
+oldest queued first, so it may wait for others). Every step is safe to repeat,
+and queueing the next pass again keeps the one already queued. When the
+invitation page couldn't be read the scan stayed put, so that pass queues no
+next pass and its retries continue the scan; if they fail too the run ends and
+the next day's run starts over. A pass whose invocation stopped while running it, or that lost
 its lease, is run again once its lease runs out, and fails for good (failing
 that invocation) if that happens twice. Finished passes are kept at least a
 week, and removed when a new run starts. A pass's log line and stored result
