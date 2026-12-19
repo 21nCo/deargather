@@ -117,7 +117,7 @@ test("scopes the check to app code outside the kit and tests", () => {
 	assert.equal(inScope(`${app}tests/A.svelte`), false);
 	assert.equal(inScope("not-an-app-root/a.ts"), false);
 	assert.equal(inScope(`${app}a.css`), false);
-	for (const dir of config.excludeDirs ?? []) {
+	for (const dir of config.excludeDirs) {
 		assert.equal(inScope(`${dir}A.svelte`), false);
 	}
 });

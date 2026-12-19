@@ -39,7 +39,7 @@ export function inScope(file) {
 		!ignoredPath.test(file) &&
 		config.roots.some((root) => file.startsWith(root)) &&
 		!config.kitDirs.some((dir) => file.startsWith(dir)) &&
-		!(config.excludeDirs ?? []).some((dir) => file.startsWith(dir))
+		!config.excludeDirs.some((dir) => file.startsWith(dir))
 	);
 }
 
