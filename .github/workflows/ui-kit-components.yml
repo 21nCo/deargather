@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test --test-timeout=60000 scripts/ui-kit-components.test.mjs
+      - run: node --test --test-timeout=60000 scripts/ui-kit-components-check.mjs
       - name: Check new raw controls and styling outside src/lib/ui
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
