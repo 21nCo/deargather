@@ -375,6 +375,32 @@ describe('scheduled retention on FlowFn', () => {
 		]);
 	});
 
+	it('still starts the day\'s run when the last claim expires just after the start checked, and the drain fails it', async () => {
+		quiet();
+		vi.setSystemTime(T0);
+		const t = await environment();
+		await startRun(t.adapter, new Date());
+		expect(await t.adapter.dequeueMany(RETENTION_QUEUE, 1, 300)).toHaveLength(1);
+		await new Promise((resolve) => setTimeout(resolve, 400));
+		await t.adapter.recoverStalledJobs(RETENTION_QUEUE, 1);
+		// Claimed again, and still live when the start checks; it expires before the drain recovers claims.
+		expect(await t.adapter.dequeueMany(RETENTION_QUEUE, 1, 300)).toHaveLength(1);
+		const original = D1Adapter.prototype.recoverStalledJobs;
+		let calls = 0;
+		vi.spyOn(D1Adapter.prototype, 'recoverStalledJobs').mockImplementation(async function (this: D1Adapter, queue, max) {
+			if (++calls === 2) await new Promise((resolve) => setTimeout(resolve, 400));
+			return original.call(this, queue, max);
+		});
+		vi.setSystemTime(T0 + DAY);
+		await expect(scheduledRetention(t.env, true)).rejects.toThrow('retention: a pass failed on its last attempt');
+		expect(calls).toBe(2);
+		// The run starts after the drain; the next invocation runs its first pass.
+		expect((await t.passes()).map((p) => [p.data.run, p.state])).toEqual([
+			[new Date(T0).toISOString().slice(0, 10), 'failed'],
+			[new Date(T0 + DAY).toISOString().slice(0, 10), 'waiting']
+		]);
+	});
+
 	it('removes passes that finished over a week ago when a run starts', async () => {
 		quiet();
 		vi.setSystemTime(T0);

@@ -177,17 +177,22 @@ export async function scheduledRetention(env: Env, start: boolean, settings: Dra
 		stalled += recovered.filter((job) => job.state === 'failed').length;
 		return recovered;
 	};
+	let started = false;
 	if (start) {
 		// Give back expired claims before deciding: an expired claim isn't a run still going, and one that
 		// fails for good here must not stop today's run from starting.
 		await drained.recoverStalledJobs(RETENTION_QUEUE, MAX_STALLED);
-		await startRun(adapter, new Date());
+		started = await startRun(adapter, new Date());
 	}
 	const deps: RetentionDeps = { db: getDb(env.DB), d1: env.DB, bucket: env.MEDIA, auth: getAuth(env), mail: env };
 	const options: DrainOnceOptions = {
 		maxJobs: 1, deadlineMs: Date.now() + settings.windowMs, leaseMs: settings.leaseMs, maxStalledCount: MAX_STALLED
 	};
+	const before = stalled;
 	const result = await drainOnce<PassData>({ name: RETENTION_QUEUE, adapter: drained }, { pass: (job) => runPass(deps, adapter, job) }, options);
+	// A claim that expired after the check above, and that the drain then failed for good, may have been
+	// all that held today's run back: check again (the next invocation runs its first pass).
+	if (start && !started && stalled > before) await startRun(adapter, new Date());
 	const line = JSON.stringify({ ...result, stalled });
 	if (result.failed || result.retried || stalled) {
 		console.error('retention: a pass failed', line);
