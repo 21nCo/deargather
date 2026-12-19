@@ -57,16 +57,21 @@ call it (`triggers` in `wrangler.jsonc`):
 
 A pass calls `runRetention` with the current time and its place in the
 invitation scan. If it stops at a limit (`hasMore`) it queues the next pass,
-`<date>:<n + 1>`, which continues after `next`. The next invocation runs it,
-and the run ends with the first pass that leaves nothing to do. One pass per
-invocation keeps an invocation well inside the Workers limits: a pass makes up
-to about 500 of the 1,000 D1 queries an invocation may make.
+`<date>:<n + 1>`, which continues after `next`. A later invocation runs it,
+and the run ends with the first pass that leaves nothing to do. A run has at
+most 144 passes (a day of invocations, or 7,200 invitations); past that it
+ends, logs a warning, and the next day's run starts over from the first
+invitation. One pass per invocation keeps an invocation well inside the
+Workers limits: a pass makes up to about 500 of the 1,000 D1 queries an
+invocation may make.
 
 A pass in which any step or warning failed still queues the next pass if it
 moved the invitation scan on, then fails, and so does the invocation. FlowFn
-tries a failed pass twice more: at least 15 minutes after the first failure
-and 30 after the second, on the first invocation after that (every step is
-safe to repeat; queueing the next pass again keeps the one already queued). A
+tries a failed pass twice more: it becomes ready at least 15 minutes after the
+first failure and 30 after the second, and runs on a later invocation (each
+invocation runs one ready pass, oldest queued first, so it may wait for
+others). Every step is safe to repeat, and queueing the next pass again keeps
+the one already queued. A
 failed pass that didn't move the scan on (its page couldn't be read, or the
 scan had ended and a failing step still reported more) queues no next pass:
 its retries do that work, and if they fail too the run ends and the next day's

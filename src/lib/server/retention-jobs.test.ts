@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sessions } from './db/generated/authfn-schema.ts';
 import type { RetentionReport } from './retention.ts';
 import {
-	DRAIN, enqueuePass, KEEP_FINISHED_MS, queuesNext, RETENTION_QUEUE, runPass, scheduled, scheduledRetention, START_CRON, startRun, type PassData
+	DRAIN, enqueuePass, KEEP_FINISHED_MS, MAX_PASSES, queuesNext, RETENTION_QUEUE, runPass, scheduled, scheduledRetention, START_CRON, startRun, type PassData
 } from './retention-jobs.ts';
 import { oauthHarness } from './test-oauth.ts';
 import { memoryBucket } from './test-r2.ts';
@@ -309,6 +309,20 @@ describe('scheduled retention on FlowFn', () => {
 		const lost = AbortSignal.abort();
 		await runPass(deps, t.adapter, { data: { run: '2027-01-01', pass: 1 }, signal: lost });
 		expect(await t.passes()).toEqual([]);
+	});
+
+	it('ends a run at its last allowed pass, even with work left', async () => {
+		const { warn } = quiet();
+		vi.setSystemTime(T0);
+		const t = await environment();
+		const deps = {} as Parameters<typeof runPass>[0];
+		const live = new AbortController().signal;
+		retention.run.mockResolvedValue(report({ next: 'inv-b', hasMore: true }));
+		await runPass(deps, t.adapter, { data: { run: '2027-01-01', pass: MAX_PASSES - 1 }, signal: live });
+		expect((await t.passes()).map((p) => p.data.pass)).toEqual([MAX_PASSES]);
+		await runPass(deps, t.adapter, { data: { run: '2027-01-01', pass: MAX_PASSES }, signal: live });
+		expect((await t.passes()).map((p) => p.data.pass)).toEqual([MAX_PASSES]);
+		expect(warn).toHaveBeenCalledWith(`retention: the run for 2027-01-01 ends at ${MAX_PASSES} passes with work left; the next run starts over`);
 	});
 
 	it('fails the invocation that fails a pass for good because its invocations kept stopping', async () => {

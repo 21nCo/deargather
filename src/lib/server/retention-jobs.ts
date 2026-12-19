@@ -19,7 +19,7 @@ import { PAGE_LOOKUP_STEP, runRetention, type RetentionDeps, type RetentionRepor
  *     while running it). Two invocations never run the same pass.
  *   - A pass that stops at its limit queues the next pass, continuing the invitation scan after `next`;
  *     the next invocation runs it (see queuesNext). The run ends with the first pass that leaves nothing
- *     to do, or that fails for good without queueing another.
+ *     to do, that fails for good without queueing another, or that is its MAX_PASSES-th.
  *
  * One pass per invocation keeps each invocation well inside the Workers limits (a pass makes up to
  * about 500 of the 1,000 D1 queries an invocation may make). DearGather keeps the triggers, the
@@ -55,8 +55,14 @@ const PASS_OPTIONS: JobOptions = { attempts: 3, backoff: { type: 'exponential', 
  */
 export const KEEP_FINISHED_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** The reason FlowFn records on a pass it fails because its invocations kept stopping while running it. */
-const STALLED_REASON = 'Job exceeded maximum stalled count';
+/** A pass whose invocations stopped while running it this many times, plus one, fails for good. */
+const MAX_STALLED = 1;
+
+/**
+ * Passes a run may have: a day of 10-minute invocations, or 7,200 invitations. Past it the run ends,
+ * and the next day's run starts over, so a step that keeps reporting more never keeps a run going.
+ */
+export const MAX_PASSES = 144;
 
 export interface DrainSettings {
 	/** No pass starts this many milliseconds after the drain begins; one claimed but not started goes back to the queue. */
@@ -95,16 +101,17 @@ export function queuesNext(report: RetentionReport): boolean {
 }
 
 /**
- * One pass, as a FlowFn job. A pass with more to do queues the next one first (see queuesNext); then
- * failures fail the job, and FlowFn retries it (every step is safe to repeat). A pass that lost its lease
- * queues nothing: FlowFn runs it again, and that run queues the next pass.
+ * One pass, as a FlowFn job. A pass with more to do queues the next one first (see queuesNext), unless
+ * the run has MAX_PASSES; then failures fail the job, and FlowFn retries it (every step is safe to
+ * repeat). A pass that lost its lease queues nothing: FlowFn runs it again, and that run queues the next pass.
  */
 export async function runPass(deps: RetentionDeps, adapter: D1Adapter, job: Pick<DrainJob<PassData>, 'data' | 'signal'>): Promise<PassCounts> {
 	const { run, pass, after } = job.data;
 	// The time the pass starts at, never the trigger's scheduled time.
 	const report = await runRetention(deps, { now: new Date(), after });
 	if (queuesNext(report) && !job.signal.aborted) {
-		await enqueuePass(adapter, { run, pass: pass + 1, after: report.next });
+		if (pass < MAX_PASSES) await enqueuePass(adapter, { run, pass: pass + 1, after: report.next });
+		else console.warn(`retention: the run for ${run} ends at ${MAX_PASSES} passes with work left; the next run starts over`);
 	}
 	const summary = counts(report);
 	const line = JSON.stringify({ run, pass, ...summary });
@@ -137,17 +144,9 @@ export async function startRun(adapter: D1Adapter, now: Date): Promise<boolean> 
 }
 
 /**
- * Passes FlowFn failed for good, while this invocation recovered expired claims, because their
- * invocations stopped while running them twice. drainOnce doesn't count them in its result.
- */
-async function stalledSince(adapter: D1Adapter, startedAt: number): Promise<number> {
-	const failed = await adapter.getJobs(RETENTION_QUEUE, 'failed');
-	return failed.filter((job) => job.failedReason === STALLED_REASON && (job.finishedOn ?? 0) >= startedAt).length;
-}
-
-/**
- * One scheduled invocation: start the day's run when `start`, then drain one pass. Throws when a pass
- * failed (FlowFn retries it later) or the drain itself failed.
+ * One scheduled invocation: give back expired claims, start the day's run when `start`, then drain one
+ * pass. Throws when a pass failed (FlowFn retries it later), one failed for good while its expired claim
+ * was given back, or the drain itself failed.
  */
 export async function scheduledRetention(env: Env, start: boolean, settings: DrainSettings = DRAIN): Promise<DrainResult | undefined> {
 	// The data is being moved to another database: nothing may change it, the job queue included.
@@ -156,12 +155,16 @@ export async function scheduledRetention(env: Env, start: boolean, settings: Dra
 		return undefined;
 	}
 	const adapter = new D1Adapter({ db: env.DB });
+	// drainOnce does this too, but doesn't report the passes it fails for good: recover first and count
+	// them here (drainOnce then finds nothing to recover). Only the invocation that failed one sees it.
+	const recovered = await adapter.recoverStalledJobs(RETENTION_QUEUE, MAX_STALLED);
+	const stalled = recovered.filter((job) => job.state === 'failed').length;
 	if (start) await startRun(adapter, new Date());
 	const deps: RetentionDeps = { db: getDb(env.DB), d1: env.DB, bucket: env.MEDIA, auth: getAuth(env), mail: env };
-	const startedAt = Date.now();
-	const options: DrainOnceOptions = { maxJobs: 1, deadlineMs: startedAt + settings.windowMs, leaseMs: settings.leaseMs };
+	const options: DrainOnceOptions = {
+		maxJobs: 1, deadlineMs: Date.now() + settings.windowMs, leaseMs: settings.leaseMs, maxStalledCount: MAX_STALLED
+	};
 	const result = await drainOnce<PassData>({ name: RETENTION_QUEUE, adapter }, { pass: (job) => runPass(deps, adapter, job) }, options);
-	const stalled = await stalledSince(adapter, startedAt);
 	const line = JSON.stringify({ ...result, stalled });
 	if (result.failed || result.retried || stalled) {
 		console.error('retention: a pass failed', line);
