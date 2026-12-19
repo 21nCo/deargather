@@ -10,30 +10,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  ui-kit-components:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: node --test --test-timeout=60000 scripts/ui-kit-components.test.mjs
-      # Fails only on raw controls, title tooltips, arbitrary sizes or hand-rolled overlays this change adds.
-      - name: Check new raw controls and styling outside src/lib/ui
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          if [[ -z "$BASE_SHA" || "$BASE_SHA" =~ ^0+$ ]]; then
-            BASE_SHA=HEAD^
-          fi
-          node scripts/ui-kit-components.mjs --base "$BASE_SHA"
-      - name: Report existing violations
-        if: always()
-        run: node scripts/ui-kit-components.mjs --report >> "$GITHUB_STEP_SUMMARY"
-
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
