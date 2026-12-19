@@ -24,7 +24,9 @@ after a deadline only warns. Removal follows 30 days later.
 
 Each step is safe to repeat and to run beside another pass. A step that stops
 at its limit sets `hasMore`. The invitation scan pages by id (50 invitations a pass by default, well inside a Worker's 1,000 D1 queries) and returns
-`next` to continue from.
+`next` to continue from. A dependency can throw a `LeftForLaterError`
+(`src/lib/server/left-for-later.ts`) to stop a step without failing it; the
+pass counts it in `leftForLater` and sets `hasMore`.
 
 ## Idle accounts
 
@@ -36,30 +38,55 @@ built yet.
 
 ## Running it
 
-A Cron Trigger runs retention once a day at 03:17 UTC on the `dev` and
-`production` environments (`triggers` in `wrangler.jsonc`). Their Worker entry,
-`worker/entry.js`, is SvelteKit's built handler plus `scheduled()`
-(`src/lib/server/scheduled.ts`).
+[FlowFn](https://www.npmjs.com/package/@flowfn/core) runs retention as queued
+jobs on the `dev` and `production` environments. Each pass is a job in the
+FlowFn queue `retention`, stored in D1 (the `flowfn_jobs` table, migration
+0015). The Worker entry, `worker/entry.js`, is SvelteKit's built handler plus
+`scheduled()` (`src/lib/server/retention-jobs.ts`), and two Cron Triggers
+call it (`triggers` in `wrangler.jsonc`):
 
-A run calls `runRetention` with the current time, pass after pass, following
-`next` while `hasMore`. A Worker invocation may make 1,000 D1 queries; a run
-counts its queries and allows itself 950. It starts no new pass after 10
-passes, after 5 minutes, or once another pass might not fit (it keeps 500
-queries, or the heaviest pass so far if that is more, in hand). Past 950 it
-refuses further queries. `runRetention` counts work stopped that way as left
-for later (`leftForLater`, `hasMore`), not as failed, and the next run does
-that pass's page of invitations again (every step is safe to repeat).
-Whatever is left waits for the next day: the invitation id to continue after
-is kept in the `CACHE` KV namespace under `retention:next-invitation`. A run
-that fails, in which any step or warning fails, or that can't read or record
-that id logs an error and fails the invocation. The run's summary line carries
-counts and timings only. Nothing runs while `READ_ONLY` is on. The run needs
-the Workers Paid plan: Workers Free allows 50 D1 queries per invocation.
+- At 03:17 UTC a run starts: its first pass is queued with the id
+  `<date>:1`. If the last run still has a pass queued or running, that run
+  continues instead and no new one starts; nor does a second run on the same
+  UTC date.
+- Every invocation, at 03:17 and every 10 minutes, drains one pass with
+  FlowFn's `drainOnce`. FlowFn claims it under a lease (one conditional
+  `UPDATE`, so two invocations never run the same pass), renews the lease
+  while it runs and records the result. A pass claimed but not started within
+  the invocation's first minute goes back to the queue.
 
-This timer is temporary (DGR-59). FlowFn's bounded Worker job drain on D1
-(FLOW-10, FLOW-14) will run this work once it is released, and DGR-60 then
-replaces the timer.
+A pass calls `runRetention` with the current time and its place in the
+invitation scan. If it stops at a limit (`hasMore`) it queues the next pass,
+`<date>:<n + 1>`, which continues after `next`. A later invocation runs it,
+and the run ends with the first pass that leaves nothing to do, so every run
+scans every invitation. When the scan has reached the last invitation but
+another step still has work, the next pass starts the scan over; a run does
+that at most 9 times, then ends with a warning and leaves the rest to the next
+day's run. One pass per invocation keeps an invocation well inside the Workers
+limits: a pass makes up to about 500 of the 1,000 D1 queries an invocation may
+make.
 
-To run it once against dev's data, build, start `wrangler dev --remote --env dev
---test-scheduled` and request `/__scheduled`. The drill in
-`src/lib/server/retention.test.ts` runs every boundary on synthetic data.
+A pass in which any step or warning failed still queues the next pass, then
+fails, and so does the invocation. FlowFn tries a failed pass twice more: it
+becomes ready at least 15 minutes after the first failure and 30 after the
+second, and runs on a later invocation (each invocation runs one ready pass,
+oldest queued first, so it may wait for others). Every step is safe to repeat,
+and queueing the next pass again keeps the one already queued. When the
+invitation page couldn't be read the scan stayed put, so that pass queues no
+next pass and its retries continue the scan; if they fail too the run ends and
+the next day's run starts over. A pass whose invocation stopped while running it, or that lost
+its lease, is run again once its lease runs out, and fails for good (failing
+that invocation) if that happens twice. Finished passes are kept at least a
+week, and removed when a new run starts. A pass's log line and stored result
+carry counts only. Nothing runs, and nothing is queued, while `READ_ONLY` is on. The
+run needs the Workers Paid plan: Workers Free allows 50 D1 queries per
+invocation.
+
+To run it against dev's data, build, start `wrangler dev --remote --env dev
+--test-scheduled` and request `/__scheduled?cron=17+3+*+*+*` to start a run and
+drain its first pass, then `/__scheduled` for each further pass. Once that
+day's run has started (dev's own trigger starts it at 03:17 UTC), the start
+does nothing until the next UTC day, and `/__scheduled` only drains what is
+queued. The drill in
+`src/lib/server/retention.test.ts` runs every boundary on synthetic data, and
+`src/lib/server/retention-jobs.test.ts` covers the queue.

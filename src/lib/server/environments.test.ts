@@ -117,14 +117,14 @@ describe('deploy environments', () => {
 		expect(prod.routes?.map((r) => r.pattern).sort()).toEqual(['deargather.co', 'www.deargather.co']);
 	});
 
-	it('deploys dev and production with the scheduled entry and the same daily retention run', async () => {
+	it('deploys dev and production with the scheduled entry and the same retention triggers', async () => {
 		const config = await wranglerConfig();
 		// The adapter writes its build to the top-level `main`; the deployed entry wraps it.
 		expect(config.main).toBe('.svelte-kit/cloudflare/_worker.js');
 		for (const env of [config.env.dev, config.env.production]) {
 			expect(env.main).toBe('worker/entry.js');
-			// Once a day, off the hour (UTC).
-			expect(env.triggers).toEqual({ crons: ['17 3 * * *'] });
+			// A run starts once a day, off the hour (UTC; START_CRON in retention-jobs.ts); its passes run every 10 minutes.
+			expect(env.triggers).toEqual({ crons: ['17 3 * * *', '*/10 * * * *'] });
 		}
 	});
 
