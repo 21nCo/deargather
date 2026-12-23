@@ -2,6 +2,8 @@
 	import type { Asset } from '../invitation/schema.ts';
 	import { preparePhoto, uploadMedia, type UploadTracker } from './upload.ts';
 	import Button from '../ui/Button.svelte';
+	import FileInput from '../ui/FileInput.svelte';
+	import Input from '../ui/Input.svelte';
 	import UploadSimpleIcon from 'phosphor-svelte/lib/UploadSimpleIcon';
 	import TrashIcon from 'phosphor-svelte/lib/TrashIcon';
 	import CircleNotchIcon from 'phosphor-svelte/lib/CircleNotchIcon';
@@ -26,7 +28,6 @@
 	const id = $props.id();
 	let busy = $state(false);
 	let error = $state('');
-	let input = $state<HTMLInputElement>();
 	// A result that arrives after this field is gone (person removed, editor closed) is dropped,
 	// so it can never land on whatever replaced it.
 	let alive = true;
@@ -67,11 +68,9 @@
 			{/if}
 		</div>
 		<div class="flex flex-wrap gap-2">
-			<!-- The button opens the picker; the input itself stays out of the tab order. -->
-			<input bind:this={input} type="file" accept="image/*" class="sr-only" tabindex="-1" aria-hidden="true" onchange={onPick} />
-			<Button size="sm" icon={busy ? CircleNotchIcon : UploadSimpleIcon} disabled={busy} aria-label="{busy ? 'Uploading' : value?.src ? 'Replace' : 'Upload'} {label}" onclick={() => input?.click()}>
+			<FileInput accept="image/*" size="sm" icon={busy ? CircleNotchIcon : UploadSimpleIcon} disabled={busy} label="{busy ? 'Uploading' : value?.src ? 'Replace' : 'Upload'} {label}" onchange={onPick}>
 				{busy ? 'Uploading…' : value?.src ? 'Replace' : 'Upload'}
-			</Button>
+			</FileInput>
 			{#if value?.src}
 				<Button size="sm" variant="ghost" icon={TrashIcon} disabled={busy} aria-label="Remove {label}" onclick={() => (value = undefined)}>Remove</Button>
 			{/if}
@@ -80,7 +79,7 @@
 	{#if value?.src}
 		<label class="grid gap-1.5">
 			<span class="ed-hint">Description for screen readers (optional)</span>
-			<input class="ed-input" maxlength="300" value={value.alt ?? ''} oninput={(e) => value && (value.alt = e.currentTarget.value || undefined)} />
+			<Input maxlength={300} value={value.alt ?? ''} oninput={(e) => value && (value.alt = e.currentTarget.value || undefined)} />
 		</label>
 	{/if}
 	{#if error}<p class="text-sm text-danger" role="alert">{error}</p>{:else if hint}<p class="ed-hint">{hint}</p>{/if}
