@@ -1,16 +1,14 @@
 <script lang="ts">
 	import type { HTMLInputAttributes } from 'svelte/elements';
-	import { earlyEdit } from './early-edit.ts';
+	import { earlyEdit, isEdit } from './early-edit.ts';
 
 	/** Colour swatch that opens the device's colour picker. The value is always `#rrggbb`. */
 	let { value = $bindable(), class: cls = '', ...rest }: Omit<HTMLInputAttributes, 'type'> = $props();
 	let el = $state<HTMLInputElement>();
 	const edited = earlyEdit(() => el);
 	const set = (next: typeof value) => {
-		// The browser lowercases the hex value; that is not an edit.
-		if (next?.toLowerCase() === value?.toLowerCase()) return;
+		edited(() => isEdit('color', value, next));
 		value = next;
-		edited();
 	};
 </script>
 

@@ -6,14 +6,29 @@ import { onMount } from 'svelte';
  * hears of it: the field shows the edit and the caller keeps the old value. So those events are sent once on mount.
  * Call during initialisation; call the returned function whenever the binding sets a new value.
  */
-export function earlyEdit(el: () => HTMLElement | undefined): () => void {
+export function earlyEdit(el: () => HTMLInputElement | HTMLTextAreaElement | undefined): (changed?: () => boolean) => void {
 	let mounted = false;
 	let edited = false;
 	onMount(() => {
 		mounted = true;
-		if (edited) for (const type of ['input', 'change']) el()?.dispatchEvent(new Event(type, { bubbles: true }));
+		const field = el();
+		if (!edited || !field) return;
+		field.dispatchEvent(new Event('input', { bubbles: true }));
+		// Someone still typing hasn't committed the value; the browser sends `change` when they leave the field.
+		if (field.type === 'checkbox' || field !== document.activeElement) field.dispatchEvent(new Event('change', { bubbles: true }));
 	});
-	return () => {
-		if (!mounted) edited = true;
+	return (changed = () => true) => {
+		if (!mounted && changed()) edited = true;
 	};
+}
+
+/**
+ * Whether `next` is more than the browser's own clean-up of `value`: an input drops line breaks and lowercases a
+ * colour, so its value can differ from the stored one without any edit.
+ */
+export function isEdit(type: string | null | undefined, value: unknown, next: unknown): boolean {
+	const probe = document.createElement('input');
+	probe.type = type ?? 'text';
+	probe.value = String(value ?? '');
+	return probe.value !== String(next ?? '');
 }
