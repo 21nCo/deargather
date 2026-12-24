@@ -14,8 +14,13 @@ export function earlyEdit(el: () => HTMLInputElement | HTMLTextAreaElement | und
 		const field = el();
 		if (!edited || !field) return;
 		field.dispatchEvent(new Event('input', { bubbles: true }));
-		// Someone still typing hasn't committed the value; the browser sends `change` when they leave the field.
-		if (field.type === 'checkbox' || field !== document.activeElement) field.dispatchEvent(new Event('change', { bubbles: true }));
+		const change = () => field.dispatchEvent(new Event('change', { bubbles: true }));
+		if (field.type === 'checkbox' || field !== document.activeElement) return void change();
+		// Someone still typing hasn't committed the value. The browser sends `change` when they leave the field, except
+		// when they left it once before loading and came back.
+		let committed = false;
+		field.addEventListener('change', () => (committed = true), { once: true });
+		field.addEventListener('blur', () => committed || change(), { once: true });
 	});
 	return (changed = () => true) => {
 		if (!mounted && changed()) edited = true;
