@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { textIn, withText } from '../invitation/edit.ts';
+	import Input from '../ui/Input.svelte';
+	import Textarea from '../ui/Textarea.svelte';
 	import { LANGUAGES, type Lang, type LocalizedText } from '../invitation/schema.ts';
 
 	let {
@@ -34,25 +36,22 @@
 <div class="grid gap-1.5">
 	<label for={id} class="ed-label">
 		{label}
-		{#if lang !== defaultLang}<span class="ml-1 rounded bg-line/60 px-1.5 py-0.5 text-[0.7rem] font-normal text-muted">{LANGUAGES[lang].native}</span>{/if}
+		{#if lang !== defaultLang}<span class="ml-1 rounded bg-line/60 px-1.5 py-0.5 text-xs font-normal text-muted">{LANGUAGES[lang].native}</span>{/if}
 	</label>
 	{#if multiline}
-		<textarea
+		<Textarea
 			{id}
-			rows="3"
 			{maxlength}
 			lang={lang}
-			class="ed-input min-h-24"
 			value={current}
 			placeholder={reference || placeholder}
 			oninput={(e) => set(e.currentTarget.value)}
-		></textarea>
+		/>
 	{:else}
-		<input
+		<Input
 			{id}
 			{maxlength}
 			lang={lang}
-			class="ed-input"
 			value={current}
 			placeholder={reference || placeholder}
 			oninput={(e) => set(e.currentTarget.value)}

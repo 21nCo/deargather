@@ -1,6 +1,11 @@
 <script lang="ts">
 	import type { Design } from '#lib/invitation/schema.ts';
 	import { contrast, contrastProblems, templateProblems, THEME_FONTS, type ThemeColors, type ThemeFontId } from '#lib/invitation/theme.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import Checkbox from '#lib/ui/Checkbox.svelte';
+	import ColorInput from '#lib/ui/ColorInput.svelte';
+	import Input from '#lib/ui/Input.svelte';
+	import Select from '#lib/ui/Select.svelte';
 	import { TEMPLATES } from '#lib/templates/registry.ts';
 
 	/** Custom colours and fonts for the design (edits `design.theme` in place). */
@@ -84,7 +89,7 @@
 <fieldset class="grid gap-3 border-t border-line pt-4">
 	<legend class="ed-label">Your own theme</legend>
 	<label class="flex items-start gap-2 text-sm">
-		<input type="checkbox" class="mt-0.5 accent-[var(--color-accent)]" checked={!!colors} onchange={(e) => useOwnColors(e.currentTarget.checked)} />
+		<Checkbox class="mt-0.5" checked={!!colors} onchange={(e) => useOwnColors(e.currentTarget.checked)} />
 		<span>Use my own colours <span class="text-muted">(instead of the palette above)</span></span>
 	</label>
 
@@ -95,9 +100,7 @@
 				<div class="grid gap-1">
 					<span class="text-sm font-medium" id="theme-{f.key}-label">{f.label}</span>
 					<div class="flex items-center gap-2">
-						<input
-							type="color"
-							class="h-9 w-11 shrink-0 cursor-pointer rounded-md border border-line bg-transparent p-0.5"
+						<ColorInput
 							aria-labelledby="theme-{f.key}-label"
 							value={value && HEX.test(value) ? value : colors.background}
 							oninput={(e) => setColor(f.key, e.currentTarget.value)}
@@ -105,8 +108,8 @@
 						{#if f.key === 'surface' && !value}
 							<span class="text-sm text-muted">Automatic</span>
 						{:else}
-							<input
-								class="ed-input font-mono"
+							<Input
+								class="font-mono"
 								aria-labelledby="theme-{f.key}-label"
 								value={value}
 								maxlength={7}
@@ -115,7 +118,7 @@
 							/>
 						{/if}
 						{#if f.key === 'surface' && value}
-							<button type="button" class="text-xs text-muted underline" onclick={() => setColor('surface', '')}>Automatic</button>
+							<Button size="sm" variant="ghost" class="px-1! text-xs! text-muted! underline!" onclick={() => setColor('surface', '')}>Automatic</Button>
 						{/if}
 					</div>
 					<span class="text-xs text-muted">
@@ -136,32 +139,32 @@
 	<div class="grid gap-3 sm:grid-cols-2">
 		<label class="grid gap-1">
 			<span class="text-sm font-medium">Names and headings font</span>
-			<select class="ed-input" value={design.theme?.fonts?.display ?? ''} onchange={(e) => setFont('display', e.currentTarget.value)}>
+			<Select value={design.theme?.fonts?.display ?? ''} onchange={(e) => setFont('display', e.currentTarget.value)}>
 				<option value="">Template default</option>
 				{#each fonts as [id, f] (id)}
 					<option value={id}>{f.label}</option>
 				{/each}
-			</select>
+			</Select>
 		</label>
 		<label class="grid gap-1">
 			<span class="text-sm font-medium">Text font</span>
-			<select class="ed-input" value={design.theme?.fonts?.body ?? ''} onchange={(e) => setFont('body', e.currentTarget.value)}>
+			<Select value={design.theme?.fonts?.body ?? ''} onchange={(e) => setFont('body', e.currentTarget.value)}>
 				<option value="">Template default</option>
 				{#each fonts.filter(([, f]) => f.use !== 'display') as [id, f] (id)}
 					<option value={id}>{f.label}</option>
 				{/each}
-			</select>
+			</Select>
 		</label>
 	</div>
 	<div class="grid gap-3 sm:grid-cols-3">
 		{#each SHAPES as shape (shape.key)}
 			<label class="grid gap-1">
 				<span class="text-sm font-medium">{shape.label}</span>
-				<select class="ed-input" value={shapeValue(shape.key)} onchange={(e) => setShape(shape.key, e.currentTarget.value)}>
+				<Select value={shapeValue(shape.key)} onchange={(e) => setShape(shape.key, e.currentTarget.value)}>
 					{#each shape.options as [value, label] (value)}
 						<option {value}>{label}</option>
 					{/each}
-				</select>
+				</Select>
 			</label>
 		{/each}
 	</div>

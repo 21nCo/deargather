@@ -4,7 +4,13 @@
 	import PhotoField from '#lib/editor/PhotoField.svelte';
 	import ThemeFields from '#lib/editor/ThemeFields.svelte';
 	import Button from '#lib/ui/Button.svelte';
+	import Checkbox from '#lib/ui/Checkbox.svelte';
+	import FileInput from '#lib/ui/FileInput.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
+	import Input from '#lib/ui/Input.svelte';
+	import Radio from '#lib/ui/Radio.svelte';
+	import Select from '#lib/ui/Select.svelte';
+	import Tooltip from '#lib/ui/Tooltip.svelte';
 	import ArrowLeftIcon from 'phosphor-svelte/lib/ArrowLeftIcon';
 	import ArrowRightIcon from 'phosphor-svelte/lib/ArrowRightIcon';
 	import ArrowUpIcon from 'phosphor-svelte/lib/ArrowUpIcon';
@@ -275,10 +281,8 @@
 	const uploads = new UploadTracker();
 	let uploading = $state(0);
 	uploads.onchange = (n) => (uploading = n);
-	let galleryInput = $state<HTMLInputElement>();
 	let galleryBusy = $state(0);
 	let galleryErrors = $state<string[]>([]);
-	let musicInput = $state<HTMLInputElement>();
 	let musicBusy = $state(false);
 	let musicError = $state('');
 
@@ -353,6 +357,10 @@
 	let mobileTab = $state<'edit' | 'preview'>('edit');
 
 	// ---------- helpers ----------
+	/** Full-width dashed button that adds something to a list. */
+	const addClass = 'h-auto! rounded-xl! border-dashed py-3! text-sm! text-muted! hover:text-ink!';
+	/** A switch button that isn't the current choice. */
+	const unselectedClass = 'text-muted! hover:text-ink!';
 	const commonZones: Record<string, string> = {
 		'America/New_York': 'Eastern Time - New York',
 		'America/Chicago': 'Central Time - Chicago',
@@ -464,18 +472,15 @@
 {/snippet}
 
 {#snippet addButton(label: string, disabled: boolean, onclick: () => void)}
-	<button
-		type="button"
-		class="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-line py-3 text-sm font-medium text-muted transition hover:border-accent hover:text-ink disabled:opacity-40"
-		{disabled}
-		{onclick}><PlusIcon size={16} /> {label}</button
-	>
+	<Button block class={addClass} {disabled} {onclick}><PlusIcon size={16} /> {label}</Button>
 {/snippet}
 
 <!-- Editor toolbar -->
 <div class="sticky top-0 z-30 -mx-4 mb-5 border-b border-line bg-paper/95 px-4 backdrop-blur">
 	<div class="flex h-14 items-center gap-2">
-		<a href="/dashboard/{data.id}" class="inline-grid size-9 shrink-0 place-items-center rounded-full text-muted hover:bg-line/50 hover:text-ink" aria-label="Back to invitation" title="Back to invitation"><ArrowLeftIcon size={18} /></a>
+		<Tooltip text="Back to invitation">
+			<a href="/dashboard/{data.id}" class="inline-grid size-9 shrink-0 place-items-center rounded-full text-muted hover:bg-line/50 hover:text-ink" aria-label="Back to invitation"><ArrowLeftIcon size={18} /></a>
+		</Tooltip>
 		<span class="min-w-0 flex-1 truncate font-serif text-xl">{title}</span>
 		<span class="flex shrink-0 items-center gap-1.5 text-sm {status === 'saved' ? 'text-ok' : status === 'pending' || status === 'saving' ? 'text-muted' : 'text-danger'}" role="status" aria-live="polite">
 			{#if leaveInProgress || uploading > 0 || status === 'saving' || status === 'pending'}
@@ -522,14 +527,14 @@
 <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
 	<!-- Phones: switch between the form and the preview -->
 	<div class="inline-flex rounded-full border border-line bg-card p-1 lg:hidden" role="group" aria-label="Editor view">
-		<button type="button" aria-pressed={mobileTab === 'edit'} class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium {mobileTab === 'edit' ? 'bg-accent text-accent-ink' : 'text-muted'}" onclick={() => (mobileTab = 'edit')}><PencilSimpleIcon size={16} /> Edit</button>
-		<button type="button" aria-pressed={mobileTab === 'preview'} class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium {mobileTab === 'preview' ? 'bg-accent text-accent-ink' : 'text-muted'}" onclick={() => (mobileTab = 'preview')}><DeviceMobileIcon size={16} /> Preview</button>
+		<Button size="sm" variant={mobileTab === 'edit' ? 'primary' : 'ghost'} class="px-3.5! {mobileTab === 'edit' ? '' : unselectedClass}" aria-pressed={mobileTab === 'edit'} onclick={() => (mobileTab = 'edit')}><PencilSimpleIcon size={16} /> Edit</Button>
+		<Button size="sm" variant={mobileTab === 'preview' ? 'primary' : 'ghost'} class="px-3.5! {mobileTab === 'preview' ? '' : unselectedClass}" aria-pressed={mobileTab === 'preview'} onclick={() => (mobileTab = 'preview')}><DeviceMobileIcon size={16} /> Preview</Button>
 	</div>
 	{#if langs.length > 1}
 		<div class="flex min-w-0 flex-wrap items-center gap-1 rounded-2xl border border-line bg-card p-1 {mobileTab === 'preview' ? 'max-lg:hidden' : ''}" role="group" aria-label="Language you are editing">
 			<TranslateIcon size={16} class="mx-1.5 text-muted" />
 			{#each langs as l (l)}
-				<button type="button" class="rounded-full px-3 py-1.5 text-sm font-medium {editLang === l ? 'bg-accent text-accent-ink' : 'text-muted hover:text-ink'}" aria-pressed={editLang === l} onclick={() => (editLang = l)} lang={l}>{LANGUAGES[l].native}</button>
+				<Button size="sm" variant={editLang === l ? 'primary' : 'ghost'} class={editLang === l ? '' : unselectedClass} aria-pressed={editLang === l} onclick={() => (editLang = l)} lang={l}>{LANGUAGES[l].native}</Button>
 			{/each}
 		</div>
 	{/if}
@@ -540,22 +545,22 @@
 		<Section title={hostsLabel} description="Names, parents and portraits" icon={HeartIcon} open>
 			<label class="grid gap-1.5">
 				<span class="ed-label">Invitation title <span class="font-normal text-muted">(for your dashboard)</span></span>
-				<input class="ed-input" bind:value={title} maxlength="120" required />
+				<Input bind:value={title} maxlength={120} required />
 			</label>
 			<div class="grid gap-1.5 sm:max-w-xs">
 				<label for="ed-occasion" class="ed-label">Occasion</label>
-				<select id="ed-occasion" class="ed-input" bind:value={content.occasion}>
+				<Select id="ed-occasion" bind:value={content.occasion}>
 					{#each OCCASIONS as occasion (occasion)}
 						<option value={occasion}>{OCCASION_LABELS[occasion]}</option>
 					{/each}
-				</select>
+				</Select>
 			</div>
 			<label class="grid gap-1.5 sm:max-w-xs">
 				<span class="ed-label">Region</span>
-				<select class="ed-input" bind:value={content.region}>
+				<Select bind:value={content.region}>
 					<option value="IN">India</option>
 					<option value="US">United States</option>
-				</select>
+				</Select>
 			</label>
 			<div class="grid gap-4 md:grid-cols-2">
 				<fieldset class="grid content-start gap-4 rounded-xl border border-line p-4">
@@ -584,7 +589,7 @@
 			</div>
 			<label class="grid gap-1.5 sm:max-w-xs">
 				<span class="ed-label">Monogram on the opening doors</span>
-				<input class="ed-input" maxlength="12" placeholder="M & K" value={content.hosts.monogram ?? ''} oninput={(e) => (content.hosts.monogram = e.currentTarget.value.trim() || undefined)} />
+				<Input maxlength={12} placeholder="M & K" value={content.hosts.monogram ?? ''} oninput={(e) => (content.hosts.monogram = e.currentTarget.value.trim() || undefined)} />
 				<span class="ed-hint">Leave empty to use the initials.</span>
 			</label>
 		</Section>
@@ -602,7 +607,7 @@
 						{#each content.gallery as g, i (g)}
 							<li class="grid min-w-0 content-start gap-2 rounded-xl border border-line bg-paper p-2">
 								<img src={g.src} alt="" class="aspect-square w-full rounded-lg object-cover" />
-								<input class="ed-input min-w-0 text-sm" placeholder="Description" aria-label="Gallery photo {i + 1} description" maxlength="300" value={g.alt ?? ''} oninput={(e) => (g.alt = e.currentTarget.value || undefined)} />
+								<Input class="min-w-0 text-sm" placeholder="Description" aria-label="Gallery photo {i + 1} description" maxlength={300} value={g.alt ?? ''} oninput={(e) => (g.alt = e.currentTarget.value || undefined)} />
 								<div class="flex items-center justify-between">
 									<div class="flex">
 										<IconButton icon={ArrowLeftIcon} size="sm" label="Move photo {i + 1} earlier" disabled={i === 0} onclick={() => move(content.gallery, i, -1)} />
@@ -614,16 +619,18 @@
 						{/each}
 					</ul>
 				{/if}
-				<input bind:this={galleryInput} id="ed-gallery-file" type="file" accept="image/*" multiple class="sr-only" tabindex="-1" aria-hidden="true" onchange={addGalleryPhotos} />
-				<button
-					type="button"
-					class="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-line py-3 text-sm font-medium text-muted transition hover:border-accent hover:text-ink disabled:opacity-40"
-					aria-label={galleryBusy > 0 ? `Uploading ${galleryBusy} photos to the gallery` : 'Add photos to the gallery'}
+				<FileInput
+					id="ed-gallery-file"
+					accept="image/*"
+					multiple
+					block
+					class={addClass}
+					label={galleryBusy > 0 ? `Uploading ${galleryBusy} photos to the gallery` : 'Add photos to the gallery'}
 					disabled={galleryBusy > 0 || content.gallery.length >= 40}
-					onclick={() => galleryInput?.click()}
+					onchange={addGalleryPhotos}
 				>
 					{#if galleryBusy > 0}<CircleNotchIcon size={16} class="animate-spin" /> Uploading {galleryBusy}…{:else}<ImagesIcon size={16} /> Add photos{/if}
-				</button>
+				</FileInput>
 				{#if galleryErrors.length}
 					<div class="text-sm text-danger" role="alert">
 						<p>{galleryErrors.length === 1 ? 'One photo could not be added:' : `${galleryErrors.length} photos could not be added:`}</p>
@@ -637,15 +644,14 @@
 				{#if content.music}
 					<audio controls preload="none" src={content.music.src} class="w-full max-w-md"></audio>
 					<div class="grid gap-3 sm:grid-cols-2">
-						<label class="grid gap-1.5"><span class="ed-label">Song title</span><input class="ed-input" maxlength="200" value={content.music.title ?? ''} oninput={(e) => content.music && (content.music.title = e.currentTarget.value || undefined)} /></label>
-						<label class="grid gap-1.5"><span class="ed-label">Credit <span class="font-normal text-muted">(artist, licence)</span></span><input class="ed-input" maxlength="300" value={content.music.credit ?? ''} oninput={(e) => content.music && (content.music.credit = e.currentTarget.value || undefined)} /></label>
+						<label class="grid gap-1.5"><span class="ed-label">Song title</span><Input maxlength={200} value={content.music.title ?? ''} oninput={(e) => content.music && (content.music.title = e.currentTarget.value || undefined)} /></label>
+						<label class="grid gap-1.5"><span class="ed-label">Credit <span class="font-normal text-muted">(artist, licence)</span></span><Input maxlength={300} value={content.music.credit ?? ''} oninput={(e) => content.music && (content.music.credit = e.currentTarget.value || undefined)} /></label>
 					</div>
 				{/if}
 				<div class="flex flex-wrap items-center gap-2">
-					<input bind:this={musicInput} type="file" accept="audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,.mp3,.m4a" class="sr-only" tabindex="-1" aria-hidden="true" onchange={uploadMusic} />
-					<Button size="sm" icon={musicBusy ? CircleNotchIcon : UploadSimpleIcon} aria-label={musicBusy ? 'Uploading background music' : `${content.music ? 'Replace' : 'Upload'} background music`} disabled={musicBusy} onclick={() => musicInput?.click()}>
+					<FileInput accept="audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,.mp3,.m4a" size="sm" icon={musicBusy ? CircleNotchIcon : UploadSimpleIcon} label={musicBusy ? 'Uploading background music' : `${content.music ? 'Replace' : 'Upload'} background music`} disabled={musicBusy} onchange={uploadMusic}>
 						{musicBusy ? 'Uploading…' : content.music ? 'Replace' : 'Upload music'}
-					</Button>
+					</FileInput>
 					{#if content.music}<Button size="sm" variant="ghost" icon={TrashIcon} disabled={musicBusy} onclick={() => (content.music = undefined)}>Remove</Button>{/if}
 				</div>
 				<span class="ed-hint">MP3 or M4A, under 12 MB. Use music you have the rights to share.</span>
@@ -657,9 +663,9 @@
 			<div class="grid gap-4 sm:grid-cols-[minmax(0,12rem)_1fr]">
 				<div class="grid content-start gap-1.5">
 					<label for="ed-invocation" class="ed-label">Invocation</label>
-					<select id="ed-invocation" class="ed-input" bind:value={content.invocation.kind}>
+					<Select id="ed-invocation" bind:value={content.invocation.kind}>
 						{#each INVOCATIONS as k (k)}<option value={k}>{invocationLabel[k]}</option>{/each}
-					</select>
+					</Select>
 				</div>
 				{#if content.invocation.kind !== 'none'}
 					<LText bind:value={content.invocation.text} lang={editLang} defaultLang={def} label="Invocation line" placeholder={invocationPlaceholder[content.invocation.kind]} />
@@ -678,7 +684,7 @@
 		<Section title="Events" description="Dates, times and venues" icon={CalendarDotsIcon} count={content.events.length} open>
 			<label class="grid gap-1.5 sm:max-w-sm">
 				<span class="ed-label flex items-center gap-1.5"><GlobeHemisphereEastIcon size={16} /> Time zone for all events</span>
-				<select class="ed-input" bind:value={content.timezone}>
+				<Select bind:value={content.timezone}>
 					{#each preferredZones as zone (zone)}<option value={zone}>{commonLabels.get(timeZoneKey(zone)) ?? zone}</option>{/each}
 					{#if remainingCommonZones.length}
 						<optgroup label="Common">
@@ -690,7 +696,7 @@
 							{#each remainingIanaZones as zone (zone)}<option value={zone}>{zone}</option>{/each}
 						</optgroup>
 					{/if}
-				</select>
+				</Select>
 			</label>
 			{#each content.events as ev, i (ev.id)}
 				<fieldset class="grid gap-4 rounded-xl border border-line bg-paper/40 p-4">
@@ -703,33 +709,33 @@
 						<LText bind:value={ev.name} lang={editLang} defaultLang={def} label="Name" required placeholder="Sangeet" />
 						<label class="grid gap-1.5">
 							<span class="ed-label">Type</span>
-							<select class="ed-input" bind:value={ev.kind}>
+							<Select bind:value={ev.kind}>
 								{#each EVENT_KINDS as k (k)}<option value={k}>{kindLabel[k]}</option>{/each}
-							</select>
+							</Select>
 						</label>
 					</div>
 					<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-[1.3fr_1fr_1fr]">
-						<label class="grid gap-1.5 sm:col-span-2 xl:col-span-1"><span class="ed-label">Date</span><input class="ed-input" type="date" required bind:value={ev.date} /></label>
-						<label class="grid gap-1.5"><span class="ed-label">Starts</span><input class="ed-input" type="time" required bind:value={ev.start} /></label>
+						<label class="grid gap-1.5 sm:col-span-2 xl:col-span-1"><span class="ed-label">Date</span><Input type="date" required bind:value={ev.date} /></label>
+						<label class="grid gap-1.5"><span class="ed-label">Starts</span><Input type="time" required bind:value={ev.start} /></label>
 						<label class="grid gap-1.5">
 							<span class="ed-label">Ends <span class="font-normal text-muted">(optional)</span></span>
-							<input class="ed-input" type="time" value={ev.end ?? ''} oninput={(e) => (ev.end = e.currentTarget.value || undefined)} />
+							<Input type="time" value={ev.end ?? ''} oninput={(e) => (ev.end = e.currentTarget.value || undefined)} />
 						</label>
 					</div>
 					<label class="grid gap-1.5">
 						<span class="ed-label flex items-center gap-1.5"><MapPinIcon size={16} /> Venue</span>
-						<select class="ed-input" value={ev.venueId ?? ''} onchange={(e) => (ev.venueId = e.currentTarget.value || undefined)}>
+						<Select value={ev.venueId ?? ''} onchange={(e) => (ev.venueId = e.currentTarget.value || undefined)}>
 							<option value="">No venue</option>
 							{#each content.venues as v (v.id)}
 								<option value={v.id}>{(v.name && typeof v.name === 'object' ? v.name[def] : v.name) || v.id}</option>
 							{/each}
-						</select>
+						</Select>
 						{#if !content.venues.length}<span class="ed-hint">Add venues in the Venues section below.</span>{/if}
 					</label>
 					<LText bind:value={ev.description} lang={editLang} defaultLang={def} label="Description" multiline />
 					<LText bind:value={ev.dressCode} lang={editLang} defaultLang={def} label="Dress code" />
 					<label class="flex items-center gap-2 text-sm">
-						<input type="radio" name="main-event" class="accent-[var(--color-accent)]" checked={!!ev.main} onchange={() => setMain(i)} />
+						<Radio name="main-event" checked={!!ev.main} onchange={() => setMain(i)} />
 						<StarIcon size={16} class="text-accent" /> Main event <span class="text-muted">(the countdown counts to this one)</span>
 					</label>
 				</fieldset>
@@ -757,7 +763,7 @@
 					<LText bind:value={v.city} lang={editLang} defaultLang={def} label="City" placeholder={content.region === 'US' ? 'Austin' : 'Hyderabad'} />
 					<label class="grid gap-1.5">
 						<span class="ed-label">Map link (optional)</span>
-						<input class="ed-input" type="url" inputmode="url" placeholder="https://maps.app.goo.gl/…" value={v.mapsUrl ?? ''} oninput={(e) => (v.mapsUrl = e.currentTarget.value.trim() || undefined)} />
+						<Input type="url" inputmode="url" placeholder="https://maps.app.goo.gl/…" value={v.mapsUrl ?? ''} oninput={(e) => (v.mapsUrl = e.currentTarget.value.trim() || undefined)} />
 					</label>
 					<LText bind:value={v.notes} lang={editLang} defaultLang={def} label="Notes" placeholder="Parking at the venue" />
 				</fieldset>
@@ -794,9 +800,9 @@
 				<span class="ed-label">People guests can call</span>
 				{#each content.contacts as ct, i (i)}
 					<div class="grid gap-2 rounded-xl border border-line bg-paper/40 p-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-center sm:border-0 sm:bg-transparent sm:p-0">
-						<input class="ed-input" aria-label="Contact {i + 1} name" placeholder="Name" maxlength="100" bind:value={ct.name} />
-						<input class="ed-input" aria-label="Contact {i + 1} role" placeholder="Meera's mother" maxlength="100" value={ct.role ?? ''} oninput={(e) => (ct.role = e.currentTarget.value || undefined)} />
-						<input class="ed-input" aria-label="Contact {i + 1} phone" type="tel" placeholder={content.region === 'US' ? '+1 …' : '+91 …'} maxlength="30" bind:value={ct.phone} />
+						<Input aria-label="Contact {i + 1} name" placeholder="Name" maxlength={100} bind:value={ct.name} />
+						<Input aria-label="Contact {i + 1} role" placeholder="Meera's mother" maxlength={100} value={ct.role ?? ''} oninput={(e) => (ct.role = e.currentTarget.value || undefined)} />
+						<Input aria-label="Contact {i + 1} phone" type="tel" placeholder={content.region === 'US' ? '+1 …' : '+91 …'} maxlength={30} bind:value={ct.phone} />
 						<IconButton icon={TrashIcon} size="sm" tone="danger" label="Remove contact {i + 1}" class="justify-self-end" onclick={() => content.contacts.splice(i, 1)} />
 					</div>
 				{/each}
@@ -809,7 +815,7 @@
 			<div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
 				{#each Object.entries(LANGUAGES) as [code, info] (code)}
 					<label class="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm {langs.includes(code as Lang) ? 'border-accent/60 bg-accent/5' : 'border-line'}" lang={code}>
-						<input type="checkbox" class="accent-[var(--color-accent)]" checked={langs.includes(code as Lang)} disabled={code === def} onchange={(e) => toggleLang(code as Lang, e.currentTarget.checked)} />
+						<Checkbox checked={langs.includes(code as Lang)} disabled={code === def} onchange={(e) => toggleLang(code as Lang, e.currentTarget.checked)} />
 						<span>{info.native}</span>
 						{#if code !== 'en'}<span class="text-xs text-muted">{info.label}</span>{/if}
 					</label>
@@ -817,30 +823,29 @@
 			</div>
 			<label class="grid gap-1.5 sm:max-w-xs">
 				<span class="ed-label">Language guests see first</span>
-				<select class="ed-input" bind:value={content.languages.default}>
+				<Select bind:value={content.languages.default}>
 					{#each langs as l (l)}<option value={l}>{LANGUAGES[l].native}</option>{/each}
-				</select>
+				</Select>
 			</label>
 		</Section>
 
 		<Section title="RSVP settings" description="What guests are asked when they reply" icon={EnvelopeSimpleOpenIcon}>
 			<p class="text-sm text-muted">Publish with RSVPs turned on so guests can reply on the invitation and choose which events they’ll attend. If you set a deadline, replies close after that date.</p>
-			<label class="flex items-center gap-2 text-sm"><input type="checkbox" class="accent-[var(--color-accent)]" bind:checked={content.rsvp.enabled} /> Ask guests to RSVP</label>
+			<label class="flex items-center gap-2 text-sm"><Checkbox bind:checked={content.rsvp.enabled} /> Ask guests to RSVP</label>
 			<div class="grid gap-4 sm:grid-cols-2">
 				<label class="grid gap-1.5">
 					<span class="ed-label">Reply by</span>
-					<input class="ed-input" type="date" value={content.rsvp.deadline ?? ''} oninput={(e) => (content.rsvp.deadline = e.currentTarget.value || undefined)} />
+					<Input type="date" value={content.rsvp.deadline ?? ''} oninput={(e) => (content.rsvp.deadline = e.currentTarget.value || undefined)} />
 				</label>
 				<label class="grid gap-1.5">
 					<span class="ed-label">Most extra guests per reply</span>
-					<input class="ed-input" type="number" min="0" max="20" bind:value={content.rsvp.maxPlusOnes} disabled={!content.rsvp.allowPlusOnes} />
+					<Input type="number" min="0" max="20" bind:value={content.rsvp.maxPlusOnes} disabled={!content.rsvp.allowPlusOnes} />
 				</label>
 			</div>
-			<label class="flex items-center gap-2 text-sm"><input type="checkbox" class="accent-[var(--color-accent)]" bind:checked={content.rsvp.allowPlusOnes} /> Guests can bring others</label>
+			<label class="flex items-center gap-2 text-sm"><Checkbox bind:checked={content.rsvp.allowPlusOnes} /> Guests can bring others</label>
 			<label class="grid gap-1.5">
 				<span class="ed-label">Meal choices <span class="font-normal text-muted">(comma separated)</span></span>
-				<input
-					class="ed-input"
+				<Input
 					value={content.rsvp.mealOptions.join(', ')}
 					onchange={(e) =>
 						(content.rsvp.mealOptions = e.currentTarget.value
@@ -856,7 +861,7 @@
 			<div class="grid gap-3 sm:grid-cols-2">
 				{#each Object.values(TEMPLATES) as tpl (tpl.id)}
 					<label class="flex gap-3 rounded-xl border p-3 transition {design.template === tpl.id ? 'border-accent bg-accent/5' : 'border-line'} {tpl.component ? 'cursor-pointer hover:border-accent/60' : 'opacity-50'}">
-						<input type="radio" name="template" class="mt-1 accent-[var(--color-accent)]" value={tpl.id} checked={design.template === tpl.id} onchange={() => chooseTemplate(tpl.id)} disabled={!tpl.component} />
+						<Radio name="template" class="mt-1" value={tpl.id} checked={design.template === tpl.id} onchange={() => chooseTemplate(tpl.id)} disabled={!tpl.component} />
 						<span class="grid gap-0.5">
 							<span class="font-serif text-lg">{tpl.name}</span>
 							<span class="text-xs text-muted">{tpl.component ? tpl.tagline : 'Coming soon'}</span>
@@ -871,7 +876,7 @@
 						{#each TEMPLATES[design.template].palettes as p (p.id)}
 							{@const selected = paletteOf(design) === p.id}
 							<label class="flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm {selected ? 'border-accent bg-accent/5' : 'border-line hover:border-accent/60'}">
-								<input type="radio" name="palette" class="accent-[var(--color-accent)]" value={p.id} checked={selected} onchange={() => (design.palette = p.id)} />
+								<Radio name="palette" value={p.id} checked={selected} onchange={() => (design.palette = p.id)} />
 								{p.label}
 							</label>
 						{/each}
@@ -879,7 +884,7 @@
 				</fieldset>
 			{/if}
 			<label class="flex items-start gap-2 text-sm">
-				<input type="checkbox" class="mt-0.5 accent-[var(--color-accent)]" checked={design.animations !== 'none'} onchange={(e) => (design.animations = e.currentTarget.checked ? 'full' : 'none')} />
+				<Checkbox class="mt-0.5" checked={design.animations !== 'none'} onchange={(e) => (design.animations = e.currentTarget.checked ? 'full' : 'none')} />
 				<span>Animations <span class="text-muted">(doors opening, gentle fades). Guests who turn off motion on their phone never see them.</span></span>
 			</label>
 			<ThemeFields bind:design />
