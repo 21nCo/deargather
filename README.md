@@ -1,3 +1,5 @@
+<img src="https://cdn.21n.org/deargather/social/v1/github/banner.png" alt="DearGather: Invitations your family will open twice" width="100%">
+
 # DearGather
 
 Beautiful, interactive invitation websites for weddings, engagements and other family celebrations, starting with Indian weddings. A host (or an AI agent through MCP) picks a template, fills in names, functions, venues, photos and music, previews it live, publishes one link for WhatsApp, and collects RSVPs per function.
