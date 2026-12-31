@@ -84,7 +84,7 @@ const RULES: [rule: string, accepted: (t: Json) => void, refused: (t: Json) => v
 	['wording sets no languages for the host', (t) => delete t.wording.welcome, (t) => (t.wording.languages = { default: 'hi', available: ['hi'] }), 'wording.languages'],
 	['media is a path under /seed/', (t) => (t.credits[0].media = '/seed/music.mp3'), (t) => (t.credits[0].media = 'https://example.com/a.jpg'), 'credits.0.media'],
 	['media is not an uploaded file', (t) => delete t.credits[0].media, (t) => (t.credits[0].media = '/media/abc.jpg'), 'credits.0.media'],
-	['media does not climb out of /seed/', (t) => (t.credits[0].media = '/seed/art/a.b.jpg'), (t) => (t.credits[0].media = '/seed/../media/abc.jpg'), 'credits.0.media'],
+	['media does not climb out of /seed/', (t) => (t.credits[0].media = '/seed/art/a.b.jpg'), (t) => (t.credits[0].media = '/seed/../brand/abc.jpg'), 'credits.0.media'],
 	['text names no uploaded file', (t) => (t.credits[0].source = 'Our social media'), (t) => (t.credits[0].source = 'https://deargather.co/media/abc.jpg'), 'credits.0.source'],
 	['credits name a licence', (t) => (t.credits = []), (t) => delete t.credits[0].license, 'credits.0.license'],
 	['no user account', (t) => (t.credits[0].author = 'DearGather'), (t) => (t.userId = 'user_1'), 'userId'],
@@ -118,6 +118,36 @@ describe('template check', () => {
 		expect(MAX_TEMPLATE_BYTES).toBe(64 * 1024);
 		expect(checkTemplate(source + ' '.repeat(MAX_TEMPLATE_BYTES - bytes)).ok).toBe(true);
 		expect(checkTemplate(source + ' '.repeat(MAX_TEMPLATE_BYTES - bytes + 1))).toMatchObject({ ok: false, problems: [{ field: 'template' }] });
+	});
+
+	it.each<[string, string]>([
+		['tag openers', '<'.repeat(60_000)],
+		['media path', '/media'.repeat(10_000)],
+		['seed path', '/seed' + '/a.'.repeat(20_000) + '!'],
+		['words', 'data '.repeat(12_000)]
+	])('checks a full-size file of %s quickly', (_name, filler) => {
+		const files = [
+			changed((t) => (t.name = filler)),
+			changed((t) => (t.wording.welcome.en = filler)),
+			changed((t) => (t.credits[0].media = filler)),
+			changed((t) => (t.design.palette = filler))
+		];
+		const start = performance.now();
+		for (const t of files) expect(check(t).ok).toBe(false);
+		expect(performance.now() - start).toBeLessThan(1000);
+	});
+
+	it('checks a full-size file of many or deeply nested values quickly', () => {
+		const start = performance.now();
+		expect(check(changed((t) => (t.styles = Array(30_000).fill(1)))).ok).toBe(false);
+		expect(check(changed((t) => Object.assign(t.wording, Object.fromEntries(Array.from({ length: 6000 }, (_, i) => [`k${i}`, 1])))))).toMatchObject({ ok: false });
+		expect(checkTemplate(`{"id":${'['.repeat(30_000)}${']'.repeat(30_000)}}`).ok).toBe(false);
+		expect(performance.now() - start).toBeLessThan(1000);
+	});
+
+	it('refuses a field named __proto__', () => {
+		const source = JSON.stringify(template()).replace('{', '{"__proto__":{"userId":"user_1"},');
+		expect(checkTemplate(source)).toMatchObject({ ok: false, problems: [{ field: '__proto__' }] });
 	});
 
 	it('refuses text that is not JSON', () => {
