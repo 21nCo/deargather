@@ -59,7 +59,12 @@
 	// The page's `data` is only the starting point; edits live here and autosave.
 	// svelte-ignore state_referenced_locally
 	let content = $state<InvitationContent>(toLocalizedObjects(structuredClone(data.content)));
-	const hostsLabel = $derived(isCoupleOccasion(content.occasion) ? 'The couple' : "Who we're celebrating");
+	const couple = $derived(isCoupleOccasion(content.occasion));
+	const hostsLabel = $derived(couple ? 'The couple' : "Who we're celebrating");
+	const firstLabel = $derived(couple ? 'Partner 1' : 'First person');
+	const secondLabel = $derived(couple ? 'Partner 2' : 'Second person');
+	/** The label inside a sentence, e.g. "Add partner 2". */
+	const inSentence = (label: string) => label.toLowerCase();
 	// svelte-ignore state_referenced_locally
 	let design = $state(structuredClone(data.design));
 
@@ -421,7 +426,8 @@
 		error: 'Not saved: retrying…',
 		failed: 'Not saved'
 	};
-	const kindLabel: Record<(typeof EVENT_KINDS)[number], string> = {
+	type EventKind = (typeof EVENT_KINDS)[number];
+	const kindLabel: Record<EventKind, string> = {
 		engagement: 'Engagement',
 		haldi: 'Haldi',
 		mehendi: 'Mehendi',
@@ -438,6 +444,9 @@
 		party: 'Party',
 		other: 'Other'
 	};
+	// Events of one tradition get their own group; every other type is listed first.
+	const southAsianKinds: readonly EventKind[] = ['haldi', 'mehendi', 'sangeet'];
+	const generalKinds = EVENT_KINDS.filter((k) => !southAsianKinds.includes(k));
 	const invocationLabel: Record<string, string> = {
 		none: 'None',
 		ganesha: 'Ganesha',
@@ -564,32 +573,32 @@
 			</label>
 			<div class="grid gap-4 md:grid-cols-2">
 				<fieldset class="grid content-start gap-4 rounded-xl border border-line p-4">
-					<legend class="flex items-center gap-1.5 px-1 text-sm font-medium text-muted"><UserIcon size={16} /> First person</legend>
-					<LText bind:value={content.hosts.partner1.name} lang={editLang} defaultLang={def} label="Name" required placeholder="Meera" />
+					<legend class="flex items-center gap-1.5 px-1 text-sm font-medium text-muted"><UserIcon size={16} /> {firstLabel}</legend>
+					<LText bind:value={content.hosts.partner1.name} lang={editLang} defaultLang={def} label="Name" required placeholder="Alex" />
 					<LText bind:value={content.hosts.partner1.fullName} lang={editLang} defaultLang={def} label="Full name" placeholder="As it should appear on the invitation" />
-					<LText bind:value={content.hosts.partner1.parents} lang={editLang} defaultLang={def} label="Parents" placeholder="Daughter of Sujatha & Venkat" />
+					<LText bind:value={content.hosts.partner1.parents} lang={editLang} defaultLang={def} label="Parents" placeholder="Together with their families" />
 					<LText bind:value={content.hosts.partner1.bio} lang={editLang} defaultLang={def} label="A few words" multiline />
-					<PhotoField bind:value={content.hosts.partner1.photo} invitationId={data.id} tracker={uploads} label="Portrait of the first person" />
+					<PhotoField bind:value={content.hosts.partner1.photo} invitationId={data.id} tracker={uploads} label="Portrait of {couple ? '' : 'the '}{inSentence(firstLabel)}" />
 				</fieldset>
 				{#if content.hosts.partner2}
 					<fieldset class="grid content-start gap-4 rounded-xl border border-line p-4">
-						<legend class="flex items-center gap-1.5 px-1 text-sm font-medium text-muted"><UserIcon size={16} /> Second person</legend>
-						<LText bind:value={content.hosts.partner2.name} lang={editLang} defaultLang={def} label="Name" required placeholder="Karthik" />
+						<legend class="flex items-center gap-1.5 px-1 text-sm font-medium text-muted"><UserIcon size={16} /> {secondLabel}</legend>
+						<LText bind:value={content.hosts.partner2.name} lang={editLang} defaultLang={def} label="Name" required placeholder="Sam" />
 						<LText bind:value={content.hosts.partner2.fullName} lang={editLang} defaultLang={def} label="Full name" />
 						<LText bind:value={content.hosts.partner2.parents} lang={editLang} defaultLang={def} label="Parents" />
 						<LText bind:value={content.hosts.partner2.bio} lang={editLang} defaultLang={def} label="A few words" multiline />
-						<PhotoField bind:value={content.hosts.partner2.photo} invitationId={data.id} tracker={uploads} label="Portrait of the second person" />
-						<Button size="sm" variant="ghost" icon={UserMinusIcon} class="justify-self-start" onclick={() => (content.hosts.partner2 = undefined)}>Remove second person</Button>
+						<PhotoField bind:value={content.hosts.partner2.photo} invitationId={data.id} tracker={uploads} label="Portrait of {couple ? '' : 'the '}{inSentence(secondLabel)}" />
+						<Button size="sm" variant="ghost" icon={UserMinusIcon} class="justify-self-start" onclick={() => (content.hosts.partner2 = undefined)}>Remove {inSentence(secondLabel)}</Button>
 					</fieldset>
 				{:else}
 					<div class="grid place-items-center rounded-xl border border-dashed border-line p-6">
-						<Button icon={UserPlusIcon} onclick={ensurePartner2}>Add second person</Button>
+						<Button icon={UserPlusIcon} onclick={ensurePartner2}>Add {inSentence(secondLabel)}</Button>
 					</div>
 				{/if}
 			</div>
 			<label class="grid gap-1.5 sm:max-w-xs">
 				<span class="ed-label">Monogram on the opening doors</span>
-				<Input maxlength={12} placeholder="M & K" value={content.hosts.monogram ?? ''} oninput={(e) => (content.hosts.monogram = e.currentTarget.value.trim() || undefined)} />
+				<Input maxlength={12} placeholder="A & S" value={content.hosts.monogram ?? ''} oninput={(e) => (content.hosts.monogram = e.currentTarget.value.trim() || undefined)} />
 				<span class="ed-hint">Leave empty to use the initials.</span>
 			</label>
 		</Section>
@@ -659,7 +668,7 @@
 			</div>
 		</Section>
 
-		<Section title="Welcome and families" description="Invocation, opening line and blessings" icon={HandsPrayingIcon}>
+		<Section title="Welcome and families" description="Invocation, opening line and families" icon={HandsPrayingIcon}>
 			<div class="grid gap-4 sm:grid-cols-[minmax(0,12rem)_1fr]">
 				<div class="grid content-start gap-1.5">
 					<label for="ed-invocation" class="ed-label">Invocation</label>
@@ -674,10 +683,10 @@
 			<LText bind:value={content.gateLine} lang={editLang} defaultLang={def} label="Line on the opening doors" placeholder="Our families request the pleasure of your company" />
 			<LText bind:value={content.welcome} lang={editLang} defaultLang={def} label="Welcome message" multiline />
 			{#if !content.families}
-				{@render addButton('Add family blessings', false, () => (content.families = {}))}
+				{@render addButton('Add a line about your families', false, () => (content.families = {}))}
 			{:else}
 				<LText bind:value={content.families.blessings} lang={editLang} defaultLang={def} label="With the blessings of" multiline />
-				<LText bind:value={content.families.invitedBy} lang={editLang} defaultLang={def} label="Invited by" placeholder="With love from both our families" />
+				<LText bind:value={content.families.invitedBy} lang={editLang} defaultLang={def} label="Invited by" placeholder="With love from our families" />
 			{/if}
 		</Section>
 
@@ -706,11 +715,14 @@
 						{@render itemTools(content.events, i, 'event', content.events.length > 1)}
 					</div>
 					<div class="grid gap-4 sm:grid-cols-[1fr_minmax(0,11rem)]">
-						<LText bind:value={ev.name} lang={editLang} defaultLang={def} label="Name" required placeholder="Sangeet" />
+						<LText bind:value={ev.name} lang={editLang} defaultLang={def} label="Name" required placeholder="Welcome dinner" />
 						<label class="grid gap-1.5">
 							<span class="ed-label">Type</span>
 							<Select bind:value={ev.kind}>
-								{#each EVENT_KINDS as k (k)}<option value={k}>{kindLabel[k]}</option>{/each}
+								{#each generalKinds as k (k)}<option value={k}>{kindLabel[k]}</option>{/each}
+								<optgroup label="South Asian wedding events">
+									{#each southAsianKinds as k (k)}<option value={k}>{kindLabel[k]}</option>{/each}
+								</optgroup>
 							</Select>
 						</label>
 					</div>
@@ -751,16 +763,16 @@
 						<span class="text-sm font-medium text-muted">Venue {i + 1}</span>
 						<IconButton icon={TrashIcon} size="sm" tone="danger" label="Remove venue {i + 1}" onclick={() => removeVenue(content, v.id)} />
 					</div>
-					<LText bind:value={v.name} lang={editLang} defaultLang={def} label="Name" required placeholder="Lakeview Convention Hall" />
+					<LText bind:value={v.name} lang={editLang} defaultLang={def} label="Name" required placeholder="The Garden Hall" />
 					<LText
 						bind:value={v.address}
 						lang={editLang}
 						defaultLang={def}
 						label="Address"
 						required
-						placeholder={content.region === 'US' ? '123 Main St, Austin, TX 78701' : 'Kondapur, Hyderabad'}
+						placeholder={content.region === 'US' ? '123 Main St, Austin, TX 78701' : '12 Garden Road, Riverside'}
 					/>
-					<LText bind:value={v.city} lang={editLang} defaultLang={def} label="City" placeholder={content.region === 'US' ? 'Austin' : 'Hyderabad'} />
+					<LText bind:value={v.city} lang={editLang} defaultLang={def} label="City" placeholder={content.region === 'US' ? 'Austin' : 'Riverside'} />
 					<label class="grid gap-1.5">
 						<span class="ed-label">Map link (optional)</span>
 						<Input type="url" inputmode="url" placeholder="https://maps.app.goo.gl/…" value={v.mapsUrl ?? ''} oninput={(e) => (v.mapsUrl = e.currentTarget.value.trim() || undefined)} />
@@ -780,7 +792,7 @@
 						{@render itemTools(content.story, i, 'chapter')}
 					</div>
 					<div class="grid gap-4 sm:grid-cols-[minmax(0,12rem)_1fr]">
-						<LText bind:value={chapter.when} lang={editLang} defaultLang={def} label="When" placeholder="Monsoon 2021" />
+						<LText bind:value={chapter.when} lang={editLang} defaultLang={def} label="When" placeholder="Summer 2021" />
 						<LText bind:value={chapter.title} lang={editLang} defaultLang={def} label="Title" required />
 					</div>
 					<LText bind:value={chapter.body} lang={editLang} defaultLang={def} label="Story" multiline />
@@ -794,14 +806,14 @@
 				{@render addButton('Add a closing message', false, () => (content.closing = {}))}
 			{:else}
 				<LText bind:value={content.closing.quote} lang={editLang} defaultLang={def} label="Closing line" multiline />
-				<LText bind:value={content.closing.signoff} lang={editLang} defaultLang={def} label="Signed" placeholder="Meera & Karthik" />
+				<LText bind:value={content.closing.signoff} lang={editLang} defaultLang={def} label="Signed" placeholder="Alex & Sam" />
 			{/if}
 			<div class="grid gap-3 border-t border-line pt-5">
 				<span class="ed-label">People guests can call</span>
 				{#each content.contacts as ct, i (i)}
 					<div class="grid gap-2 rounded-xl border border-line bg-paper/40 p-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-center sm:border-0 sm:bg-transparent sm:p-0">
 						<Input aria-label="Contact {i + 1} name" placeholder="Name" maxlength={100} bind:value={ct.name} />
-						<Input aria-label="Contact {i + 1} role" placeholder="Meera's mother" maxlength={100} value={ct.role ?? ''} oninput={(e) => (ct.role = e.currentTarget.value || undefined)} />
+						<Input aria-label="Contact {i + 1} role" placeholder="Alex's parent" maxlength={100} value={ct.role ?? ''} oninput={(e) => (ct.role = e.currentTarget.value || undefined)} />
 						<Input aria-label="Contact {i + 1} phone" type="tel" placeholder={content.region === 'US' ? '+1 …' : '+91 …'} maxlength={30} bind:value={ct.phone} />
 						<IconButton icon={TrashIcon} size="sm" tone="danger" label="Remove contact {i + 1}" class="justify-self-end" onclick={() => content.contacts.splice(i, 1)} />
 					</div>
