@@ -78,7 +78,7 @@
 		<pre class="min-w-0 flex-1 overflow-x-auto py-2 font-mono text-xs">{jsonSignIn}</pre>
 		<IconButton icon={copied === 'json-in' ? CheckIcon : CopyIcon} label={copied === 'json-in' ? 'Copied' : 'Copy config'} onclick={() => copy('json-in', jsonSignIn)} />
 	</div>
-	<p class="ed-hint mt-3">Then ask, for example: “Make a wedding invitation for Meera and Karthik on 13 February 2027 in Hyderabad, with Haldi, Sangeet and the wedding, in English and Telugu.”</p>
+	<p class="ed-hint mt-3">Then ask, for example: “Make a wedding invitation for Avery and Jordan on 12 June 2027 in Chicago, with a welcome dinner, the ceremony and a reception, in English and Spanish.”</p>
 </section>
 
 <section class="mt-4 rounded-2xl border border-line bg-card p-5" aria-labelledby="apps">

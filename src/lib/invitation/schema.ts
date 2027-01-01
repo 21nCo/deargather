@@ -59,11 +59,11 @@ export const assetSchema = z.object({
 export type Asset = z.infer<typeof assetSchema>;
 
 export const personSchema = z.object({
-	/** Short name used in headings and the monogram, e.g. 'Meera'. */
+	/** Short name used in headings and the monogram, e.g. 'Avery'. */
 	name: localizedText,
 	/** Full name as it should appear on the invitation. */
 	fullName: localizedText.optional(),
-	/** e.g. 'Daughter of Lakshmi & Venkat'. */
+	/** e.g. 'Daughter of Morgan & Casey'. */
 	parents: localizedText.optional(),
 	bio: localizedText.optional(),
 	photo: assetSchema.optional()
@@ -147,7 +147,7 @@ export const invitationContentSchema = z
 		hosts: z.object({
 			partner1: personSchema,
 			partner2: personSchema.optional(),
-			/** Overrides the initials shown on the gate medallion, e.g. 'M & K'. */
+			/** Overrides the initials shown on the gate medallion, e.g. 'A & J'. */
 			monogram: z.string().max(12).optional()
 		}),
 		invocation: z

@@ -1,3 +1,13 @@
+<script module lang="ts">
+	import { tick } from 'svelte';
+
+	export async function openEditorField(open: () => void, id: string) {
+		open();
+		await tick();
+		document.getElementById(id)?.focus();
+	}
+</script>
+
 <script lang="ts">
 	import LText from '#lib/editor/LText.svelte';
 	import Section from '#lib/editor/Section.svelte';
@@ -59,6 +69,9 @@
 	// The page's `data` is only the starting point; edits live here and autosave.
 	// svelte-ignore state_referenced_locally
 	let content = $state<InvitationContent>(toLocalizedObjects(structuredClone(data.content)));
+	// Set once, by stored text in any language or by the host's button, so emptying the field never hides it.
+	// svelte-ignore state_referenced_locally
+	let blessingsShown = $state(Object.values(content.families?.blessings ?? {}).some((text) => text?.trim()));
 	const couple = $derived(isCoupleOccasion(content.occasion));
 	const hostsLabel = $derived(couple ? 'The couple' : "Who we're celebrating");
 	const firstLabel = $derived(couple ? 'Partner 1' : 'First person');
@@ -576,14 +589,14 @@
 					<legend class="flex items-center gap-1.5 px-1 text-sm font-medium text-muted"><UserIcon size={16} /> {firstLabel}</legend>
 					<LText bind:value={content.hosts.partner1.name} lang={editLang} defaultLang={def} label="Name" required placeholder="Alex" />
 					<LText bind:value={content.hosts.partner1.fullName} lang={editLang} defaultLang={def} label="Full name" placeholder="As it should appear on the invitation" />
-					<LText bind:value={content.hosts.partner1.parents} lang={editLang} defaultLang={def} label="Parents" placeholder="Together with their families" />
+					<LText bind:value={content.hosts.partner1.parents} lang={editLang} defaultLang={def} label="Parents" placeholder="Names of the parents" />
 					<LText bind:value={content.hosts.partner1.bio} lang={editLang} defaultLang={def} label="A few words" multiline />
 					<PhotoField bind:value={content.hosts.partner1.photo} invitationId={data.id} tracker={uploads} label="Portrait of {couple ? '' : 'the '}{inSentence(firstLabel)}" />
 				</fieldset>
 				{#if content.hosts.partner2}
 					<fieldset class="grid content-start gap-4 rounded-xl border border-line p-4">
 						<legend class="flex items-center gap-1.5 px-1 text-sm font-medium text-muted"><UserIcon size={16} /> {secondLabel}</legend>
-						<LText bind:value={content.hosts.partner2.name} lang={editLang} defaultLang={def} label="Name" required placeholder="Sam" />
+						<LText bind:value={content.hosts.partner2.name} lang={editLang} defaultLang={def} id="ed-partner2-name" label="Name" required placeholder="Sam" />
 						<LText bind:value={content.hosts.partner2.fullName} lang={editLang} defaultLang={def} label="Full name" />
 						<LText bind:value={content.hosts.partner2.parents} lang={editLang} defaultLang={def} label="Parents" />
 						<LText bind:value={content.hosts.partner2.bio} lang={editLang} defaultLang={def} label="A few words" multiline />
@@ -592,7 +605,7 @@
 					</fieldset>
 				{:else}
 					<div class="grid place-items-center rounded-xl border border-dashed border-line p-6">
-						<Button icon={UserPlusIcon} onclick={ensurePartner2}>Add {inSentence(secondLabel)}</Button>
+						<Button icon={UserPlusIcon} onclick={() => openEditorField(ensurePartner2, 'ed-partner2-name')}>Add {inSentence(secondLabel)}</Button>
 					</div>
 				{/if}
 			</div>
@@ -685,7 +698,11 @@
 			{#if !content.families}
 				{@render addButton('Add a line about your families', false, () => (content.families = {}))}
 			{:else}
-				<LText bind:value={content.families.blessings} lang={editLang} defaultLang={def} label="With the blessings of" multiline />
+				{#if blessingsShown}
+					<LText bind:value={content.families.blessings} lang={editLang} defaultLang={def} id="ed-blessings" label="With the blessings of" placeholder="Names of grandparents or elders" multiline />
+				{:else}
+					{@render addButton('Add a blessings line', false, () => openEditorField(() => (blessingsShown = true), 'ed-blessings'))}
+				{/if}
 				<LText bind:value={content.families.invitedBy} lang={editLang} defaultLang={def} label="Invited by" placeholder="With love from our families" />
 			{/if}
 		</Section>

@@ -3,11 +3,13 @@ import { getDb } from '../db/client.ts';
 import { migratedD1 } from '../test-d1.ts';
 import { authenticateAgent, createAgentToken, listAgentTokens, MAX_AGENT_TOKENS, MCP_SCOPE, revokeAgentToken } from '../agent-tokens.ts';
 import { clearPublishRequest, getPublishRequest, requestPublish } from '../publish-requests.ts';
-import { getOwnedInvitation, publishInvitation } from '../invitations.ts';
+import { getOwnedInvitation, publishInvitation, starterContent } from '../invitations.ts';
 import { saveRsvp } from '../rsvps.ts';
 import { mergePatch, PatchError } from './merge-patch.ts';
 import { CONTEXT_KEY, mcpHandler } from './server.ts';
-import type { McpContext } from './tools.ts';
+import { INSTRUCTIONS, type McpContext } from './tools.ts';
+import { OCCASIONS, type InvitationContent } from '../../invitation/schema.ts';
+import schemaSource from '../../invitation/schema.ts?raw';
 import { ownFileReader } from '../own-files.ts';
 import { addGuests } from '../guests.ts';
 
@@ -94,6 +96,17 @@ async function setup() {
 		return reply.body!.result as { content: { type: string; text: string }[]; structuredContent?: Record<string, unknown>; isError?: boolean };
 	};
 	return { db, d1, ctx, call, notify, objects, token: created.token };
+}
+
+const TRADITION_OR_OLD_SAMPLE =
+	/\b(haldi|me?he?ndi|sangeet|pellikuthuru|baraat|muhurtham|nikah|walima|anand karaj|chuppah|meera|karthik|sujatha|ravindra|lakshmi|venkat)\b/i;
+
+/** Every title and description text anywhere in a tools/list reply or a JSON Schema. */
+function descriptions(node: unknown): string[] {
+	if (!node || typeof node !== 'object') return [];
+	return Object.entries(node).flatMap(([key, value]) =>
+		typeof value === 'string' ? (key === 'description' || key === 'title' ? [value] : []) : descriptions(value)
+	);
 }
 
 describe('MCP protocol', () => {
@@ -188,6 +201,27 @@ describe('tools', () => {
 		expect(created.structuredContent!.links).toMatchObject({ public: expect.stringMatching(/\/avery-birthday$/) });
 		const draft = await call('get_invitation', { invitationId: created.structuredContent!.id as string });
 		expect(draft.structuredContent!.content).toMatchObject({ occasion: 'birthday' });
+	});
+
+	it.each(OCCASIONS)('starts a neutral %s draft', async (occasion) => {
+		const { call } = await setup();
+		const created = await call('create_invitation', { partner1: 'Avery', partner2: 'Jordan', date: '2027-06-12', occasion });
+		expect(created.isError).toBeFalsy();
+		const draft = await call('get_invitation', { invitationId: created.structuredContent!.id as string });
+		const content = draft.structuredContent!.content as InvitationContent;
+		expect(content).toEqual(starterContent({ partner1: 'Avery', partner2: 'Jordan', date: '2027-06-12', occasion }));
+		expect(content.invocation.kind).toBe('none');
+		expect(content.families?.blessings).toBeUndefined();
+		expect(content.rsvp.mealOptions).toEqual(['Vegetarian', 'Non-vegetarian', 'Vegan']);
+	});
+
+	it('describes itself without tradition-specific events or the old sample people', async () => {
+		const { ctx, call } = await setup();
+		const list = await rpc(ctx, { jsonrpc: '2.0', id: 1, method: 'tools/list' });
+		const schemas = await call('get_content_schema');
+		const texts = [INSTRUCTIONS, ...descriptions(list.body!.result), ...descriptions(schemas.structuredContent), ...(schemaSource.match(/\/\*\*[\s\S]*?\*\//g) ?? [])];
+		expect(texts.length).toBeGreaterThan(30);
+		expect(texts.filter((t) => TRADITION_OR_OLD_SAMPLE.test(t))).toEqual([]);
 	});
 
 	it('builds an invitation step by step', async () => {
