@@ -133,11 +133,11 @@
 		</div>
 		<label class="grid gap-1.5">
 			<span class="ed-label">First name</span>
-			<input name="partner1" required maxlength="60" placeholder="Meera" value={values.partner1 ?? ''} class="ed-input" />
+			<input name="partner1" required maxlength="60" placeholder="Alex" value={values.partner1 ?? ''} class="ed-input" />
 		</label>
 		<label class="grid gap-1.5">
 			<span class="ed-label">Second name <span class="font-normal text-muted">(optional)</span></span>
-			<input name="partner2" maxlength="60" placeholder="Karthik" value={values.partner2 ?? ''} class="ed-input" />
+			<input name="partner2" maxlength="60" placeholder="Sam" value={values.partner2 ?? ''} class="ed-input" />
 		</label>
 		<label class="grid gap-1.5">
 			<span class="ed-label">Date</span>

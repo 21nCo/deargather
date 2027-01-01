@@ -1,8 +1,9 @@
 import { render } from 'svelte/server';
 import { expect, it } from 'vitest';
-import { designSchema, invitationContentSchema, type InvitationContent } from '#lib/invitation/schema.ts';
+import { designSchema, EVENT_KINDS, invitationContentSchema, isCoupleOccasion, OCCASIONS, type InvitationContent, type Occasion } from '#lib/invitation/schema.ts';
 import { timeZoneKey } from '#lib/editor/time-zone-links.ts';
 import Editor from './+page.svelte';
+import source from './+page.svelte?raw';
 
 function renderEditor(content: InvitationContent): string {
 	const id = 'test-invitation';
@@ -74,4 +75,69 @@ it.each([
 ])('keeps %s with its geographic identifier in the picker', (alias, geographicZone, mergedZone) => {
 	expect(timeZoneKey(alias)).toBe(timeZoneKey(geographicZone));
 	expect(timeZoneKey(alias)).not.toBe(timeZoneKey(mergedZone));
+});
+
+/** An invitation with every list and optional part open, so each field and its example is on the page. */
+const fullContent = (occasion: Occasion, region: 'IN' | 'US', partner2 = true) =>
+	invitationContentSchema.parse({
+		occasion,
+		region,
+		hosts: { partner1: { name: 'Leila' }, partner2: partner2 ? { name: 'Noor' } : undefined },
+		families: {},
+		story: [{ title: 'One' }],
+		events: [{ id: 'one', kind: 'other', name: 'One', date: '2027-03-26', start: '10:00' }],
+		venues: [{ id: 'one', name: 'One', address: 'One' }],
+		gallery: [{ src: '/media/one.jpg' }],
+		closing: {},
+		contacts: [{ name: 'Noor', phone: '1' }]
+	});
+
+const decode = (s: string) => s.replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&amp;', '&');
+const placeholders = (html: string) => [...html.matchAll(/\splaceholder="([^"]*)"/g)].map((m) => decode(m[1])).filter(Boolean);
+
+// Every example shown while the invocation is None. Add a new one only when it fits any couple,
+// celebration, tradition and place.
+const NEUTRAL_EXAMPLES = [
+	'Alex', 'Sam', 'As it should appear on the invitation', 'Together with their families', 'A & S', 'Description',
+	'Our families request the pleasure of your company', 'With love from our families', 'Welcome dinner', 'The Garden Hall',
+	'123 Main St, Austin, TX 78701', '12 Garden Road, Riverside', 'Austin', 'Riverside', 'https://maps.app.goo.gl/…',
+	'Parking at the venue', 'Summer 2021', 'Alex & Sam', 'Name', "Alex's parent", '+1 …', '+91 …'
+];
+
+it('shows only neutral examples while the invocation is None', () => {
+	const shown = new Set(OCCASIONS.flatMap((o) => (['IN', 'US'] as const).flatMap((r) => placeholders(renderEditor(fullContent(o, r))))));
+	expect([...shown].sort()).toEqual([...NEUTRAL_EXAMPLES].sort());
+	// Examples written in the page but missing above would go unchecked. Only the invocation line may be missing.
+	const written = [...source.matchAll(/\splaceholder=(?:"([^"]*)"|\{((?:[^{}]|\{[^}]*\})*)\})/g)];
+	expect(written.filter(([, text]) => text !== undefined && !shown.has(text)).map((m) => m[1])).toEqual([]);
+	const dynamic = written.flatMap(([, , code]) => (code === undefined ? [] : [code]));
+	expect(dynamic.filter((code) => !code.startsWith("content.region === 'US' ?"))).toEqual(['invocationPlaceholder[content.invocation.kind]']);
+});
+
+it.each(OCCASIONS)('names the two people to fit a %s', (occasion) => {
+	const couple = ['Partner 1', 'Partner 2', 'Portrait of partner 1', 'Portrait of partner 2', 'Remove partner 2'];
+	const others = ['First person', 'Second person', 'Portrait of the first person', 'Portrait of the second person', 'Remove second person'];
+	const [present, absent] = isCoupleOccasion(occasion) ? [couple, others] : [others, couple];
+	const body = renderEditor(fullContent(occasion, 'IN'));
+	for (const label of present) expect(body).toContain(label);
+	for (const label of absent) expect(body).not.toContain(label);
+	expect(renderEditor(fullContent(occasion, 'IN', false))).toContain(isCoupleOccasion(occasion) ? 'Add partner 2' : 'Add second person');
+});
+
+it('offers every event type once, general ones first and the tradition-specific ones in a labelled group', () => {
+	const body = renderEditor(fullContent('wedding', 'IN'));
+	const select = body.match(/>Type<\/span>[\s\S]*?<select[^>]*>([\s\S]*?)<\/select>/)![1];
+	const [general, grouped] = select.split('<optgroup label="South Asian wedding events">');
+	const values = (html: string) => [...html.matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]);
+	expect(values(grouped)).toEqual(['haldi', 'mehendi', 'sangeet']);
+	expect([...values(general), ...values(grouped)].sort()).toEqual([...EVENT_KINDS].sort());
+});
+
+it('keeps a blessings line the host already wrote', () => {
+	const content = fullContent('wedding', 'IN');
+	content.families = { blessings: 'Asha and Ravi' };
+	const body = renderEditor(content);
+	expect(body).toContain('With the blessings of');
+	expect(body).toContain('Asha and Ravi');
+	expect(renderEditor({ ...content, families: undefined })).toContain('Add a line about your families');
 });

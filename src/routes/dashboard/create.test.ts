@@ -3,6 +3,7 @@ import { getDb } from '#lib/server/db/client.ts';
 import { listInvitations } from '#lib/server/invitations.ts';
 import { migratedD1 } from '#lib/server/test-d1.ts';
 import { actions } from './+page.server.ts';
+import source from './+page.svelte?raw';
 
 vi.mock('#lib/server/guard.ts', () => ({
 	requireHost: ({ locals }: { locals: App.Locals }) => ({ id: 'test-host', db: locals.db })
@@ -33,4 +34,10 @@ it.each([
 	const rows = await listInvitations(db, 'test-host');
 	expect(rows).toHaveLength(1);
 	expect(rows[0].content).toMatchObject({ region, timezone: expectedZone });
+});
+
+it('shows only neutral examples in the new-invitation form', () => {
+	// A new invitation always starts with the invocation None.
+	const examples = [...source.matchAll(/\splaceholder=("[^"]*"|\{[^}]*\})/g)].map((m) => m[1]);
+	expect(examples).toEqual(['"Alex"', '"Sam"']);
 });
