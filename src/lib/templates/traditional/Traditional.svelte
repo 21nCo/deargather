@@ -13,9 +13,7 @@
 	import '@fontsource/noto-serif-devanagari/600.css';
 
 	import Curtain from './Curtain.svelte';
-	import Toran from './Toran.svelte';
-	import Kolam from './Kolam.svelte';
-	import Lamp from './Lamp.svelte';
+	import { ornamentSets } from './ornaments.ts';
 	import GuestOpening, { focusOpeningHeading, openingHeadingNeedsScroll } from '#lib/invitation/components/GuestOpening.svelte';
 	import CalendarMenu from '#lib/invitation/components/CalendarMenu.svelte';
 	import EventTime from '#lib/invitation/components/EventTime.svelte';
@@ -36,6 +34,10 @@
 	const c = $derived(view.c);
 	const blessings = $derived(formatBlessings(t(c.families?.blessings)));
 	const lang = $derived(view.lang);
+	const ornaments = $derived(ornamentSets[props.design.ornamentSet ?? 'temple']);
+	const ornamentLevel = $derived(props.design.theme?.ornaments ?? 'full');
+	// The legacy curtain ignored the decoration level. Keep that behavior for designs with no set.
+	const showCurtainOrnaments = $derived(props.design.ornamentSet === undefined || ornamentLevel !== 'none');
 	// The host can turn the opening screen off in their theme.
 	const skipGate = $derived((props.skipGate ?? false) || props.design.theme?.opening === 'none');
 
@@ -84,11 +86,19 @@
 	data-motion={props.design.animations === 'none' ? 'none' : undefined}
 	data-palette={props.design.palette ?? 'kumkum'}
 	style={themeStyle(props.design)}
-	data-ornaments={props.design.theme?.ornaments ?? 'full'}
+	data-ornaments={ornamentLevel}
 	{lang}
 >
 	{#if !skipGate}
-		<Curtain {lang} monogram={view.monogram} invocation={view.invocation} line={t(c.gateLine)} onopen={onOpen} />
+		<Curtain
+			{lang}
+			monogram={view.monogram}
+			invocation={view.invocation}
+			line={t(c.gateLine)}
+			TopOrnament={showCurtainOrnaments ? ornaments.curtainTop : undefined}
+			CenterOrnament={showCurtainOrnaments ? ornaments.curtainCenter : undefined}
+			onopen={onOpen}
+		/>
 	{/if}
 
 	{#if c.music}
@@ -99,7 +109,7 @@
 
 		<!-- HERO -->
 		<header class="hero" inert={locked}>
-			<Toran class="hero-toran" />
+			<ornaments.heroTop class="hero-toran" />
 			<div class="hero-inner">
 				{#if view.invocation}<p class="invocation s1">{view.invocation}</p>{/if}
 				{#if c.cover}
@@ -122,7 +132,7 @@
 				<p class="date s7">{longDate}</p>
 				{#if view.city}<p class="city s7">{view.city}</p>{/if}
 			</div>
-			<Kolam class="hero-kolam" />
+			<ornaments.heroBottom class="hero-kolam" />
 		</header>
 	</GuestOpening>
 
@@ -130,7 +140,7 @@
 		<!-- WELCOME -->
 		{#if t(c.welcome) || blessings}
 			<section class="sec welcome">
-				<Lamp class="welcome-lamp" />
+				<ornaments.welcome class="welcome-lamp" />
 				{#if t(c.welcome)}<p class="lede" use:reveal>{t(c.welcome)}</p>{/if}
 				{#if blessings}
 					<div class="blessings" use:reveal>
@@ -185,7 +195,7 @@
 
 		<!-- COUNTDOWN -->
 		<section class="countdown" aria-label={ui('countdown', lang)}>
-			<Kolam class="band-kolam top" />
+			<ornaments.bandTop class="band-kolam top" />
 			<div class="cd-inner" use:reveal>
 				{#if view.phase === 'before'}<p class="label">{ui('countdown', lang)}</p>{/if}
 				<p class="cd-event">{t(view.cdEvent.name)}</p>
@@ -206,7 +216,7 @@
 					</div>
 				{/if}
 			</div>
-			<Kolam class="band-kolam bottom" />
+			<ornaments.bandBottom class="band-kolam bottom" />
 		</section>
 
 		<!-- EVENTS -->
@@ -273,7 +283,7 @@
 
 		<!-- CLOSING -->
 		<footer class="closing">
-			<Toran class="closing-toran" />
+			<ornaments.closing class="closing-toran" />
 			<div class="closing-inner">
 				{#if t(c.closing?.quote)}<p class="quote" use:reveal>{t(c.closing?.quote)}</p>{/if}
 				{#if t(c.closing?.message)}<p class="message" use:reveal>{t(c.closing?.message)}</p>{/if}

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
 import { TEMPLATES, paletteOf, templateComponent } from './registry.ts';
 import { findSeedInvitation, SEED_INVITATIONS } from '#lib/server/seed.ts';
-import { TEMPLATE_IDS } from '#lib/invitation/schema.ts';
+import { designSchema, TEMPLATE_IDS, type Design } from '#lib/invitation/schema.ts';
+import { THEME_ORNAMENTS } from '#lib/invitation/theme.ts';
 import { tx } from '#lib/invitation/i18n.ts';
 
 const escape = (s: string) => s.replaceAll('&', '&amp;');
@@ -225,4 +226,39 @@ describe('every template renders the sample invitation', () => {
 		expect(paletteOf({ template: 'floral', palette: 'jasmine' })).toBe('jasmine');
 		expect(paletteOf({ template: 'cinematic', palette: 'maroon' })).toBe('maroon');
 	});
+});
+
+describe('Traditional ornament sets', () => {
+	const curtainMotifs = ['toran', 'gate-lamp'];
+	const pageMotifs = ['hero-toran', 'hero-kolam', 'welcome-lamp', 'band-kolam top', 'band-kolam bottom', 'closing-toran'];
+	const motifs = (body: string) => Array.from(body.matchAll(/<svg class="([^"]+)"/g), ([, cls]) =>
+		cls.split(/\s+/).filter((name) => name !== 'lamp' && !name.startsWith('svelte-')).join(' '))
+		.filter((cls) => [...curtainMotifs, ...pageMotifs].includes(cls));
+
+	function renderTraditional(design: Design) {
+		return render(templateComponent('traditional'), {
+			props: { content: sample.content, design, lang: 'en', slug: sample.slug, hideLanguageSwitch: true }
+		}).body;
+	}
+
+	for (const { id: palette } of TEMPLATES.traditional.palettes) {
+		it.each(THEME_ORNAMENTS)(`keeps ${palette} with %s legacy decorations and lets a set replace them`, (ornaments) => {
+			const legacy = designSchema.parse({ template: 'traditional', palette, animations: 'full', theme: { ornaments } });
+			expect(legacy).not.toHaveProperty('ornamentSet');
+			const legacyBody = renderTraditional(legacy);
+			expect(legacyBody).toContain(`data-ornaments="${ornaments}"`);
+			expect(motifs(legacyBody)).toEqual([...curtainMotifs, ...pageMotifs]);
+
+			const temple = designSchema.parse({ ...legacy, ornamentSet: 'temple' });
+			const templeBody = renderTraditional(temple);
+			expect(templeBody).toContain(`data-ornaments="${ornaments}"`);
+			expect(motifs(templeBody)).toEqual(ornaments === 'none' ? pageMotifs : [...curtainMotifs, ...pageMotifs]);
+
+			const plain = designSchema.parse({ ...legacy, ornamentSet: 'plain' });
+			const plainBody = renderTraditional(plain);
+			expect(plainBody).toContain('role="dialog"');
+			expect(plainBody).toContain('Karthik');
+			expect(motifs(plainBody)).toEqual([]);
+		});
+	}
 });
