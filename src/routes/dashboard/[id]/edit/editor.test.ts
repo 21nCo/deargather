@@ -2,6 +2,7 @@ import { render } from 'svelte/server';
 import { expect, it } from 'vitest';
 import { designSchema, EVENT_KINDS, invitationContentSchema, isCoupleOccasion, OCCASIONS, type InvitationContent, type Occasion } from '#lib/invitation/schema.ts';
 import { timeZoneKey } from '#lib/editor/time-zone-links.ts';
+import { starterContent } from '#lib/server/invitations.ts';
 import Editor from './+page.svelte';
 import source from './+page.svelte?raw';
 
@@ -98,7 +99,7 @@ const placeholders = (html: string) => [...html.matchAll(/\splaceholder="([^"]*)
 // Every example shown while the invocation is None. Add a new one only when it fits any couple,
 // celebration, tradition and place.
 const NEUTRAL_EXAMPLES = [
-	'Alex', 'Sam', 'As it should appear on the invitation', 'Together with their families', 'A & S', 'Description',
+	'Alex', 'Sam', 'As it should appear on the invitation', 'Names of the parents', 'A & S', 'Description',
 	'Our families request the pleasure of your company', 'With love from our families', 'Welcome dinner', 'The Garden Hall',
 	'123 Main St, Austin, TX 78701', '12 Garden Road, Riverside', 'Austin', 'Riverside', 'https://maps.app.goo.gl/…',
 	'Parking at the venue', 'Summer 2021', 'Alex & Sam', 'Name', "Alex's parent", '+1 …', '+91 …'
@@ -140,4 +141,27 @@ it('keeps a blessings line the host already wrote', () => {
 	expect(body).toContain('With the blessings of');
 	expect(body).toContain('Asha and Ravi');
 	expect(renderEditor({ ...content, families: undefined })).toContain('Add a line about your families');
+});
+
+it('starts a new wedding without a blessings field and offers one', () => {
+	const body = renderEditor(starterContent({ partner1: 'Leila', partner2: 'Noor', date: '2027-03-26' }));
+	expect(body).toContain('Invited by');
+	expect(body).toContain('Add a blessings line');
+	expect(body).not.toContain('With the blessings of');
+});
+
+it.each(['en', 'hi'] as const)('shows the field for stored blessings written in %s', (lang) => {
+	const content = fullContent('wedding', 'IN');
+	content.languages = { default: 'en', available: ['en', 'hi'] };
+	content.families = { blessings: { [lang]: 'Asha and Ravi' } };
+	const body = renderEditor(content);
+	expect(body).toContain('With the blessings of');
+	expect(body).toContain('Invited by');
+	expect(body).not.toContain('Add a blessings line');
+});
+
+it('offers only the families line while an invitation has no families', () => {
+	const body = renderEditor({ ...fullContent('wedding', 'IN'), families: undefined });
+	expect(body).toContain('Add a line about your families');
+	for (const label of ['Add a blessings line', 'With the blessings of', 'Invited by']) expect(body).not.toContain(label);
 });
