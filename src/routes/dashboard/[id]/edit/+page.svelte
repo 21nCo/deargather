@@ -1,3 +1,13 @@
+<script module lang="ts">
+	import { tick } from 'svelte';
+
+	export async function openEditorField(open: () => void, id: string) {
+		open();
+		await tick();
+		document.getElementById(id)?.focus();
+	}
+</script>
+
 <script lang="ts">
 	import LText from '#lib/editor/LText.svelte';
 	import Section from '#lib/editor/Section.svelte';
@@ -586,7 +596,7 @@
 				{#if content.hosts.partner2}
 					<fieldset class="grid content-start gap-4 rounded-xl border border-line p-4">
 						<legend class="flex items-center gap-1.5 px-1 text-sm font-medium text-muted"><UserIcon size={16} /> {secondLabel}</legend>
-						<LText bind:value={content.hosts.partner2.name} lang={editLang} defaultLang={def} label="Name" required placeholder="Sam" />
+						<LText bind:value={content.hosts.partner2.name} lang={editLang} defaultLang={def} id="ed-partner2-name" label="Name" required placeholder="Sam" />
 						<LText bind:value={content.hosts.partner2.fullName} lang={editLang} defaultLang={def} label="Full name" />
 						<LText bind:value={content.hosts.partner2.parents} lang={editLang} defaultLang={def} label="Parents" />
 						<LText bind:value={content.hosts.partner2.bio} lang={editLang} defaultLang={def} label="A few words" multiline />
@@ -595,7 +605,7 @@
 					</fieldset>
 				{:else}
 					<div class="grid place-items-center rounded-xl border border-dashed border-line p-6">
-						<Button icon={UserPlusIcon} onclick={ensurePartner2}>Add {inSentence(secondLabel)}</Button>
+						<Button icon={UserPlusIcon} onclick={() => openEditorField(ensurePartner2, 'ed-partner2-name')}>Add {inSentence(secondLabel)}</Button>
 					</div>
 				{/if}
 			</div>
@@ -689,9 +699,9 @@
 				{@render addButton('Add a line about your families', false, () => (content.families = {}))}
 			{:else}
 				{#if blessingsShown}
-					<LText bind:value={content.families.blessings} lang={editLang} defaultLang={def} label="With the blessings of" multiline />
+					<LText bind:value={content.families.blessings} lang={editLang} defaultLang={def} id="ed-blessings" label="With the blessings of" placeholder="Names of grandparents or elders" multiline />
 				{:else}
-					{@render addButton('Add a blessings line', false, () => (blessingsShown = true))}
+					{@render addButton('Add a blessings line', false, () => openEditorField(() => (blessingsShown = true), 'ed-blessings'))}
 				{/if}
 				<LText bind:value={content.families.invitedBy} lang={editLang} defaultLang={def} label="Invited by" placeholder="With love from our families" />
 			{/if}

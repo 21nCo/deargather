@@ -9,6 +9,7 @@
 		lang,
 		defaultLang,
 		label,
+		id,
 		multiline = false,
 		required = false,
 		placeholder = '',
@@ -19,6 +20,7 @@
 		lang: Lang;
 		defaultLang: Lang;
 		label: string;
+		id?: string;
 		multiline?: boolean;
 		required?: boolean;
 		placeholder?: string;
@@ -26,7 +28,8 @@
 		maxlength?: number;
 	} = $props();
 
-	const id = $props.id();
+	const generatedId = $props.id();
+	const fieldId = $derived(id ?? generatedId);
 	const current = $derived(textIn(value, lang, defaultLang));
 	// When editing another language, show the default-language text as a guide.
 	const reference = $derived(lang !== defaultLang ? textIn(value, defaultLang, defaultLang) : '');
@@ -34,13 +37,13 @@
 </script>
 
 <div class="grid gap-1.5">
-	<label for={id} class="ed-label">
+	<label for={fieldId} class="ed-label">
 		{label}
 		{#if lang !== defaultLang}<span class="ml-1 rounded bg-line/60 px-1.5 py-0.5 text-xs font-normal text-muted">{LANGUAGES[lang].native}</span>{/if}
 	</label>
 	{#if multiline}
 		<Textarea
-			{id}
+			id={fieldId}
 			{maxlength}
 			lang={lang}
 			value={current}
@@ -49,7 +52,7 @@
 		/>
 	{:else}
 		<Input
-			{id}
+			id={fieldId}
 			{maxlength}
 			lang={lang}
 			value={current}
