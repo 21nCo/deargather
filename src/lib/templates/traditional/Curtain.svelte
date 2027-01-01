@@ -1,24 +1,22 @@
 <script lang="ts">
-	import type { Ornament } from './ornaments.ts';
+	import type { CurtainOrnaments } from './ornaments.ts';
 	import { ui } from '#lib/invitation/i18n.ts';
 	import { OpeningGate } from '../shared/gate.svelte.ts';
 	import type { Lang } from '#lib/invitation/schema.ts';
 
 	let {
+		ornaments = {},
 		lang,
 		monogram,
 		invocation,
 		line,
-		TopOrnament,
-		CenterOrnament,
 		onopen
 	}: {
+		ornaments?: CurtainOrnaments;
 		lang: Lang;
 		monogram: string;
 		invocation: string;
 		line: string;
-		TopOrnament?: Ornament;
-		CenterOrnament?: Ornament;
 		onopen: () => void;
 	} = $props();
 
@@ -46,11 +44,11 @@
 	>
 		<div class="panel left" aria-hidden="true"></div>
 		<div class="panel right" aria-hidden="true"></div>
-		<TopOrnament class="toran" />
+		<ornaments.top class="toran" />
 
 		<div class="ui">
 			{#if invocation}<p class="invocation">{invocation}</p>{/if}
-			<CenterOrnament class="gate-lamp" />
+			<ornaments.center class="gate-lamp" />
 			<button type="button" class="medallion" onclick={gate.open} aria-label={ui('openInvitation', lang)}>
 				<span>{monogram}</span>
 			</button>

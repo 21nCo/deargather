@@ -2,6 +2,7 @@
 	import { responsiveImage } from '../shared/responsive.ts';
 	import { themeStyle } from '../theme-vars.ts';
 	import { formatBlessings } from '../shared/blessings.ts';
+	import { traditionalOrnaments, type OrnamentSlots } from './ornaments.ts';
 	import '@fontsource/yatra-one/400.css';
 	import '@fontsource/cormorant-garamond/400.css';
 	import '@fontsource/cormorant-garamond/500.css';
@@ -13,7 +14,9 @@
 	import '@fontsource/noto-serif-devanagari/600.css';
 
 	import Curtain from './Curtain.svelte';
-	import { ornamentSets } from './ornaments.ts';
+	import Toran from './Toran.svelte';
+	import Kolam from './Kolam.svelte';
+	import Lamp from './Lamp.svelte';
 	import GuestOpening, { focusOpeningHeading, openingHeadingNeedsScroll } from '#lib/invitation/components/GuestOpening.svelte';
 	import CalendarMenu from '#lib/invitation/components/CalendarMenu.svelte';
 	import EventTime from '#lib/invitation/components/EventTime.svelte';
@@ -34,10 +37,6 @@
 	const c = $derived(view.c);
 	const blessings = $derived(formatBlessings(t(c.families?.blessings)));
 	const lang = $derived(view.lang);
-	const ornaments = $derived(ornamentSets[props.design.ornamentSet ?? 'temple']);
-	const ornamentLevel = $derived(props.design.theme?.ornaments ?? 'full');
-	// The legacy curtain ignored the decoration level. Keep that behavior for designs with no set.
-	const showCurtainOrnaments = $derived(props.design.ornamentSet === undefined || ornamentLevel !== 'none');
 	// The host can turn the opening screen off in their theme.
 	const skipGate = $derived((props.skipGate ?? false) || props.design.theme?.opening === 'none');
 
@@ -76,6 +75,16 @@
 	const locked = $derived(mounted && !opened && !skipGate);
 
 	let lightbox = $state<number | null>(null);
+	const temple: OrnamentSlots = {
+		curtain: { top: Toran, center: Lamp },
+		heroTop: Toran,
+		heroBottom: Kolam,
+		welcome: Lamp,
+		bandTop: Kolam,
+		bandBottom: Kolam,
+		closing: Toran
+	};
+	const ornaments = $derived(traditionalOrnaments(props.design, temple));
 </script>
 
 <div
@@ -86,19 +95,11 @@
 	data-motion={props.design.animations === 'none' ? 'none' : undefined}
 	data-palette={props.design.palette ?? 'kumkum'}
 	style={themeStyle(props.design)}
-	data-ornaments={ornamentLevel}
+	data-ornaments={props.design.theme?.ornaments ?? 'full'}
 	{lang}
 >
 	{#if !skipGate}
-		<Curtain
-			{lang}
-			monogram={view.monogram}
-			invocation={view.invocation}
-			line={t(c.gateLine)}
-			TopOrnament={showCurtainOrnaments ? ornaments.curtainTop : undefined}
-			CenterOrnament={showCurtainOrnaments ? ornaments.curtainCenter : undefined}
-			onopen={onOpen}
-		/>
+		<Curtain ornaments={ornaments.curtain} {lang} monogram={view.monogram} invocation={view.invocation} line={t(c.gateLine)} onopen={onOpen} />
 	{/if}
 
 	{#if c.music}
