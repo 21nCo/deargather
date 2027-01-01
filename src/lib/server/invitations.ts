@@ -27,7 +27,7 @@ export interface StarterInput {
 	timezone?: string;
 }
 
-const US_WELCOME = {
+const STARTER_WELCOME = {
 	wedding: "We can't wait to celebrate with you.",
 	engagement: "We'd love for you to join us.",
 	birthday: 'Come celebrate with us.',
@@ -50,13 +50,13 @@ const STARTER_EVENT_KIND = {
 /** A complete, valid first draft from the few things the host types on the dashboard. */
 export function starterContent({ partner1, partner2, date, occasion = 'wedding', region = 'IN', timezone }: StarterInput): InvitationContent {
 	const us = region === 'US';
-	const indianWelcome = occasion === 'wedding' ? 'Two families, one celebration. We would love for you to be there.' : undefined;
 	return invitationContentSchema.parse({
 		occasion,
 		region,
 		timezone: timeZoneSchema.catch(DEFAULT_TIME_ZONE).parse(timezone),
 		hosts: { partner1: { name: partner1 }, partner2: partner2 ? { name: partner2 } : undefined },
-		welcome: us ? US_WELCOME[occasion] : indianWelcome,
+		welcome: STARTER_WELCOME[occasion],
+		families: isCoupleOccasion(occasion) ? { invitedBy: 'Together with their families' } : undefined,
 		events: [{
 			id: occasion,
 			kind: STARTER_EVENT_KIND[occasion],
@@ -65,7 +65,8 @@ export function starterContent({ partner1, partner2, date, occasion = 'wedding',
 			date,
 			start: us ? '17:00' : '10:00'
 		}],
-		rsvp: us ? { mealOptions: ['Chicken', 'Fish', 'Vegetarian'] } : undefined,
+		// Written out, not left to the schema default: stored invitations without meal choices read that one.
+		rsvp: { mealOptions: us ? ['Chicken', 'Fish', 'Vegetarian'] : ['Vegetarian', 'Non-vegetarian', 'Vegan'] },
 		closing: { signoff: partner2 ? `${partner1} & ${partner2}` : partner1 }
 	});
 }

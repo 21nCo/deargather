@@ -199,8 +199,8 @@ const createInvitationTool: Tool = {
 	description:
 		'Start a new draft invitation from the occasion, names, and main date. Add details with update_invitation and upsert_event. Drafts are private until the host publishes.',
 	input: z.object({
-		partner1: z.string().trim().min(1).max(80).describe('First name as it should appear, e.g. "Meera".'),
-		partner2: z.string().trim().max(80).optional().describe('Second name, e.g. "Karthik". Leave out for a single host.'),
+		partner1: z.string().trim().min(1).max(80).describe('First name as it should appear, e.g. "Avery".'),
+		partner2: z.string().trim().max(80).optional().describe('Second name, e.g. "Jordan". Leave out for a single host.'),
 		date: z.iso.date().describe('Main event date, YYYY-MM-DD.'),
 		occasion: z.enum(OCCASIONS).optional().describe('The occasion. Defaults to wedding.'),
 		template: z.enum(TEMPLATE_IDS).optional(),
@@ -329,7 +329,7 @@ const upsertEvent: Tool = {
 	name: 'upsert_event',
 	title: 'Add or update a function',
 	description:
-		'Add a function (Haldi, Mehendi, Sangeet, Wedding, Reception…) or replace the one with the same id. Optionally include its venue, which is added or replaced too (venue id defaults to the event id). Times are 24-hour HH:MM in the invitation\'s time zone.',
+		'Add a function (Welcome dinner, Ceremony, Reception, Brunch…) or replace the one with the same id. Optionally include its venue, which is added or replaced too (venue id defaults to the event id). Times are 24-hour HH:MM in the invitation\'s time zone.',
 	input: z.object({
 		invitationId,
 		event: eventSchema.extend({ venue: venueInput.optional().describe('The venue for this function.') })

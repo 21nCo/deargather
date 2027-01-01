@@ -1,9 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_DESIGN, baseSlug, draftBytes, slugify, starterContent } from './invitations.ts';
+import { DEFAULT_DESIGN, baseSlug, createInvitation, draftBytes, getOwnedInvitation, getPublishedBySlug, slugify, starterContent } from './invitations.ts';
+import { getDb } from './db/client.ts';
+import { invitations } from './db/app-schema.ts';
+import { migratedD1 } from './test-d1.ts';
 import { safeNext } from './auth.ts';
 import { signInMessage } from './mail.ts';
-import { invitationContentSchema } from '../invitation/schema.ts';
+import { designSchema, EVENT_KINDS, invitationContentSchema, INVOCATIONS, isCoupleOccasion, OCCASIONS, TEMPLATE_IDS } from '../invitation/schema.ts';
 import { isValidSlug } from './slugs.ts';
+
+async function hostDb() {
+	const d1 = await migratedD1();
+	await d1.prepare("INSERT INTO authfn_users (id, primary_email, created_at, updated_at) VALUES ('u1', 'a@example.com', 0, 0)").run();
+	return { db: getDb(d1) };
+}
 
 describe('slugs for new invitations', () => {
 	it('builds readable ASCII slugs', () => {
@@ -51,7 +60,7 @@ describe('starter content', () => {
 	});
 
 	describe.each([
-		{ region: 'IN', timezone: 'Asia/Kolkata', start: '10:00', meals: ['Vegetarian', 'Non-vegetarian', 'Jain'] },
+		{ region: 'IN', timezone: 'Asia/Kolkata', start: '10:00', meals: ['Vegetarian', 'Non-vegetarian', 'Vegan'] },
 		{ region: 'US', timezone: 'America/Chicago', start: '17:00', meals: ['Chicken', 'Fish', 'Vegetarian'] }
 	] as const)('$region starter defaults', ({ region, timezone, start, meals }) => {
 		it.each([
@@ -69,21 +78,23 @@ describe('starter content', () => {
 			expect(c).toMatchObject({ occasion, region, timezone });
 			expect(c.events).toEqual([{ id: occasion, kind, name, date, main: true, start }]);
 			expect(c.rsvp.mealOptions).toEqual(meals);
-			if (region === 'US') expect(c.welcome).toBe(welcome);
+			expect(c.welcome).toBe(welcome);
 		});
 	});
 
-	it('preserves the full prior Indian wedding draft', () => {
+	it('starts the full neutral wedding draft outside the US', () => {
 		const c = starterContent({ partner1: 'Avery', partner2: 'Jordan', date: '2027-06-12' });
-		const legacy = invitationContentSchema.parse({
+		const neutral = invitationContentSchema.parse({
 			occasion: 'wedding',
 			timezone: 'Asia/Kolkata',
 			hosts: { partner1: { name: 'Avery' }, partner2: { name: 'Jordan' } },
-			welcome: 'Two families, one celebration. We would love for you to be there.',
+			welcome: "We can't wait to celebrate with you.",
+			families: { invitedBy: 'Together with their families' },
 			events: [{ id: 'wedding', kind: 'wedding', main: true, name: 'Wedding', date: '2027-06-12', start: '10:00' }],
+			rsvp: { mealOptions: ['Vegetarian', 'Non-vegetarian', 'Vegan'] },
 			closing: { signoff: 'Avery & Jordan' }
 		});
-		expect(c).toEqual(legacy);
+		expect(c).toEqual(neutral);
 	});
 
 	it('works with a single host', () => {
@@ -106,6 +117,64 @@ describe('starter content', () => {
 		const bytes = new TextEncoder().encode(JSON.stringify(draft)).byteLength;
 		expect(draftBytes({ ...draft, content: { ...content, region: 'US' } })).toBe(bytes);
 		expect(draftBytes({ ...draft, content: { ...content, region: 'IN' } })).toBe(bytes);
+	});
+});
+
+describe('neutral starting content', () => {
+	const cases = OCCASIONS.flatMap((occasion) => (['IN', 'US'] as const).map((region) => ({ occasion, region })));
+
+	it.each(cases)('a saved $occasion draft in $region starts neutral', async ({ occasion, region }) => {
+		const { db } = await hostDb();
+		const { id } = await createInvitation(db, 'u1', { partner1: 'Avery', partner2: 'Jordan', date: '2027-06-12', occasion, region });
+		const { content } = (await getOwnedInvitation(db, id, 'u1'))!;
+		expect(content.invocation).toEqual({ kind: 'none' });
+		expect(content.families).toEqual(isCoupleOccasion(occasion) ? { invitedBy: 'Together with their families' } : undefined);
+		expect(content.welcome).toBe(starterContent({ partner1: 'Avery', partner2: '', date: '2027-06-12', occasion, region: 'US' }).welcome);
+		expect(content.rsvp.mealOptions).toEqual(region === 'US' ? ['Chicken', 'Fish', 'Vegetarian'] : ['Vegetarian', 'Non-vegetarian', 'Vegan']);
+		expect(JSON.stringify(content)).not.toMatch(/two families|bless|jain|halal|kosher/i);
+	});
+});
+
+describe('invitations stored before the neutral start', () => {
+	const stored = {
+		version: 1 as const,
+		region: 'IN' as const,
+		occasion: 'wedding' as const,
+		languages: { default: 'en' as const, available: ['en' as const] },
+		timezone: 'Asia/Kolkata',
+		hosts: { partner1: { name: 'Avery' }, partner2: { name: 'Jordan' } },
+		welcome: 'Two families, one celebration. We would love for you to be there.',
+		story: [],
+		events: EVENT_KINDS.map((kind) => ({ id: kind, kind, name: kind, date: '2027-06-12', start: '10:00' })),
+		venues: [],
+		gallery: [],
+		closing: { signoff: 'Avery & Jordan' },
+		rsvp: { enabled: true, allowPlusOnes: true, maxPlusOnes: 4, mealOptions: ['Vegetarian', 'Non-vegetarian', 'Jain'] },
+		contacts: []
+	};
+
+	it.each(TEMPLATE_IDS)('%s drafts and published pages keep their values', async (template) => {
+		const { db } = await hostDb();
+		const design = { template, animations: 'full' as const };
+		for (const kind of INVOCATIONS) {
+			const content = { ...stored, invocation: { kind } };
+			const at = new Date('2026-12-01T00:00:00Z');
+			await db.insert(invitations).values({
+				id: `old-${kind}`, ownerId: 'u1', slug: `old-${kind}`, title: 'Avery & Jordan', design, content,
+				publishedDesign: design, publishedContent: content, publishedAt: at, publishedVersion: at, createdAt: at, updatedAt: at
+			});
+			const row = (await getOwnedInvitation(db, `old-${kind}`, 'u1'))!;
+			expect(invitationContentSchema.parse(row.content)).toEqual(content);
+			expect(designSchema.parse(row.design)).toEqual(design);
+			expect(await getPublishedBySlug(db, `old-${kind}`)).toMatchObject({ content, design });
+		}
+	});
+
+	it('reads the same meal choices as before when none were saved', () => {
+		const { rsvp: _rsvp, ...noRsvp } = stored;
+		const { mealOptions, ...noMeals } = stored.rsvp;
+		expect(invitationContentSchema.parse(noRsvp).rsvp).toEqual(stored.rsvp);
+		expect(invitationContentSchema.parse({ ...stored, rsvp: noMeals }).rsvp.mealOptions).toEqual(mealOptions);
 	});
 });
 
