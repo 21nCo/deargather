@@ -206,10 +206,9 @@ it('an OAuth body that takes longer than 5 seconds to arrive is refused', async 
 			url,
 			locals: { auth: harness.server, db: harness.db }
 		} as never));
-		let settled = false;
-		void pending.finally(() => (settled = true));
-		// Steps of fake time until the read gives up (the request awaits other work before reading).
-		for (let i = 0; i < 20 && !settled; i++) await vi.advanceTimersByTimeAsync(1000);
+		// The request awaits other work before it reads the body: wait in real time until the read has set its timer.
+		await vi.waitFor(() => expect(vi.getTimerCount()).toBe(1), { timeout: 20_000 });
+		await vi.advanceTimersByTimeAsync(5000);
 		expect((await pending).status).toBe(408);
 	} finally {
 		vi.useRealTimers();
