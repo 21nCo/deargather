@@ -2,6 +2,7 @@
 	import { responsiveImage } from '../shared/responsive.ts';
 	import { themeStyle } from '../theme-vars.ts';
 	import { formatBlessings } from '../shared/blessings.ts';
+	import { traditionalOrnaments, type OrnamentSlots } from './ornaments.ts';
 	import '@fontsource/yatra-one/400.css';
 	import '@fontsource/cormorant-garamond/400.css';
 	import '@fontsource/cormorant-garamond/500.css';
@@ -74,6 +75,16 @@
 	const locked = $derived(mounted && !opened && !skipGate);
 
 	let lightbox = $state<number | null>(null);
+	const temple: OrnamentSlots = {
+		curtain: { top: Toran, center: Lamp },
+		heroTop: Toran,
+		heroBottom: Kolam,
+		welcome: Lamp,
+		bandTop: Kolam,
+		bandBottom: Kolam,
+		closing: Toran
+	};
+	const ornaments = $derived(traditionalOrnaments(props.design, temple));
 </script>
 
 <div
@@ -88,7 +99,7 @@
 	{lang}
 >
 	{#if !skipGate}
-		<Curtain {lang} monogram={view.monogram} invocation={view.invocation} line={t(c.gateLine)} onopen={onOpen} />
+		<Curtain ornaments={ornaments.curtain} {lang} monogram={view.monogram} invocation={view.invocation} line={t(c.gateLine)} onopen={onOpen} />
 	{/if}
 
 	{#if c.music}
@@ -99,7 +110,7 @@
 
 		<!-- HERO -->
 		<header class="hero" inert={locked}>
-			<Toran class="hero-toran" />
+			<ornaments.heroTop class="hero-toran" />
 			<div class="hero-inner">
 				{#if view.invocation}<p class="invocation s1">{view.invocation}</p>{/if}
 				{#if c.cover}
@@ -122,7 +133,7 @@
 				<p class="date s7">{longDate}</p>
 				{#if view.city}<p class="city s7">{view.city}</p>{/if}
 			</div>
-			<Kolam class="hero-kolam" />
+			<ornaments.heroBottom class="hero-kolam" />
 		</header>
 	</GuestOpening>
 
@@ -130,7 +141,7 @@
 		<!-- WELCOME -->
 		{#if t(c.welcome) || blessings}
 			<section class="sec welcome">
-				<Lamp class="welcome-lamp" />
+				<ornaments.welcome class="welcome-lamp" />
 				{#if t(c.welcome)}<p class="lede" use:reveal>{t(c.welcome)}</p>{/if}
 				{#if blessings}
 					<div class="blessings" use:reveal>
@@ -185,7 +196,7 @@
 
 		<!-- COUNTDOWN -->
 		<section class="countdown" aria-label={ui('countdown', lang)}>
-			<Kolam class="band-kolam top" />
+			<ornaments.bandTop class="band-kolam top" />
 			<div class="cd-inner" use:reveal>
 				{#if view.phase === 'before'}<p class="label">{ui('countdown', lang)}</p>{/if}
 				<p class="cd-event">{t(view.cdEvent.name)}</p>
@@ -206,7 +217,7 @@
 					</div>
 				{/if}
 			</div>
-			<Kolam class="band-kolam bottom" />
+			<ornaments.bandBottom class="band-kolam bottom" />
 		</section>
 
 		<!-- EVENTS -->
@@ -273,7 +284,7 @@
 
 		<!-- CLOSING -->
 		<footer class="closing">
-			<Toran class="closing-toran" />
+			<ornaments.closing class="closing-toran" />
 			<div class="closing-inner">
 				{#if t(c.closing?.quote)}<p class="quote" use:reveal>{t(c.closing?.quote)}</p>{/if}
 				{#if t(c.closing?.message)}<p class="message" use:reveal>{t(c.closing?.message)}</p>{/if}

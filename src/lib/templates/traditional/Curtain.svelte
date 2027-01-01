@@ -1,17 +1,18 @@
 <script lang="ts">
-	import Toran from './Toran.svelte';
-	import Lamp from './Lamp.svelte';
+	import type { CurtainOrnaments } from './ornaments.ts';
 	import { ui } from '#lib/invitation/i18n.ts';
 	import { OpeningGate } from '../shared/gate.svelte.ts';
 	import type { Lang } from '#lib/invitation/schema.ts';
 
 	let {
+		ornaments = {},
 		lang,
 		monogram,
 		invocation,
 		line,
 		onopen
 	}: {
+		ornaments?: CurtainOrnaments;
 		lang: Lang;
 		monogram: string;
 		invocation: string;
@@ -43,11 +44,11 @@
 	>
 		<div class="panel left" aria-hidden="true"></div>
 		<div class="panel right" aria-hidden="true"></div>
-		<Toran class="toran" />
+		<ornaments.top class="toran" />
 
 		<div class="ui">
 			{#if invocation}<p class="invocation">{invocation}</p>{/if}
-			<Lamp class="gate-lamp" />
+			<ornaments.center class="gate-lamp" />
 			<button type="button" class="medallion" onclick={gate.open} aria-label={ui('openInvitation', lang)}>
 				<span>{monogram}</span>
 			</button>

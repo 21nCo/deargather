@@ -103,6 +103,15 @@ const RULES: [rule: string, accepted: (t: Json) => void, refused: (t: Json) => v
 ];
 
 describe('template check', () => {
+	it.each(['temple', 'plain'])('preserves the %s ornament set in template data', (ornamentSet) => {
+		const input = changed((t) => (t.design = { template: 'traditional', ornamentSet }));
+		expect(check(input)).toEqual({ ok: true, template: { ...input, design: { ...input.design, animations: 'full' } } });
+	});
+
+	it('reports an unknown ornament set on its design field', () => {
+		expect(refusedFields(changed((t) => (t.design.ornamentSet = 'unknown')))).toEqual(['design.ornamentSet']);
+	});
+
 	it('accepts a template that uses every field, and returns it unchanged', () => {
 		expect(check(template())).toEqual({ ok: true, template: template() });
 	});
@@ -212,6 +221,11 @@ describe('invitations stored before templates were data', () => {
 		for (const meals of [['Vegetarian', 'Non-vegetarian', 'Jain'], ['Chicken', 'Fish', 'Vegetarian']]) {
 			expect(invitationContentSchema.parse(stored(kind, meals))).toEqual(stored(kind, meals));
 		}
+	});
+
+	it.each(INVOCATIONS)('keeps the current starter meals with the %s invocation', (kind) => {
+		const row = stored(kind, ['Vegetarian', 'Non-vegetarian', 'Vegan']);
+		expect(invitationContentSchema.parse(row)).toEqual(row);
 	});
 
 	it('knows the same template ids, event kinds and invocations', () => {

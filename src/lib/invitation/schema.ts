@@ -270,6 +270,8 @@ export const designSchema = z.object({
 	template: z.enum(TEMPLATE_IDS),
 	/** Template-specific palette name; each template defines its own options. */
 	palette: z.string().max(40).optional(),
+	/** Omit to keep the layout's original decorations. */
+	ornamentSet: z.enum(['temple', 'plain']).optional(),
 	animations: z.enum(['full', 'subtle', 'none']).default('full'),
 	/** The host's own colours and fonts, on top of the template and palette. */
 	theme: themeSchema.optional()
